@@ -1,24 +1,105 @@
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using ResultGen.Api.Authorization;
+using ResultGen.Api.Infrastructure;
+using ResultGen.Core;
+using ResultGen.Core.Identity;
+using ResultGen.Infrastructure;
+using ResultGen.Infrastructure.Identity;
+using ResultGen.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-// Built-in OpenAPI document generation (Microsoft.AspNetCore.OpenApi).
+builder.Services.AddResultGenCore();
+builder.Services.AddResultGenInfrastructure();
+
+// ---- Identity: password hashing, lockout, cookie sign-in (ADR-0004) ----
+builder.Services
+    .AddIdentityApiEndpoints<AppUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 10;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+    })
+    .AddEntityFrameworkStores<ResultGenDbContext>()
+    .AddClaimsPrincipalFactory<ResultGenClaimsPrincipalFactory>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "rg.auth";
+    options.Cookie.HttpOnly = true;                          // JavaScript cannot read it
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;  // only sent over HTTPS (browsers treat localhost as secure)
+    options.Cookie.SameSite = SameSiteMode.Strict;            // never sent on cross-site requests (CSRF protection)
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+
+    // An API answers 401/403; it must not redirect to an HTML login page.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
+// ---- Authorisation: permissions, not role names ----
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.SchoolMember, policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim(ResultGenClaimTypes.SchoolId));
+
+// ---- Rate limiting on /api/auth (slows password guessing) ----
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AuthEndpoints.RateLimitPolicy, httpContext =>
+    {
+        var permitLimit = httpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("RateLimiting:AuthPermitLimit", 10);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) });
+    });
+});
+
+// ---- MVC, errors and OpenAPI ----
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
     // OpenAPI JSON at /openapi/v1.json and the Scalar API explorer at /scalar.
     app.MapOpenApi();
     app.MapScalarApiReference();
+    await app.PrepareDevelopmentDatabaseAsync();
 }
 
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<TenantContextMiddleware>();
+app.UseRateLimiter();
 
+app.MapResultGenAuth();
 app.MapControllers();
 
 app.Run();
