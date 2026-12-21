@@ -22,7 +22,8 @@ export function useFormMutation<TInput, TResult>(
       setError(null)
     },
     onSuccess: async (result) => {
-      await Promise.all(invalidate.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      // Every save can change dashboard counts, so refresh them too.
+      await Promise.all([...invalidate, ['dashboard']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       onSuccess?.(result)
     },
     onError: (err) => {

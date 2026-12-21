@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   Button,
@@ -65,7 +66,14 @@ export function StudentsPage() {
     placeholderData: keepPreviousData,
   })
 
-  const [adding, setAdding] = useState<StudentForm | null>(null)
+  // "/students?add=1" (from the dashboard) opens the add dialog straight away.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [adding, setAdding] = useState<StudentForm | null>(() =>
+    searchParams.get('add') === '1' && canManage ? emptyForm : null,
+  )
+  useEffect(() => {
+    if (searchParams.has('add')) setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams])
   const create = useFormMutation(
     () =>
       api('/api/v1/students', 'POST', {
@@ -73,7 +81,7 @@ export function StudentsPage() {
         dateOfBirth: adding?.dateOfBirth || null,
         schoolClassId: adding?.schoolClassId || null,
       }),
-    [['students']],
+    [['students'], ['dashboard']],
     () => setAdding(null),
   )
 

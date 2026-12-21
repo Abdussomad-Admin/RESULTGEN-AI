@@ -1,67 +1,447 @@
+import { useState, type ReactNode } from 'react'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Card, CardContent, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
+import {
+  Alert,
+  Badge,
+  Box,
+  Button,
+  ButtonBase,
+  Chip,
+  IconButton,
+  LinearProgress,
+  Link,
+  Menu,
+  MenuItem,
+  Skeleton,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material'
+import SchoolIcon from '@mui/icons-material/SchoolOutlined'
+import ClassIcon from '@mui/icons-material/ClassOutlined'
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined'
+import CoPresentIcon from '@mui/icons-material/CoPresentOutlined'
+import FamilyRestroomIcon from '@mui/icons-material/FamilyRestroomOutlined'
+import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined'
+import AddIcon from '@mui/icons-material/Add'
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
-import type { AcademicSession, Paged, Student, TeacherAssignment } from '../api/types'
+import type { DashboardSummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { PageHeader } from '../components/PageHeader'
+import { formatDate, greeting, initials } from '../components/format'
+import { Gauge } from '../components/Gauge'
+import { GlassPanel, InsetCard } from '../components/GlassPanel'
+import { colors } from '../theme/theme'
 
-function StatCard({ label, value }: { label: string; value: string | number | undefined }) {
+const tilePalette = [colors.primary, colors.teal, colors.violet, colors.amber, colors.coral, '#38BDF8']
+
+type Tile = { key: string; label: string; value: number; sub: string; icon: ReactNode; to?: string }
+
+function CardTitle({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
-    <Card sx={{ flex: '1 1 200px' }}>
-      <CardContent>
-        <Typography color="text.secondary">{label}</Typography>
-        <Typography variant="h4" component="p">
-          {value ?? '–'}
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
+      <Typography variant="h6" component="h2">
+        {title}
+      </Typography>
+      {count !== undefined && <Chip size="small" label={count} sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />}
+      <Box sx={{ flexGrow: 1 }} />
+      {action}
+    </Stack>
+  )
+}
+
+function KeyFigure({ label, value }: { label: string; value: number | null | undefined }) {
+  if (value === null || value === undefined) return null
+  return (
+    <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
+      <Typography variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="h4" component="p" sx={{ fontWeight: 750 }}>
+        {value}
+      </Typography>
+    </Box>
+  )
+}
+
+function TileRow({ tiles }: { tiles: Tile[] }) {
+  const navigate = useNavigate()
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 2, my: 3 }}>
+      {tiles.map((tile, index) => {
+        const color = tilePalette[index % tilePalette.length]
+        const highlighted = index === 0
+        return (
+          <ButtonBase
+            key={tile.key}
+            onClick={() => tile.to && navigate(tile.to)}
+            disabled={!tile.to}
+            aria-label={`${tile.label}: ${tile.value}`}
+            sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '18px', p: 0.5 }}
+          >
+            <Badge
+              badgeContent={tile.value}
+              max={999}
+              showZero
+              color="error"
+              sx={{ '& .MuiBadge-badge': { fontWeight: 700, top: 6, right: 6 } }}
+            >
+              <Box
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: '20px',
+                  display: 'grid',
+                  placeItems: 'center',
+                  bgcolor: index === 1 ? `${color}33` : 'rgba(255,255,255,0.06)',
+                  color: index === 1 ? color : colors.text,
+                  border: `1px solid ${highlighted ? colors.primary : colors.border}`,
+                  boxShadow: highlighted ? `0 0 0 3px ${colors.primary}55` : 'none',
+                  '& svg': { fontSize: 30 },
+                }}
+              >
+                {tile.icon}
+              </Box>
+            </Badge>
+            <Typography sx={{ mt: 1, fontWeight: 600 }}>{tile.label}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tile.sub}
+            </Typography>
+          </ButtonBase>
+        )
+      })}
+    </Box>
+  )
+}
+
+function StudentsPerClassCard({ data }: { data: DashboardSummary['studentsPerClass'] }) {
+  const [mode, setMode] = useState<'count' | 'share'>('count')
+  const total = data.reduce((sum, c) => sum + c.students, 0)
+  const rows = data.map((c) => ({
+    name: c.className,
+    value: mode === 'count' ? c.students : total === 0 ? 0 : Math.round((100 * c.students) / total),
+  }))
+
+  return (
+    <InsetCard>
+      <CardTitle
+        title="Students per class"
+        action={
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={mode}
+            onChange={(_, value) => value && setMode(value)}
+            aria-label="Show students as"
+            sx={{ '& .MuiToggleButton-root': { borderRadius: 999, px: 1.5, py: 0.25, textTransform: 'none' } }}
+          >
+            <ToggleButton value="count">Count</ToggleButton>
+            <ToggleButton value="share">Share %</ToggleButton>
+          </ToggleButtonGroup>
+        }
+      />
+      {rows.length === 0 ? (
+        <Typography color="text.secondary">No enrolments in the current session yet.</Typography>
+      ) : (
+        <Box sx={{ height: 220 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+              <XAxis dataKey="name" tick={{ fill: colors.textMuted, fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fill: colors.textMuted, fontSize: 12 }} axisLine={false} tickLine={false} />
+              <Tooltip
+                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                contentStyle={{ background: colors.popover, border: `1px solid ${colors.border}`, borderRadius: 12, color: colors.text }}
+                formatter={(value) => [mode === 'count' ? `${value} students` : `${value}%`, '']}
+              />
+              <Bar dataKey="value" radius={[10, 10, 4, 4]} maxBarSize={56} isAnimationActive={false}>
+                {rows.map((row, i) => (
+                  <Cell key={row.name} fill={i % 2 === 0 ? colors.primary : colors.teal} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </Box>
+      )}
+    </InsetCard>
+  )
+}
+
+function AssignmentsPerSubjectCard({ data, classes }: { data: DashboardSummary['assignmentsPerSubject']; classes: number }) {
+  const max = Math.max(1, classes, ...data.map((d) => d.assignments))
+  return (
+    <InsetCard>
+      <CardTitle title="Teacher assignments by subject" />
+      {data.length === 0 ? (
+        <Typography color="text.secondary">No subjects yet.</Typography>
+      ) : (
+        <Stack spacing={1.75}>
+          {data.map((d, i) => (
+            <Box key={d.subjectId}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+                <Typography variant="body2">{d.subjectName}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 650 }}>
+                  {d.assignments}
+                </Typography>
+              </Stack>
+              <LinearProgress
+                variant="determinate"
+                value={(100 * d.assignments) / max}
+                aria-label={`${d.subjectName}: ${d.assignments} assignments`}
+                sx={{ '& .MuiLinearProgress-bar': { bgcolor: tilePalette[i % tilePalette.length] } }}
+              />
+            </Box>
+          ))}
+        </Stack>
+      )}
+    </InsetCard>
+  )
+}
+
+function RecentStudentsCard({ data, total, canManage }: { data: DashboardSummary['recentStudents']; total: number; canManage: boolean }) {
+  const navigate = useNavigate()
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null)
+  return (
+    <InsetCard>
+      <CardTitle
+        title="Recently added students"
+        count={total}
+        action={
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" size="small" component={RouterLink} to="/students">
+              View all
+            </Button>
+            {canManage && (
+              <Button variant="contained" size="small" startIcon={<AddIcon />} component={RouterLink} to="/students?add=1">
+                Add student
+              </Button>
+            )}
+          </Stack>
+        }
+      />
+      {data.length === 0 && <Typography color="text.secondary">No students yet.</Typography>}
+      <Stack divider={<Box sx={{ borderTop: `1px solid ${colors.border}` }} />}>
+        {data.map((s, i) => (
+          <Stack key={s.id} direction="row" spacing={2} sx={{ alignItems: 'center', py: 1.25 }}>
+            <Box
+              aria-hidden
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 700,
+                fontSize: 14,
+                bgcolor: `${tilePalette[i % tilePalette.length]}33`,
+                color: tilePalette[i % tilePalette.length],
+              }}
+            >
+              {initials(`${s.firstName} ${s.lastName}`)}
+            </Box>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 600 }} noWrap>
+                {s.firstName} {s.lastName}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" noWrap>
+                {s.admissionNumber}
+              </Typography>
+            </Box>
+            <Chip size="small" label={s.className ?? 'Not enrolled'} variant="outlined" />
+            <IconButton aria-label={`More for ${s.firstName} ${s.lastName}`} onClick={(e) => setMenu({ anchor: e.currentTarget, id: s.id })}>
+              <MoreHorizIcon />
+            </IconButton>
+          </Stack>
+        ))}
+      </Stack>
+      <Menu anchorEl={menu?.anchor} open={menu !== null} onClose={() => setMenu(null)}>
+        <MenuItem onClick={() => { setMenu(null); navigate('/students') }}>Open students list</MenuItem>
+      </Menu>
+    </InsetCard>
+  )
+}
+
+function TermProgressCard({ summary, canManage }: { summary: DashboardSummary; canManage: boolean }) {
+  const term = summary.currentTerm
+  const progress = summary.termProgress
+  const legend = [
+    { label: 'Classes', value: summary.counts.classes, color: colors.primary },
+    { label: 'Subjects', value: summary.counts.subjects, color: colors.teal },
+    ...(summary.counts.teacherAssignments !== null
+      ? [{ label: 'Teacher assignments', value: summary.counts.teacherAssignments, color: colors.amber }]
+      : []),
+  ]
+  return (
+    <GlassPanel>
+      <CardTitle title="Term progress" />
+      {term && progress ? (
+        <>
+          <Gauge percent={progress.percent} label={`${term.name} progress`} />
+          <Typography color="text.secondary" sx={{ textAlign: 'center', mt: 1 }}>
+            Day {progress.daysElapsed} of {progress.totalDays} · {progress.percent}% there
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+            {term.name}: {formatDate(term.startDate)} to {formatDate(term.endDate)}
+          </Typography>
+        </>
+      ) : (
+        <Typography color="text.secondary">
+          {term ? 'Add start and end dates to the current term to see progress.' : 'No current term is set.'}
         </Typography>
-      </CardContent>
-    </Card>
+      )}
+      <Stack spacing={1} sx={{ my: 2.5 }}>
+        {legend.map((item) => (
+          <Stack key={item.label} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Box aria-hidden sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: item.color }} />
+            <Typography sx={{ flexGrow: 1 }}>{item.label}</Typography>
+            <Typography sx={{ fontWeight: 650 }}>{item.value}</Typography>
+          </Stack>
+        ))}
+      </Stack>
+      {canManage && (
+        <Button fullWidth variant="contained" size="large" component={RouterLink} to="/sessions">
+          Manage terms
+        </Button>
+      )}
+    </GlassPanel>
+  )
+}
+
+function SetupChecklistCard({ setup }: { setup: NonNullable<DashboardSummary['setup']> }) {
+  const rows = [
+    { label: 'Current session and terms', value: setup.hasCurrentSession ? Math.round((100 * Math.min(setup.termsInCurrentSession, 3)) / 3) : 0, detail: `${setup.termsInCurrentSession} of 3 terms`, to: '/sessions' },
+    { label: 'Classes', value: setup.classes > 0 ? 100 : 0, detail: `${setup.classes} set up`, to: '/classes' },
+    { label: 'Subjects', value: setup.subjects > 0 ? 100 : 0, detail: `${setup.subjects} set up`, to: '/subjects' },
+    { label: 'Students enrolled', value: setup.studentsEnrolledPercent, detail: `${setup.studentsEnrolledPercent}%`, to: '/students' },
+    { label: 'Class subjects with a teacher', value: setup.assignmentCoveragePercent, detail: `${setup.assignmentCoveragePercent}%`, to: '/teacher-assignments' },
+    { label: 'Students with a parent linked', value: setup.parentLinkPercent, detail: `${setup.parentLinkPercent}%`, to: '/parent-links' },
+  ]
+  return (
+    <GlassPanel>
+      <CardTitle title="Setup checklist" />
+      <Stack spacing={2}>
+        {rows.map((row) => {
+          const done = row.value >= 100
+          return (
+            <Box key={row.label}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+                <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                  {row.label}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {row.detail}
+                </Typography>
+                <Chip
+                  size="small"
+                  clickable
+                  component={RouterLink}
+                  to={row.to}
+                  label={done ? 'Open' : 'Fix'}
+                  color={done ? 'default' : 'warning'}
+                  variant={done ? 'outlined' : 'filled'}
+                />
+              </Stack>
+              <LinearProgress
+                variant="determinate"
+                value={row.value}
+                color={done ? 'success' : 'warning'}
+                aria-label={`${row.label}: ${row.detail}`}
+              />
+            </Box>
+          )
+        })}
+      </Stack>
+      {/* TODO (Day 5): "Pending AI reviews" list will live in this column. */}
+      <Link component={RouterLink} to="/sessions" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
+        Show all setup <ChevronRightIcon fontSize="small" />
+      </Link>
+    </GlassPanel>
   )
 }
 
 export function DashboardPage() {
   const { me, can } = useAuth()
-  const sessions = useQuery({ queryKey: ['sessions'], queryFn: () => api<AcademicSession[]>('/api/v1/sessions') })
-  const students = useQuery({
-    queryKey: ['students', 'count'],
-    queryFn: () => api<Paged<Student>>('/api/v1/students?pageSize=1'),
-    enabled: can('students.view'),
-  })
-  const assignments = useQuery({
-    queryKey: ['me', 'assignments'],
-    queryFn: () => api<TeacherAssignment[]>('/api/v1/me/assignments'),
-    enabled: me?.role === 'Teacher',
-  })
-
-  const current = sessions.data?.find((s) => s.isCurrent)
-  const currentTerm = current?.terms.find((t) => t.isCurrent)
+  const summary = useQuery({ queryKey: ['dashboard'], queryFn: () => api<DashboardSummary>('/api/v1/dashboard/summary') })
+  const firstName = (me?.fullName ?? '').split(/\s+/).find((p) => !/^(Mr|Mrs|Ms|Dr)\.?$/i.test(p)) ?? ''
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const data = summary.data
+  const isAdmin = me?.role === 'SchoolAdmin'
   const studentLabel = me?.role === 'Parent' ? 'My children' : me?.role === 'Teacher' ? 'My students' : 'Students'
 
-  return (
-    <>
-      <PageHeader title={`Welcome, ${me?.fullName ?? ''}`} subtitle={me?.school?.name} />
-      <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
-        <StatCard label="Current session" value={current?.name} />
-        <StatCard label="Current term" value={currentTerm ? `${currentTerm.name} term` : undefined} />
-        {can('students.view') && <StatCard label={studentLabel} value={students.data?.totalCount} />}
-      </Stack>
+  const tiles: Tile[] = data
+    ? [
+        { key: 'students', label: studentLabel, value: data.counts.students, sub: 'this session', icon: <SchoolIcon />, to: can('students.view') ? '/students' : undefined },
+        { key: 'classes', label: 'Classes', value: data.counts.classes, sub: 'in school', icon: <ClassIcon />, to: can('school.manage') ? '/classes' : undefined },
+        { key: 'subjects', label: 'Subjects', value: data.counts.subjects, sub: 'offered', icon: <MenuBookIcon />, to: can('school.manage') ? '/subjects' : undefined },
+        ...(data.counts.teachers !== null ? [{ key: 'teachers', label: 'Teachers', value: data.counts.teachers, sub: 'accounts', icon: <CoPresentIcon />, to: '/people' }] : []),
+        ...(data.counts.parents !== null ? [{ key: 'parents', label: 'Parents', value: data.counts.parents, sub: 'accounts', icon: <FamilyRestroomIcon />, to: '/parent-links' }] : []),
+        ...(data.counts.teacherAssignments !== null
+          ? [{ key: 'assignments', label: isAdmin ? 'Assignments' : 'My subjects', value: data.counts.teacherAssignments, sub: 'class subjects', icon: <AssignmentIndIcon />, to: isAdmin ? '/teacher-assignments' : undefined }]
+          : []),
+      ]
+    : []
 
-      {me?.role === 'Teacher' && (
-        <Card sx={{ mt: 3 }}>
-          <CardContent>
-            <Typography variant="h6" component="h2">
-              My classes this session
+  const statusLine = data?.currentSession
+    ? `${data.currentSession.name}${data.currentTerm ? ` · ${data.currentTerm.name}` : ''}`
+    : 'No current session set'
+
+  return (
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 360px' }, alignItems: 'start' }}>
+      <GlassPanel sx={{ minHeight: { lg: 'calc(100vh - 32px)' } }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ justifyContent: 'space-between' }}>
+          <Box>
+            <Typography variant="h4" component="h1">
+              {greeting()}, {firstName}
             </Typography>
-            {assignments.data?.length === 0 && <Typography color="text.secondary">No classes assigned yet.</Typography>}
-            <List dense>
-              {assignments.data?.map((a) => (
-                <ListItem key={a.id} disableGutters>
-                  <ListItemText primary={`${a.className} · ${a.subjectName}`} />
-                </ListItem>
-              ))}
-            </List>
-          </CardContent>
-        </Card>
-      )}
-    </>
+            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+              {today}
+            </Typography>
+            <Typography color="text.secondary">{statusLine}</Typography>
+          </Box>
+          <Stack direction="row" spacing={4}>
+            <KeyFigure label={studentLabel} value={data?.counts.students} />
+            <KeyFigure label={data?.counts.teachers !== null ? 'Teachers' : 'Classes'} value={data?.counts.teachers ?? data?.counts.classes} />
+          </Stack>
+        </Stack>
+
+        {summary.isLoading && <Skeleton variant="rounded" height={320} sx={{ mt: 3 }} />}
+        {summary.error && (
+          <Alert severity="error" sx={{ mt: 3 }}>
+            {summary.error instanceof Error ? summary.error.message : 'Could not load the dashboard.'}
+          </Alert>
+        )}
+
+        {data && (
+          <>
+            <TileRow tiles={tiles} />
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
+              <StudentsPerClassCard data={data.studentsPerClass} />
+              {data.counts.teacherAssignments !== null ? (
+                <AssignmentsPerSubjectCard data={data.assignmentsPerSubject} classes={data.counts.classes} />
+              ) : (
+                <InsetCard>
+                  <CardTitle title="Reports" />
+                  <Typography color="text.secondary">
+                    Published report cards and your child's learning report will appear here once the school releases them.
+                  </Typography>
+                </InsetCard>
+              )}
+            </Box>
+            <Box sx={{ mt: 2 }}>
+              <RecentStudentsCard data={data.recentStudents} total={data.counts.students} canManage={can('students.manage')} />
+            </Box>
+          </>
+        )}
+      </GlassPanel>
+
+      <Stack spacing={2}>
+        {data && <TermProgressCard summary={data} canManage={can('school.manage')} />}
+        {data?.setup && <SetupChecklistCard setup={data.setup} />}
+      </Stack>
+    </Box>
   )
 }
