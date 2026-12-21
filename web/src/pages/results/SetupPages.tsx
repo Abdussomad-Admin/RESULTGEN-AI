@@ -20,7 +20,7 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import { api } from '../../api/client'
-import type { AssessmentComponent, GradingScheme, Topic } from '../../api/types'
+import type { AssessmentComponent, GradingScheme, InsightSettings, Topic } from '../../api/types'
 import { FormDialog } from '../../components/FormDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
@@ -180,7 +180,43 @@ export function GradingPage() {
           </Stack>
         </Paper>
       </Box>
+      <GapThresholdCard />
     </>
+  )
+}
+
+/** The mastery percentage below which a topic counts as a learning gap (FR-5.2). */
+function GapThresholdCard() {
+  const settings = useQuery({ queryKey: ['insight-settings'], queryFn: () => api<InsightSettings>('/api/v1/insights/settings') })
+  const [value, setValue] = useState('')
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  useEffect(() => {
+    if (settings.data) setValue(String(settings.data.gapThreshold))
+  }, [settings.data])
+
+  async function save() {
+    setMessage(null)
+    try {
+      const saved = await api<InsightSettings>('/api/v1/insights/settings', 'PUT', { gapThreshold: Number(value) })
+      setMessage({ ok: true, text: `Saved. Topics below ${saved.gapThreshold}% are now flagged as gaps.` })
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Could not save.' })
+    }
+  }
+
+  return (
+    <Paper sx={{ p: 2.5, mt: 2, maxWidth: 560 }}>
+      <Typography variant="h6">Learning gap threshold</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        A topic is flagged as a gap when a student's mastery is below this percentage (10 to 69). 70% or more counts as a strength.
+      </Typography>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <TextField size="small" type="number" label="Gap below (%)" value={value} sx={{ width: 140 }} onChange={(e) => setValue(e.target.value)}
+          slotProps={{ htmlInput: { min: 10, max: 69, step: 1 } }} />
+        <Button variant="contained" onClick={save} disabled={!value}>Save threshold</Button>
+      </Stack>
+      {message && <Alert severity={message.ok ? 'success' : 'error'} sx={{ mt: 2 }}>{message.text}</Alert>}
+    </Paper>
   )
 }
 

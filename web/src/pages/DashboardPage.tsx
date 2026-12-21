@@ -36,6 +36,7 @@ import { formatDate, greeting, initials } from '../components/format'
 import { Gauge } from '../components/Gauge'
 import { GlassPanel, InsetCard } from '../components/GlassPanel'
 import { colors } from '../theme/theme'
+import { useRecommendations } from './insights/AiReviewPages'
 
 const tilePalette = [colors.primary, colors.teal, colors.violet, colors.amber, colors.coral, '#38BDF8']
 
@@ -355,9 +356,39 @@ function SetupChecklistCard({ setup }: { setup: NonNullable<DashboardSummary['se
           )
         })}
       </Stack>
-      {/* TODO (Day 5): "Pending AI reviews" list will live in this column. */}
       <Link component={RouterLink} to="/sessions" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
         Show all setup <ChevronRightIcon fontSize="small" />
+      </Link>
+    </GlassPanel>
+  )
+}
+
+/** AI suggestions waiting for a person (FR-6.4). Shown to roles with ai.review. */
+function PendingAiReviewsCard() {
+  const pending = useRecommendations('Pending')
+  const items = pending.data ?? []
+  return (
+    <GlassPanel>
+      <CardTitle title="Pending AI reviews" count={pending.data ? items.length : undefined} />
+      {pending.isLoading && <Skeleton variant="rounded" height={60} />}
+      {pending.data && items.length === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          Nothing to review. Open Learning insights and choose "Suggest interventions" for a class.
+        </Typography>
+      )}
+      <Stack spacing={1.25}>
+        {items.slice(0, 4).map((r) => (
+          <Box key={r.id} component={RouterLink} to={`/ai-reviews/${r.id}`}
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            <Typography variant="subtitle2">{r.className} · {r.subjectName}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {r.summary}
+            </Typography>
+          </Box>
+        ))}
+      </Stack>
+      <Link component={RouterLink} to="/ai-reviews" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
+        All AI reviews <ChevronRightIcon fontSize="small" />
       </Link>
     </GlassPanel>
   )
@@ -440,6 +471,7 @@ export function DashboardPage() {
 
       <Stack spacing={2}>
         {data && <TermProgressCard summary={data} canManage={can('school.manage')} />}
+        {can('ai.review') && <PendingAiReviewsCard />}
         {data?.setup && <SetupChecklistCard setup={data.setup} />}
       </Stack>
     </Box>

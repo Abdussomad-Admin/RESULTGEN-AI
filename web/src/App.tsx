@@ -15,6 +15,8 @@ import { AssessmentsPage } from './pages/results/AssessmentsPage'
 import { MyChildrenResultsPage, ResultsPage } from './pages/results/ResultsPages'
 import { ScoreEntryPage } from './pages/results/ScoreEntryPage'
 import { GradingPage, TopicsPage } from './pages/results/SetupPages'
+import { InsightsPage, StudentInsightPage } from './pages/insights/InsightsPages'
+import { RecommendationReviewPage, RecommendationsPage } from './pages/insights/AiReviewPages'
 
 /**
  * Shows the page only if the user has the permission (and, when given, one of the scopes);
@@ -58,6 +60,10 @@ function App() {
             <Route path="assessments/:id" element={<Guard permission="scores.enter"><ScoreEntryPage /></Guard>} />
             <Route path="results" element={<Guard permission="results.view" scopes={['School', 'Assigned']}><ResultsPage /></Guard>} />
             <Route path="my-results" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenResultsPage /></Guard>} />
+            <Route path="insights" element={<Guard permission="insights.view" scopes={['School', 'Assigned']}><InsightsPage /></Guard>} />
+            <Route path="insights/students/:termId/:studentId" element={<Guard permission="insights.view" scopes={['School', 'Assigned']}><StudentInsightPage /></Guard>} />
+            <Route path="ai-reviews" element={<Guard permission="ai.review"><RecommendationsPage /></Guard>} />
+            <Route path="ai-reviews/:id" element={<Guard permission="ai.review"><RecommendationReviewPage /></Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         ) : (

@@ -214,3 +214,127 @@ export type ChildResults = {
     rankedCount: number
   }[]
 }
+
+// ---- Day 4: learning insights and AI ----
+
+export type MasteryLevel = 'NoData' | 'Gap' | 'Developing' | 'Strength'
+
+export type InsightOption = { schoolClassId: string; className: string; subjectId: string; subjectName: string; subjectCode: string }
+
+export type StudentRef = { studentId: string; name: string; admissionNumber: string; percent: number | null; limitedEvidence: boolean }
+
+export type TopicInsight = {
+  topicId: string
+  name: string
+  averageMastery: number | null
+  studentsWithData: number
+  studentsBelowThreshold: number
+  needingSupport: StudentRef[]
+}
+
+export type TopicCell = { topicId: string; percent: number | null; level: MasteryLevel; limitedEvidence: boolean; assessmentCount: number }
+
+export type ClassInsights = {
+  termId: string
+  termLabel: string
+  schoolClassId: string
+  className: string
+  subjectId: string
+  subjectName: string
+  threshold: number
+  enoughData: boolean
+  message: string | null
+  assessmentCount: number
+  topicsWeakestFirst: TopicInsight[]
+  topicsInOrder: TopicInsight[]
+  students: { studentId: string; name: string; admissionNumber: string; topics: TopicCell[] }[]
+}
+
+export type Evidence = { assessmentId: string; assessmentTitle: string; kind: AssessmentKind; date: string | null; score: number; maxScore: number }
+
+export type TopicMastery = {
+  topicId: string
+  name: string
+  earned: number
+  available: number
+  percent: number | null
+  assessmentCount: number
+  level: MasteryLevel
+  limitedEvidence: boolean
+  evidence: Evidence[]
+}
+
+export type StudentInsights = {
+  studentId: string
+  name: string
+  admissionNumber: string
+  schoolClassId: string
+  className: string
+  termId: string
+  termLabel: string
+  threshold: number
+  subjects: { subjectId: string; subjectName: string; enoughData: boolean; message: string | null; topics: TopicMastery[] }[]
+}
+
+export type InsightSettings = { gapThreshold: number; strengthFrom: number }
+
+export type AiStatus = { configured: boolean; model: string | null; message: string }
+
+export type RecommendationStatus = 'Pending' | 'Approved' | 'Edited' | 'Rejected'
+
+export type Grouping = 'whole-class' | 'small-group' | 'individual'
+export type Confidence = 'low' | 'medium' | 'high'
+
+export type InterventionItem = {
+  title: string
+  targetTopic: string
+  targetStudents: string[]
+  grouping: Grouping
+  activities: string[]
+  durationWeeks: number
+  howToReassess: string
+  rationale: string
+  confidence: Confidence
+}
+
+export type InterventionPlan = { summary: string; interventions: InterventionItem[]; limitations: string }
+
+export type InterventionEvidence = {
+  className: string
+  subject: string
+  term: string
+  thresholdPercent: number
+  classSize: number
+  topics: { topic: string; classAverageMastery: number | null; studentsWithData: number; studentsBelowThreshold: number }[]
+  weakTopics: { topic: string; studentsBelowThreshold: { student: string; mastery: number; assessmentCount: number; limitedEvidence: boolean }[] }[]
+}
+
+export type RecommendationSummary = {
+  id: string
+  agent: string
+  status: RecommendationStatus
+  termId: string
+  termLabel: string
+  schoolClassId: string
+  className: string
+  subjectId: string
+  subjectName: string
+  summary: string
+  interventionCount: number
+  createdAt: string
+  requestedBy: string | null
+}
+
+export type Recommendation = {
+  info: RecommendationSummary
+  promptVersion: string
+  model: string
+  plan: InterventionPlan
+  editedPlan: InterventionPlan | null
+  evidence: InterventionEvidence
+  students: { code: string; studentId: string; name: string; admissionNumber: string }[]
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNote: string | null
+  canReview: boolean
+}
