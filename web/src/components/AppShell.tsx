@@ -1,41 +1,45 @@
 import { useState, type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import {
-  AppBar,
+  Avatar,
   Box,
-  Button,
-  Divider,
   Drawer,
   IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Toolbar,
   Typography,
 } from '@mui/material'
 import MenuIcon from '@mui/icons-material/Menu'
-import DashboardIcon from '@mui/icons-material/Dashboard'
-import EventIcon from '@mui/icons-material/Event'
-import ClassIcon from '@mui/icons-material/Class'
-import MenuBookIcon from '@mui/icons-material/MenuBook'
-import SchoolIcon from '@mui/icons-material/School'
-import PeopleIcon from '@mui/icons-material/People'
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd'
-import FamilyRestroomIcon from '@mui/icons-material/FamilyRestroom'
+import DashboardIcon from '@mui/icons-material/SpaceDashboardOutlined'
+import EventIcon from '@mui/icons-material/EventOutlined'
+import ClassIcon from '@mui/icons-material/ClassOutlined'
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined'
+import SchoolIcon from '@mui/icons-material/SchoolOutlined'
+import PeopleIcon from '@mui/icons-material/PeopleAltOutlined'
+import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined'
+import FamilyRestroomIcon from '@mui/icons-material/FamilyRestroomOutlined'
+import LogoutIcon from '@mui/icons-material/LogoutOutlined'
+import { api } from '../api/client'
+import type { DashboardSummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { colors } from '../theme/theme'
+import { formatDate, initials } from './format'
+import { GlassPanel } from './GlassPanel'
 
-const drawerWidth = 248
+const sidebarWidth = 272
 
 type MenuItem = { to: string; label: string; icon: ReactNode; permission?: string }
 
 /** Menu entries are shown only when the user's role has the permission (the API checks again). */
 const menu: MenuItem[] = [
   { to: '/', label: 'Dashboard', icon: <DashboardIcon /> },
+  { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
   { to: '/sessions', label: 'Sessions & terms', icon: <EventIcon />, permission: 'school.manage' },
   { to: '/classes', label: 'Classes', icon: <ClassIcon />, permission: 'school.manage' },
   { to: '/subjects', label: 'Subjects', icon: <MenuBookIcon />, permission: 'school.manage' },
-  { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
   { to: '/people', label: 'Teachers & parents', icon: <PeopleIcon />, permission: 'teachers.manage' },
   { to: '/teacher-assignments', label: 'Teacher assignments', icon: <AssignmentIndIcon />, permission: 'teachers.manage' },
   { to: '/parent-links', label: 'Parent links', icon: <FamilyRestroomIcon />, permission: 'students.manage' },
@@ -43,89 +47,129 @@ const menu: MenuItem[] = [
 
 const roleLabels: Record<string, string> = { SchoolAdmin: 'School admin', Teacher: 'Teacher', Parent: 'Parent' }
 
-export function AppShell() {
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { me, can, logout } = useAuth()
-  const [mobileOpen, setMobileOpen] = useState(false)
-
-  const nav = (
-    <Box component="nav" aria-label="Main menu">
-      <Toolbar />
-      <List>
-        {menu
-          .filter((item) => !item.permission || can(item.permission))
-          .map((item) => (
-            <ListItemButton
-              key={item.to}
-              component={NavLink}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={() => setMobileOpen(false)}
-              sx={{ '&.active': { bgcolor: 'action.selected', fontWeight: 600 } }}
-            >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
-            </ListItemButton>
-          ))}
-      </List>
-    </Box>
-  )
+  const summary = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api<DashboardSummary>('/api/v1/dashboard/summary'),
+    enabled: Boolean(me?.school),
+  })
+  const term = summary.data?.currentTerm
+  const session = summary.data?.currentSession
+  const schoolName = me?.school?.name ?? 'ResultGen AI'
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            edge="start"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
-            sx={{ mr: 1, display: { md: 'none' } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            ResultGen AI
-            {me?.school && (
-              <Typography component="span" sx={{ ml: 1.5, opacity: 0.85, fontSize: '0.95rem' }}>
-                {me.school.name}
-              </Typography>
-            )}
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5,
+          p: 1.5,
+          borderRadius: '18px',
+          bgcolor: 'rgba(255,255,255,0.05)',
+          border: `1px solid ${colors.border}`,
+        }}
+      >
+        <Avatar variant="rounded" sx={{ bgcolor: colors.primary, color: '#fff', fontWeight: 700, borderRadius: '12px' }}>
+          {initials(schoolName)}
+        </Avatar>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 650 }} noWrap>
+            {schoolName}
           </Typography>
-          <Typography sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
-            {me?.fullName}
-            {me?.role && ` · ${roleLabels[me.role]}`}
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {me?.role ? roleLabels[me.role] : 'Platform'} · {me?.fullName}
           </Typography>
-          <Button color="inherit" onClick={() => void logout()}>
-            Sign out
-          </Button>
-        </Toolbar>
-      </AppBar>
+        </Box>
+      </Box>
+
+      <Box component="nav" aria-label="Main menu" sx={{ flexGrow: 1, overflowY: 'auto', mx: -1 }}>
+        <List disablePadding>
+          {menu
+            .filter((item) => !item.permission || can(item.permission))
+            .map((item) => (
+              <ListItemButton key={item.to} component={NavLink} to={item.to} end={item.to === '/'} onClick={onNavigate}>
+                <ListItemIcon>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} />
+              </ListItemButton>
+            ))}
+        </List>
+      </Box>
+
+      {term && (
+        <Box sx={{ p: 2, borderRadius: '18px', bgcolor: 'rgba(79,107,255,0.14)', border: `1px solid rgba(79,107,255,0.35)` }}>
+          <Typography variant="body2" color="text.secondary">
+            Current term
+          </Typography>
+          <Typography sx={{ fontWeight: 650 }}>
+            {term.name} · {session?.name}
+          </Typography>
+          {term.endDate && (
+            <Typography variant="body2" color="text.secondary">
+              Ends {formatDate(term.endDate)}
+            </Typography>
+          )}
+        </Box>
+      )}
+
+      <Box sx={{ mx: -1 }}>
+        <ListItemButton onClick={() => void logout()}>
+          <ListItemIcon>
+            <LogoutIcon />
+          </ListItemIcon>
+          <ListItemText primary="Sign out" />
+        </ListItemButton>
+      </Box>
+    </Box>
+  )
+}
+
+export function AppShell() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const { pathname } = useLocation()
+  const isDashboard = pathname === '/'
+
+  return (
+    <Box sx={{ display: 'flex', gap: 2, p: { xs: 1, md: 2 }, minHeight: '100vh', alignItems: 'flex-start' }}>
+      <GlassPanel
+        component="aside"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          width: sidebarWidth,
+          flexShrink: 0,
+          position: 'sticky',
+          top: 16,
+          height: 'calc(100vh - 32px)',
+          p: 2,
+        }}
+      >
+        <SidebarContent />
+      </GlassPanel>
 
       <Drawer
         variant="temporary"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: drawerWidth } }}
+        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: sidebarWidth, p: 2 } }}
       >
-        {nav}
-      </Drawer>
-      <Drawer
-        variant="permanent"
-        sx={{
-          display: { xs: 'none', md: 'block' },
-          width: drawerWidth,
-          flexShrink: 0,
-          '& .MuiDrawer-paper': { width: drawerWidth, boxSizing: 'border-box' },
-        }}
-        open
-      >
-        {nav}
-        <Divider />
+        <SidebarContent onNavigate={() => setMobileOpen(false)} />
       </Drawer>
 
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 4 }, minWidth: 0 }}>
-        <Toolbar />
-        <Outlet />
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
+        <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1, mb: 1 }}>
+          <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)}>
+            <MenuIcon />
+          </IconButton>
+          <Typography sx={{ fontWeight: 700 }}>ResultGen AI</Typography>
+        </Box>
+        {isDashboard ? (
+          <Outlet />
+        ) : (
+          <GlassPanel sx={{ minHeight: { md: 'calc(100vh - 32px)' } }}>
+            <Outlet />
+          </GlassPanel>
+        )}
       </Box>
     </Box>
   )

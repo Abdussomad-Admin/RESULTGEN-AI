@@ -69,3 +69,31 @@ export type ParentLink = {
   studentName: string
   admissionNumber: string
 }
+
+export type Period = { id: string; name: string; startDate: string | null; endDate: string | null }
+
+export type DashboardSummary = {
+  currentSession: Period | null
+  currentTerm: Period | null
+  termProgress: { daysElapsed: number; totalDays: number; percent: number } | null
+  counts: {
+    students: number
+    classes: number
+    subjects: number
+    teachers: number | null
+    parents: number | null
+    teacherAssignments: number | null
+  }
+  studentsPerClass: { schoolClassId: string; className: string; students: number }[]
+  assignmentsPerSubject: { subjectId: string; subjectName: string; assignments: number }[]
+  recentStudents: { id: string; firstName: string; lastName: string; admissionNumber: string; className: string | null }[]
+  setup: {
+    hasCurrentSession: boolean
+    termsInCurrentSession: number
+    classes: number
+    subjects: number
+    studentsEnrolledPercent: number
+    assignmentCoveragePercent: number
+    parentLinkPercent: number
+  } | null
+}
