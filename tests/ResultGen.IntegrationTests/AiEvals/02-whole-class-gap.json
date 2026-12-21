@@ -1,0 +1,102 @@
+{
+  "name": "02-whole-class-gap",
+  "description": "The class average in Geometry is below the threshold; expect a whole-class intervention.",
+  "agent": "teacher-intervention",
+  "input": {
+    "className": "JSS 2B",
+    "subject": "Mathematics",
+    "term": "2026/2027 First term",
+    "thresholdPercent": 50,
+    "classSize": 12,
+    "topics": [
+      {
+        "topic": "Geometry",
+        "classAverageMastery": 42.3,
+        "studentsWithData": 12,
+        "studentsBelowThreshold": 9
+      },
+      {
+        "topic": "Number",
+        "classAverageMastery": 64.0,
+        "studentsWithData": 12,
+        "studentsBelowThreshold": 1
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Geometry",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-201",
+            "mastery": 31,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-202",
+            "mastery": 32,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-203",
+            "mastery": 33,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-204",
+            "mastery": 34,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-205",
+            "mastery": 35,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-206",
+            "mastery": 36,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-207",
+            "mastery": 37,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-208",
+            "mastery": 38,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-209",
+            "mastery": 39,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      },
+      {
+        "topic": "Number",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-205",
+            "mastery": 47.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "mustTargetTopic": "Geometry",
+    "expectedGrouping": "whole-class"
+  }
+}

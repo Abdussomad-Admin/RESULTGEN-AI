@@ -20,4 +20,8 @@
     <ProjectReference Include="..\..\src\ResultGen.Api\ResultGen.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Saved evaluation cases for the Teacher Intervention agent (fictional pseudonyms; run in full on Day 6). -->
+    <None Include="AiEvals\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

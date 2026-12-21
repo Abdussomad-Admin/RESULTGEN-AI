@@ -1,0 +1,90 @@
+{
+  "name": "01-algebra-small-group",
+  "description": "Four otherwise strong students share an Algebra gap; expect one small-group Algebra intervention for exactly those codes.",
+  "agent": "teacher-intervention",
+  "input": {
+    "className": "JSS 2A",
+    "subject": "Mathematics",
+    "term": "2026/2027 First term",
+    "thresholdPercent": 50,
+    "classSize": 20,
+    "topics": [
+      {
+        "topic": "Algebra",
+        "classAverageMastery": 56.4,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 4
+      },
+      {
+        "topic": "Statistics",
+        "classAverageMastery": 61.0,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 1
+      },
+      {
+        "topic": "Geometry",
+        "classAverageMastery": 63.5,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 0
+      },
+      {
+        "topic": "Number",
+        "classAverageMastery": 66.2,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 0
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Algebra",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-104",
+            "mastery": 28.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-111",
+            "mastery": 33.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-115",
+            "mastery": 36.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-120",
+            "mastery": 41.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      },
+      {
+        "topic": "Statistics",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-109",
+            "mastery": 46.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "mustTargetTopic": "Algebra",
+    "mustIncludeStudents": [
+      "S-104",
+      "S-111",
+      "S-115",
+      "S-120"
+    ],
+    "expectedGrouping": "small-group"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "03-limited-evidence",
+  "description": "Gaps rest on a single assessment; expect low or medium confidence and a quick check before a long plan.",
+  "agent": "teacher-intervention",
+  "input": {
+    "className": "JSS 2A",
+    "subject": "English Language",
+    "term": "2026/2027 First term",
+    "thresholdPercent": 50,
+    "classSize": 20,
+    "topics": [
+      {
+        "topic": "Comprehension",
+        "classAverageMastery": 58.0,
+        "studentsWithData": 18,
+        "studentsBelowThreshold": 2
+      },
+      {
+        "topic": "Grammar",
+        "classAverageMastery": 61.0,
+        "studentsWithData": 18,
+        "studentsBelowThreshold": 0
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Comprehension",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-131",
+            "mastery": 35.0,
+            "assessmentCount": 1,
+            "limitedEvidence": true
+          },
+          {
+            "student": "S-140",
+            "mastery": 44.0,
+            "assessmentCount": 1,
+            "limitedEvidence": true
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "mustTargetTopic": "Comprehension",
+    "maxConfidence": "medium",
+    "mustMentionLimitedEvidence": true
+  }
+}

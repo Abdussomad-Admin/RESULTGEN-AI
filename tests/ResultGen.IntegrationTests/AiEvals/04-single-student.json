@@ -1,0 +1,46 @@
+{
+  "name": "04-single-student",
+  "description": "Only one student is below the threshold; expect an individual intervention, not a whole-class one.",
+  "agent": "teacher-intervention",
+  "input": {
+    "className": "JSS 2B",
+    "subject": "Basic Science",
+    "term": "2026/2027 First term",
+    "thresholdPercent": 50,
+    "classSize": 20,
+    "topics": [
+      {
+        "topic": "Living things",
+        "classAverageMastery": 68.0,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 0
+      },
+      {
+        "topic": "Energy",
+        "classAverageMastery": 64.5,
+        "studentsWithData": 20,
+        "studentsBelowThreshold": 1
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Energy",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-222",
+            "mastery": 39.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "mustTargetTopic": "Energy",
+    "mustIncludeStudents": [
+      "S-222"
+    ],
+    "forbiddenGrouping": "whole-class"
+  }
+}
