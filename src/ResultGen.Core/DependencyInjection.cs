@@ -38,6 +38,10 @@ public static class DependencyInjection
         services.AddScoped<ScoreService>();
         services.AddScoped<ResultService>();
         services.AddScoped<ReportCardService>();
+        services.AddScoped<ResultGen.Core.Insights.InsightsService>();
+        services.AddSingleton<ResultGen.Core.Ai.AiRateLimiter>();
+        services.AddScoped<ResultGen.Core.Ai.AgentRunner>();
+        services.AddScoped<ResultGen.Core.Ai.InterventionService>();
         return services;
     }
 }

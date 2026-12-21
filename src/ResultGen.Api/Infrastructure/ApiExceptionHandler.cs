@@ -48,6 +48,24 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails, I
                 Title = "Forbidden",
                 Detail = forbidden.Message,
             },
+            ServiceUnavailableException unavailable => new ProblemDetails
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Title = "Not available",
+                Detail = unavailable.Message,
+            },
+            TooManyRequestsException tooMany => new ProblemDetails
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Too many requests",
+                Detail = tooMany.Message,
+            },
+            UpstreamFailedException upstream => new ProblemDetails
+            {
+                Status = StatusCodes.Status502BadGateway,
+                Title = "The AI service did not give a usable answer",
+                Detail = upstream.Message,
+            },
             TenantMismatchException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

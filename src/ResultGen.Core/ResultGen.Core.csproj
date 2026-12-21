@@ -4,6 +4,11 @@
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
     <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Versioned agent instructions (Day 4 plan, prompt versioning). -->
+    <EmbeddedResource Include="Ai\Prompts\*.md" LogicalName="Prompts.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

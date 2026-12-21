@@ -41,6 +41,9 @@ public static class DependencyInjection
         // (ADR-0006). Recheck the licence before any commercial use.
         QuestPDF.Settings.License = LicenseType.Community;
         services.AddSingleton<IReportCardRenderer, QuestPdfReportCardRenderer>();
+
+        // AI model access (ADR-0008). Tests replace this registration with a fake client.
+        services.AddSingleton<ResultGen.Core.Ai.IAiModelProvider, ResultGen.Infrastructure.Ai.GeminiModelProvider>();
         return services;
     }
 
