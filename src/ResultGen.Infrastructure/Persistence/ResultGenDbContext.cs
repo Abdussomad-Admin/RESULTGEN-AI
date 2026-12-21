@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ResultGen.Core.Academic;
+using ResultGen.Core.Assessments;
 using ResultGen.Core.Audit;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Results;
 using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
 
@@ -24,6 +26,16 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<TeacherAssignment> TeacherAssignments => Set<TeacherAssignment>();
     public DbSet<ParentStudentLink> ParentStudentLinks => Set<ParentStudentLink>();
+    public DbSet<Topic> Topics => Set<Topic>();
+    public DbSet<AssessmentComponent> AssessmentComponents => Set<AssessmentComponent>();
+    public DbSet<Assessment> Assessments => Set<Assessment>();
+    public DbSet<AssessmentSection> AssessmentSections => Set<AssessmentSection>();
+    public DbSet<SectionScore> SectionScores => Set<SectionScore>();
+    public DbSet<GradingScheme> GradingSchemes => Set<GradingScheme>();
+    public DbSet<GradeBand> GradeBands => Set<GradeBand>();
+    public DbSet<ResultSheet> ResultSheets => Set<ResultSheet>();
+    public DbSet<StudentSubjectResult> StudentSubjectResults => Set<StudentSubjectResult>();
+    public DbSet<StudentTermSummary> StudentTermSummaries => Set<StudentTermSummary>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     /// <summary>

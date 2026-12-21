@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using ResultGen.Core.Academic;
+using ResultGen.Core.Assessments;
 using ResultGen.Core.Audit;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Results;
 using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
 
@@ -25,6 +27,16 @@ public interface IResultGenDbContext
     DbSet<Enrollment> Enrollments { get; }
     DbSet<TeacherAssignment> TeacherAssignments { get; }
     DbSet<ParentStudentLink> ParentStudentLinks { get; }
+    DbSet<Topic> Topics { get; }
+    DbSet<AssessmentComponent> AssessmentComponents { get; }
+    DbSet<Assessment> Assessments { get; }
+    DbSet<AssessmentSection> AssessmentSections { get; }
+    DbSet<SectionScore> SectionScores { get; }
+    DbSet<GradingScheme> GradingSchemes { get; }
+    DbSet<GradeBand> GradeBands { get; }
+    DbSet<ResultSheet> ResultSheets { get; }
+    DbSet<StudentSubjectResult> StudentSubjectResults { get; }
+    DbSet<StudentTermSummary> StudentTermSummaries { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

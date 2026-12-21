@@ -86,9 +86,14 @@ public sealed class DevelopmentSeeder(
 
     private async Task SeedSchoolAsync(SchoolSeed seed, string? password, CancellationToken ct)
     {
-        if (await db.Schools.AnyAsync(s => s.Slug == seed.Slug, ct))
+        var existing = await db.Schools.FirstOrDefaultAsync(s => s.Slug == seed.Slug, ct);
+        if (existing is not null)
         {
             logger.LogInformation("Seed: {School} already exists, skipped.", seed.Name);
+
+            // Databases created before Day 3 still get the assessment demo data, once.
+            tenant.Set(existing.Id, null, null);
+            await AssessmentSeed.SeedAsync(db, seed.RandomSeed, logger, seed.Name, ct);
             return;
         }
 
@@ -146,6 +151,8 @@ public sealed class DevelopmentSeeder(
 
         db.Students.AddRange(students);
         await db.SaveChangesAsync(ct);
+
+        await AssessmentSeed.SeedAsync(db, seed.RandomSeed, logger, seed.Name, ct);
 
         if (password is null)
         {
