@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ResultGen.Core.Academic;
 using ResultGen.Core.Audit;
+using ResultGen.Core.Dashboard;
 using ResultGen.Core.Identity;
 using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<UserService>();
         services.AddScoped<MeService>();
         services.AddScoped<AuditService>();
+        services.AddScoped<DashboardService>();
         return services;
     }
 }
