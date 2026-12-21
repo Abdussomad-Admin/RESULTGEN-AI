@@ -33,7 +33,7 @@ Planned documents are listed with their phase and are written when that phase ha
 | 23 | Developer Setup Guide | [09-guides](09-guides/developer-setup.md) | 2 | Day 2 version written |
 | 24 | User Guide | 09-guides | 6-11 | Not started |
 | 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Not started |
-| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-04 written |
+| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-05 written |
 
 ## How docs stay current
 
