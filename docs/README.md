@@ -13,14 +13,14 @@ Planned documents are listed with their phase and are written when that phase ha
 | 3 | Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
 | 4 | Non-Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
 | 5 | User Roles and Permissions | [01-product](01-product/roles-and-permissions.md) | 1-2 | Written (MVP) |
-| 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Day 2 plan written ([plans](02-architecture/plans/day-2-data-tenancy-auth.md)) |
-| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0005 accepted |
+| 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Day 2 and Day 3 plans written ([plans](02-architecture/plans/)) |
+| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0007 accepted |
 | 8 | Multi-Agent Architecture | [03-ai](03-ai/) | 2, built in 5 | Not started |
 | 9 | Agent Responsibilities and Contracts | 03-ai | 5 | Not started |
 | 10 | AI Model Strategy | 03-ai | 5 | Not started |
 | 11 | Prompt Engineering Strategy | 03-ai | 5 | Not started |
 | 12 | Database Design | [04-data](04-data/) | 2-3 | Not started |
-| 13 | Entity Relationship Documentation | [04-data](04-data/entity-relationships.md) | 2-3 | Day 2 tables written |
+| 13 | Entity Relationship Documentation | [04-data](04-data/entity-relationships.md) | 2-3 | Day 2 and Day 3 tables written |
 | 14 | API Documentation | [05-api](05-api/) | 2 onward | Not started |
 | 15 | Security and Privacy | [06-security](06-security/) | 2, verified in 10 | Not started |
 | 16 | OCR and Document Processing | 06-security | 8 | Not started |
@@ -33,7 +33,7 @@ Planned documents are listed with their phase and are written when that phase ha
 | 23 | Developer Setup Guide | [09-guides](09-guides/developer-setup.md) | 2 | Day 2 version written |
 | 24 | User Guide | 09-guides | 6-11 | Not started |
 | 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Not started |
-| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-05 written |
+| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-08 written |
 
 ## How docs stay current
 

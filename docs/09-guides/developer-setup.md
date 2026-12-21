@@ -131,13 +131,24 @@ accept it on `http://localhost`, Safari does not.
 dotnet test
 ```
 
-- **Unit tests** (`tests/ResultGen.UnitTests`): permission map, tenant write guard, validators. No database.
+- **Unit tests** (`tests/ResultGen.UnitTests`): permission map, tenant write guard, validators, the result
+  calculator (grades, averages, ranking), grading rules and CSV parsing. No database.
 - **Integration tests** (`tests/ResultGen.IntegrationTests`): run the real API in memory. The PostgreSQL
   tests read your `ConnectionStrings:ResultGen` from user-secrets, switch the database name to
   **`resultgen_test`**, then drop, migrate and seed that database at the start of each run. They never
   touch `resultgen_dev`. Without a connection string they are reported as **skipped** with the reason.
 
 The latest results are recorded in the Day 2 plan's status and in the commit history.
+
+## 6a. Day 3 demo data and features
+- On first start after pulling Day 3, the API applies migration `AssessmentsAndResults` and the seeder adds,
+  for each demo school: CA (40) and Exam (60) components, the default grading key, 4 topics per subject and
+  a first-term CA and Exam per class and subject with fictional scores. It skips a school that already has them.
+- New packages, restored automatically: `CsvHelper` (Core), `QuestPDF` (Infrastructure, Community licence,
+  see ADR-0006) and `@mui/x-data-grid` (web).
+- Try it: as `admin@greenfield.demo` open **Results** and publish a class, then click a PDF icon; as
+  `teacher1@greenfield.demo` open **Scores**, open an assessment and edit cells or use **Import CSV**
+  (download the template first); as `parent1@greenfield.demo` open **My children's results**.
 
 Build the frontend for production (type-check + bundle):
 

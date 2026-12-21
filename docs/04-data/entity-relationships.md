@@ -1,7 +1,7 @@
 # Entity relationships
 
-**Status:** Day 2, 21 December 2026. Describes the tables created by migration `InitialAcademicStructure`.
-Topics, assessments and scores arrive on Day 3.
+**Status:** Day 3, 21 December 2026. Describes the tables created by migrations `InitialAcademicStructure`
+(Day 2) and `AssessmentsAndResults` (Day 3, see the section below).
 
 Every school-owned table has `SchoolId` and is filtered to the signed-in user's school
 ([ADR-0003](../02-architecture/adr/0003-shared-schema-multi-tenancy.md)). Ids are version 7 GUIDs.
@@ -136,6 +136,128 @@ erDiagram
 | ParentStudentLinks | (ParentUserId, StudentId) | No duplicate links |
 
 `AuditLogs` has an index on (SchoolId, OccurredAt) for "latest activity in my school".
+
+## Day 3: assessments, grading and results
+
+Every table below also has `SchoolId` (school filter, ADR-0003); it is left out of the diagram for space.
+Scores and maxima are `numeric(5,2)`: exact decimals (learning note 06).
+
+```mermaid
+erDiagram
+    Subjects ||--o{ Topics : "split into"
+    Terms ||--o{ Assessments : "in"
+    SchoolClasses ||--o{ Assessments : "for"
+    Subjects ||--o{ Assessments : "of"
+    AssessmentComponents ||--o{ Assessments : "counts as (CA, Exam)"
+    Assessments ||--|{ AssessmentSections : "made of"
+    Topics |o--o{ AssessmentSections : "tests"
+    AssessmentSections ||--o{ SectionScores : "scored in"
+    Students ||--o{ SectionScores : "earns"
+    GradingSchemes ||--|{ GradeBands : "has"
+    Terms ||--o{ ResultSheets : "for"
+    SchoolClasses ||--o{ ResultSheets : "of"
+    ResultSheets ||--o{ StudentTermSummaries : "snapshot"
+    ResultSheets ||--o{ StudentSubjectResults : "snapshot"
+    Students ||--o{ StudentTermSummaries : "ranked in"
+
+    Topics {
+        uuid Id PK
+        uuid SubjectId FK
+        varchar Name
+        int Order
+    }
+    AssessmentComponents {
+        uuid Id PK
+        varchar Code "CA, EXAM"
+        varchar Name
+        numeric MaxScore "sum = 100"
+        int Order
+    }
+    Assessments {
+        uuid Id PK
+        uuid TermId FK
+        uuid SchoolClassId FK
+        uuid SubjectId FK
+        uuid ComponentId FK "null for Diagnostic"
+        varchar Kind "TermComponent or Diagnostic"
+        varchar Title
+        date Date
+        numeric MaxScore
+        varchar Status "Open or Locked"
+    }
+    AssessmentSections {
+        uuid Id PK
+        uuid AssessmentId FK
+        uuid TopicId FK "optional"
+        numeric MaxScore "sum = assessment max"
+        int Order
+    }
+    SectionScores {
+        uuid Id PK
+        uuid SectionId FK
+        uuid StudentId FK
+        numeric Score "no row = absent"
+    }
+    GradingSchemes {
+        uuid Id PK
+        varchar Name
+        varchar Type
+        bool IsDefault
+    }
+    GradeBands {
+        uuid Id PK
+        uuid GradingSchemeId FK
+        numeric MinScore
+        varchar Grade
+        varchar Remark
+    }
+    ResultSheets {
+        uuid Id PK
+        uuid TermId FK
+        uuid SchoolClassId FK
+        varchar Status "Draft or Published"
+        timestamptz PublishedAt
+        uuid PublishedByUserId
+        jsonb ComponentsJson
+        jsonb SubjectsJson
+        jsonb GradingKeyJson
+        int RankedCount
+    }
+    StudentSubjectResults {
+        uuid Id PK
+        uuid ResultSheetId FK
+        uuid StudentId FK
+        uuid SubjectId FK
+        jsonb ComponentScoresJson
+        numeric Total
+        varchar Grade
+        bool IsIncomplete
+        int Position
+    }
+    StudentTermSummaries {
+        uuid Id PK
+        uuid ResultSheetId FK
+        uuid StudentId FK
+        numeric GrandTotal
+        numeric Average
+        int Position
+    }
+```
+
+| Table | Unique on | Business rule |
+|---|---|---|
+| Topics | (SubjectId, Name) | A topic name once per subject |
+| AssessmentComponents | (SchoolId, Code) | One CA, one EXAM per school |
+| Assessments | (TermId, SchoolClassId, SubjectId, ComponentId) where Kind = TermComponent | One CA and one Exam per term, class and subject; Diagnostic checks are unlimited |
+| AssessmentSections | (AssessmentId, Order) | Sections in a fixed order |
+| SectionScores | (SectionId, StudentId) | One score per student per section; check constraint Score >= 0 |
+| GradingSchemes | (SchoolId, Name); (SchoolId) where IsDefault | One default scheme per school |
+| GradeBands | (GradingSchemeId, MinScore) | No two bands start at the same score |
+| ResultSheets | (TermId, SchoolClassId) | One result sheet per class per term |
+| StudentSubjectResults | (ResultSheetId, StudentId, SubjectId) | One frozen line per subject |
+| StudentTermSummaries | (ResultSheetId, StudentId) | One frozen summary per student |
+
+Snapshot rows are written only when results are published and deleted when they are unpublished (ADR-0007).
 
 ## Notes
 - A teacher is a user with the Teacher role in `SchoolMemberships`; there is no separate teachers table.

@@ -15,5 +15,7 @@ gets a new ADR that supersedes the old one.
 | [0003](0003-shared-schema-multi-tenancy.md) | Shared-schema multi-tenancy with SchoolId and EF Core query filters | Accepted |
 | [0004](0004-identity-cookie-auth-permissions.md) | ASP.NET Core Identity, cookies and permission-based authorisation | Accepted |
 | [0005](0005-mui-for-ui.md) | MUI as the React component library | Accepted |
+| [0006](0006-questpdf-report-cards.md) | QuestPDF for PDF report cards (Community licence, recheck before commercial use) | Accepted |
+| [0007](0007-results-snapshot-on-publish.md) | Freeze results as a snapshot when they are published | Accepted |
 
 Decisions still to be recorded when they are made: AI provider abstraction, background processing.
