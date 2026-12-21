@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Box, CircularProgress } from '@mui/material'
+import type { PermissionScope } from './api/types'
 import { useAuth } from './auth/AuthContext'
 import { AppShell } from './components/AppShell'
 import * as AssignmentsAndLinks from './pages/AssignmentsAndLinksPages'
@@ -10,11 +11,20 @@ import { LoginPage } from './pages/LoginPage'
 import { PeoplePage } from './pages/PeoplePage'
 import { SessionsPage } from './pages/SessionsPage'
 import { StudentsPage } from './pages/StudentsPage'
+import { AssessmentsPage } from './pages/results/AssessmentsPage'
+import { MyChildrenResultsPage, ResultsPage } from './pages/results/ResultsPages'
+import { ScoreEntryPage } from './pages/results/ScoreEntryPage'
+import { GradingPage, TopicsPage } from './pages/results/SetupPages'
 
-/** Shows the page only if the user has the permission; otherwise goes to the dashboard. */
-function Guard({ permission, children }: { permission: string; children: ReactElement }) {
-  const { can } = useAuth()
-  return can(permission) ? children : <Navigate to="/" replace />
+/**
+ * Shows the page only if the user has the permission (and, when given, one of the scopes);
+ * otherwise goes to the dashboard. The API checks again on every request.
+ */
+function Guard({ permission, scopes, children }: { permission: string; scopes?: PermissionScope[]; children: ReactElement }) {
+  const { me, can } = useAuth()
+  const scope = me?.permissions[permission]
+  const allowed = can(permission) && (!scopes || (scope !== undefined && scopes.includes(scope)))
+  return allowed ? children : <Navigate to="/" replace />
 }
 
 function App() {
@@ -42,6 +52,12 @@ function App() {
             <Route path="people" element={<Guard permission="teachers.manage"><PeoplePage /></Guard>} />
             <Route path="teacher-assignments" element={<Guard permission="teachers.manage"><AssignmentsAndLinks.TeacherAssignmentsPage /></Guard>} />
             <Route path="parent-links" element={<Guard permission="students.manage"><AssignmentsAndLinks.ParentLinksPage /></Guard>} />
+            <Route path="topics" element={<Guard permission="school.manage"><TopicsPage /></Guard>} />
+            <Route path="grading" element={<Guard permission="school.manage"><GradingPage /></Guard>} />
+            <Route path="assessments" element={<Guard permission="scores.enter"><AssessmentsPage /></Guard>} />
+            <Route path="assessments/:id" element={<Guard permission="scores.enter"><ScoreEntryPage /></Guard>} />
+            <Route path="results" element={<Guard permission="results.view" scopes={['School', 'Assigned']}><ResultsPage /></Guard>} />
+            <Route path="my-results" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenResultsPage /></Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         ) : (

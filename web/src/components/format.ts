@@ -4,10 +4,14 @@ export function initials(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?'
 }
 
-/** "18 Dec 2026" from an ISO date (yyyy-mm-dd), in the browser's locale. */
+/**
+ * "18 Dec 2026" in the browser's locale, from an ISO date (yyyy-mm-dd, read as a local calendar date)
+ * or a full timestamp (2026-12-21T18:30:00+00:00, shown in local time).
+ */
 export function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00`) : new Date(iso)
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function greeting(now: Date = new Date()): string {

@@ -84,3 +84,31 @@ export function query(params: Record<string, string | number | undefined | null>
   const text = search.toString()
   return text ? `?${text}` : ''
 }
+
+/**
+ * Uploads one file as multipart/form-data (field "file"). Returns the status with the parsed body, so a
+ * 422 "file has errors" answer can still show its preview. Other failures throw like api().
+ */
+export async function upload<T>(path: string, file: File, allowStatus: number[] = []): Promise<{ status: number; body: T }> {
+  const form = new FormData()
+  form.append('file', file)
+  let response: Response
+  try {
+    response = await fetch(path, { method: 'POST', credentials: 'same-origin', body: form, headers: { Accept: 'application/json' } })
+  } catch {
+    throw new ApiError(0, { status: 0, detail: SERVER_UNREACHABLE })
+  }
+  const text = await response.text()
+  let body: unknown
+  try {
+    body = text ? JSON.parse(text) : undefined
+  } catch {
+    body = undefined // e.g. an HTML error page
+  }
+  if (!response.ok && !allowStatus.includes(response.status)) {
+    const problem: ProblemDetails = (body as ProblemDetails | undefined) ?? { status: response.status }
+    if (response.status === 413) problem.detail = 'The file is larger than 2 MB.'
+    throw new ApiError(response.status, problem)
+  }
+  return { status: response.status, body: body as T }
+}

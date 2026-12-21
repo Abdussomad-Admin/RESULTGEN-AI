@@ -22,6 +22,11 @@ import PeopleIcon from '@mui/icons-material/PeopleAltOutlined'
 import AssignmentIndIcon from '@mui/icons-material/AssignmentIndOutlined'
 import FamilyRestroomIcon from '@mui/icons-material/FamilyRestroomOutlined'
 import LogoutIcon from '@mui/icons-material/LogoutOutlined'
+import EditNoteIcon from '@mui/icons-material/EditNoteOutlined'
+import ResultsIcon from '@mui/icons-material/AssessmentOutlined'
+import TopicIcon from '@mui/icons-material/TopicOutlined'
+import GradingIcon from '@mui/icons-material/GradingOutlined'
+import type { PermissionScope } from '../api/types'
 import { api } from '../api/client'
 import type { DashboardSummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -31,15 +36,20 @@ import { GlassPanel } from './GlassPanel'
 
 const sidebarWidth = 272
 
-type MenuItem = { to: string; label: string; icon: ReactNode; permission?: string }
+type MenuItem = { to: string; label: string; icon: ReactNode; permission?: string; scopes?: PermissionScope[] }
 
 /** Menu entries are shown only when the user's role has the permission (the API checks again). */
 const menu: MenuItem[] = [
   { to: '/', label: 'Dashboard', icon: <DashboardIcon /> },
   { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
+  { to: '/assessments', label: 'Scores', icon: <EditNoteIcon />, permission: 'scores.enter' },
+  { to: '/results', label: 'Results', icon: <ResultsIcon />, permission: 'results.view', scopes: ['School', 'Assigned'] },
+  { to: '/my-results', label: "My children's results", icon: <ResultsIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/sessions', label: 'Sessions & terms', icon: <EventIcon />, permission: 'school.manage' },
   { to: '/classes', label: 'Classes', icon: <ClassIcon />, permission: 'school.manage' },
   { to: '/subjects', label: 'Subjects', icon: <MenuBookIcon />, permission: 'school.manage' },
+  { to: '/topics', label: 'Topics', icon: <TopicIcon />, permission: 'school.manage' },
+  { to: '/grading', label: 'Grading', icon: <GradingIcon />, permission: 'school.manage' },
   { to: '/people', label: 'Teachers & parents', icon: <PeopleIcon />, permission: 'teachers.manage' },
   { to: '/teacher-assignments', label: 'Teacher assignments', icon: <AssignmentIndIcon />, permission: 'teachers.manage' },
   { to: '/parent-links', label: 'Parent links', icon: <FamilyRestroomIcon />, permission: 'students.manage' },
@@ -87,7 +97,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <Box component="nav" aria-label="Main menu" sx={{ flexGrow: 1, overflowY: 'auto', mx: -1 }}>
         <List disablePadding>
           {menu
-            .filter((item) => !item.permission || can(item.permission))
+            .filter((item) => {
+              if (!item.permission) return true
+              const scope = me?.permissions[item.permission]
+              return can(item.permission) && (!item.scopes || (scope !== undefined && item.scopes.includes(scope)))
+            })
             .map((item) => (
               <ListItemButton key={item.to} component={NavLink} to={item.to} end={item.to === '/'} onClick={onNavigate}>
                 <ListItemIcon>{item.icon}</ListItemIcon>
