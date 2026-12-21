@@ -1,0 +1,224 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using ResultGen.Core.Academic;
+using ResultGen.Core.Identity;
+using ResultGen.Core.Students;
+using ResultGen.Core.Tenancy;
+using ResultGen.Infrastructure.Persistence;
+
+namespace ResultGen.Infrastructure.Seeding;
+
+/// <summary>
+/// Fictional demo data for development and tests (FR-2.6). Idempotent: a school whose slug already exists
+/// is left alone, and users are matched by email. Every person and school here is invented.
+/// </summary>
+public sealed class DevelopmentSeeder(
+    ResultGenDbContext db,
+    TenantContext tenant,
+    UserManager<AppUser> userManager,
+    IConfiguration configuration,
+    ILogger<DevelopmentSeeder> logger)
+{
+    public const string PasswordConfigKey = "Seed:DemoPassword";
+    public const string PlatformAdminEmail = "platform@resultgen.demo";
+
+    public static readonly SchoolSeed Greenfield = new("Greenfield College", "greenfield-college", "greenfield.demo", "GFC", 2026);
+    public static readonly SchoolSeed Riverside = new("Riverside Academy", "riverside-academy", "riverside.demo", "RSA", 7331);
+
+    public sealed record SchoolSeed(string Name, string Slug, string EmailDomain, string AdmissionPrefix, int RandomSeed)
+    {
+        public string AdminEmail => $"admin@{EmailDomain}";
+        public string TeacherEmail(int n) => $"teacher{n}@{EmailDomain}";
+        public string ParentEmail(int n) => $"parent{n}@{EmailDomain}";
+    }
+
+    private static readonly (string Name, string Code)[] SubjectSeeds =
+    [
+        ("Mathematics", "MTH"),
+        ("English Language", "ENG"),
+        ("Basic Science", "BSC"),
+        ("Social Studies", "SOS"),
+        ("Civic Education", "CVE"),
+    ];
+
+    private static readonly string[] FemaleFirstNames =
+    [
+        "Adaeze", "Aisha", "Amaka", "Bisola", "Chiamaka", "Chioma", "Damilola", "Ebere", "Fatima", "Funmilayo",
+        "Halima", "Ifeoma", "Kemi", "Khadija", "Ngozi", "Nkechi", "Oluwaseun", "Ronke", "Temitope", "Zainab",
+    ];
+
+    private static readonly string[] MaleFirstNames =
+    [
+        "Abubakar", "Adebayo", "Chidi", "Chinedu", "Emeka", "Ibrahim", "Ikenna", "Kelechi", "Musa", "Nnamdi",
+        "Obinna", "Olumide", "Segun", "Tunde", "Uche", "Usman", "Yakubu", "Yusuf", "Babatunde", "Kayode",
+    ];
+
+    private static readonly string[] LastNames =
+    [
+        "Adeyemi", "Okafor", "Bello", "Eze", "Ogunleye", "Nwosu", "Abdullahi", "Okonkwo", "Balogun", "Ibekwe",
+        "Suleiman", "Adebayo", "Obi", "Lawal", "Chukwu", "Afolabi", "Danjuma", "Nwankwo", "Oyelaran", "Umar",
+        "Akinola", "Ezeani", "Garba", "Olatunji", "Onyeka",
+    ];
+
+    public async Task SeedAsync(CancellationToken ct = default)
+    {
+        var password = configuration[PasswordConfigKey];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogWarning(
+                "{Key} is not set, so demo users are not seeded. Set it with dotnet user-secrets.", PasswordConfigKey);
+        }
+
+        await SeedPlatformAdminAsync(password);
+        await SeedSchoolAsync(Greenfield, password, ct);
+        await SeedSchoolAsync(Riverside, password, ct);
+    }
+
+    private async Task SeedPlatformAdminAsync(string? password)
+    {
+        if (password is null || await userManager.FindByEmailAsync(PlatformAdminEmail) is not null) return;
+
+        tenant.Set(null, null, null);
+        await CreateUserAsync(PlatformAdminEmail, "Platform Administrator", password, isPlatformAdmin: true);
+    }
+
+    private async Task SeedSchoolAsync(SchoolSeed seed, string? password, CancellationToken ct)
+    {
+        if (await db.Schools.AnyAsync(s => s.Slug == seed.Slug, ct))
+        {
+            logger.LogInformation("Seed: {School} already exists, skipped.", seed.Name);
+            return;
+        }
+
+        var random = new Random(seed.RandomSeed);
+        var school = new School { Name = seed.Name, Slug = seed.Slug };
+        db.Schools.Add(school);
+        await db.SaveChangesAsync(ct);
+
+        // From here every school-owned row is stamped with this school by the SaveChanges interceptor.
+        tenant.Set(school.Id, null, null);
+
+        var session = new AcademicSession
+        {
+            Name = "2026/2027",
+            StartDate = new DateOnly(2026, 9, 14),
+            EndDate = new DateOnly(2027, 7, 23),
+            IsCurrent = true,
+        };
+        db.AcademicSessions.Add(session);
+        db.Terms.AddRange(
+            new Term { AcademicSessionId = session.Id, Name = TermName.First, StartDate = new DateOnly(2026, 9, 14), EndDate = new DateOnly(2026, 12, 18), IsCurrent = true },
+            new Term { AcademicSessionId = session.Id, Name = TermName.Second, StartDate = new DateOnly(2027, 1, 11), EndDate = new DateOnly(2027, 4, 9) },
+            new Term { AcademicSessionId = session.Id, Name = TermName.Third, StartDate = new DateOnly(2027, 4, 26), EndDate = new DateOnly(2027, 7, 23) });
+
+        var jss2A = new SchoolClass { Name = "JSS 2A", Level = "JSS 2" };
+        var jss2B = new SchoolClass { Name = "JSS 2B", Level = "JSS 2" };
+        db.SchoolClasses.AddRange(jss2A, jss2B);
+
+        var subjects = SubjectSeeds.Select(s => new Subject { Name = s.Name, Code = s.Code }).ToList();
+        db.Subjects.AddRange(subjects);
+
+        var students = new List<Student>();
+        for (var i = 1; i <= 40; i++)
+        {
+            var isFemale = random.Next(2) == 0;
+            var student = new Student
+            {
+                AdmissionNumber = $"{seed.AdmissionPrefix}/2026/{i:000}",
+                FirstName = isFemale
+                    ? FemaleFirstNames[random.Next(FemaleFirstNames.Length)]
+                    : MaleFirstNames[random.Next(MaleFirstNames.Length)],
+                LastName = LastNames[random.Next(LastNames.Length)],
+                Gender = isFemale ? Gender.Female : Gender.Male,
+                DateOfBirth = new DateOnly(2013, 1, 1).AddDays(random.Next(0, 600)),
+                PseudonymCode = PseudonymCodes.Format(100 + i),
+            };
+            students.Add(student);
+            db.Enrollments.Add(new Enrollment
+            {
+                StudentId = student.Id,
+                SchoolClassId = i <= 20 ? jss2A.Id : jss2B.Id,
+                AcademicSessionId = session.Id,
+            });
+        }
+
+        db.Students.AddRange(students);
+        await db.SaveChangesAsync(ct);
+
+        if (password is null)
+        {
+            logger.LogInformation("Seed: {School} created without users.", seed.Name);
+            return;
+        }
+
+        var admin = await CreateMemberAsync(seed.AdminEmail, $"{seed.Name} Admin", SchoolRole.SchoolAdmin, password);
+        var teacher1 = await CreateMemberAsync(seed.TeacherEmail(1), random.Next(2) == 0 ? "Mrs. Folake Adeyemi" : "Mr. Ifeanyi Okeke", SchoolRole.Teacher, password);
+        var teacher2 = await CreateMemberAsync(seed.TeacherEmail(2), random.Next(2) == 0 ? "Mr. Sani Mohammed" : "Mrs. Grace Ekanem", SchoolRole.Teacher, password);
+        var parent1 = await CreateMemberAsync(seed.ParentEmail(1), $"Parent of {students[0].FirstName} {students[0].LastName}", SchoolRole.Parent, password);
+        var parent2 = await CreateMemberAsync(seed.ParentEmail(2), $"Parent of {students[25].FirstName} {students[25].LastName}", SchoolRole.Parent, password);
+
+        // Teacher 1: Mathematics and Basic Science in both classes.
+        // Teacher 2: English, Social Studies and Civic Education in JSS 2A only, so their scope is visibly smaller.
+        foreach (var schoolClass in new[] { jss2A, jss2B })
+        {
+            foreach (var code in new[] { "MTH", "BSC" })
+            {
+                db.TeacherAssignments.Add(Assignment(teacher1, schoolClass, subjects.Single(s => s.Code == code), session));
+            }
+        }
+
+        foreach (var code in new[] { "ENG", "SOS", "CVE" })
+        {
+            db.TeacherAssignments.Add(Assignment(teacher2, jss2A, subjects.Single(s => s.Code == code), session));
+        }
+
+        // Parent 1 has two children (one in each class); parent 2 has one.
+        db.ParentStudentLinks.AddRange(
+            new ParentStudentLink { ParentUserId = parent1.Id, StudentId = students[0].Id },
+            new ParentStudentLink { ParentUserId = parent1.Id, StudentId = students[30].Id },
+            new ParentStudentLink { ParentUserId = parent2.Id, StudentId = students[25].Id });
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Seed: {School} created with 40 students and 5 users (admin {Admin}).", seed.Name, admin.Email);
+    }
+
+    private static TeacherAssignment Assignment(AppUser teacher, SchoolClass schoolClass, Subject subject, AcademicSession session) =>
+        new()
+        {
+            TeacherUserId = teacher.Id,
+            SchoolClassId = schoolClass.Id,
+            SubjectId = subject.Id,
+            AcademicSessionId = session.Id,
+        };
+
+    private async Task<AppUser> CreateMemberAsync(string email, string fullName, SchoolRole role, string password)
+    {
+        var user = await userManager.FindByEmailAsync(email)
+            ?? await CreateUserAsync(email, fullName, password, isPlatformAdmin: false);
+        db.SchoolMemberships.Add(new SchoolMembership { UserId = user.Id, Role = role });
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    private async Task<AppUser> CreateUserAsync(string email, string fullName, string password, bool isPlatformAdmin)
+    {
+        var user = new AppUser
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            FullName = fullName,
+            IsPlatformAdmin = isPlatformAdmin,
+        };
+        var result = await userManager.CreateAsync(user, password);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Could not seed {email}: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+        }
+
+        return user;
+    }
+}

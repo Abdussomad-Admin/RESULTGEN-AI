@@ -1,0 +1,49 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ResultGen.Core.Audit;
+using ResultGen.Core.Identity;
+using ResultGen.Core.Tenancy;
+
+namespace ResultGen.Infrastructure.Persistence.Configurations;
+
+public sealed class SchoolConfiguration : IEntityTypeConfiguration<School>
+{
+    public void Configure(EntityTypeBuilder<School> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Slug).HasMaxLength(100);
+        b.HasIndex(x => x.Slug).IsUnique();
+    }
+}
+
+public sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
+{
+    public void Configure(EntityTypeBuilder<AppUser> b)
+    {
+        b.Property(x => x.FullName).HasMaxLength(200);
+    }
+}
+
+public sealed class SchoolMembershipConfiguration : IEntityTypeConfiguration<SchoolMembership>
+{
+    public void Configure(EntityTypeBuilder<SchoolMembership> b)
+    {
+        b.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.SchoolId, x.UserId }).IsUnique();
+        b.HasIndex(x => x.UserId);
+        b.HasOne(x => x.School).WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
+{
+    public void Configure(EntityTypeBuilder<AuditLog> b)
+    {
+        b.Property(x => x.Action).HasMaxLength(100);
+        b.Property(x => x.EntityType).HasMaxLength(100);
+        b.Property(x => x.Details).HasColumnType("jsonb");
+        b.HasIndex(x => new { x.SchoolId, x.OccurredAt });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

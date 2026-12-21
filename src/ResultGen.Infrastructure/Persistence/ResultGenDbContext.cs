@@ -1,0 +1,57 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using ResultGen.Core.Academic;
+using ResultGen.Core.Audit;
+using ResultGen.Core.Common;
+using ResultGen.Core.Identity;
+using ResultGen.Core.Students;
+using ResultGen.Core.Tenancy;
+
+namespace ResultGen.Infrastructure.Persistence;
+
+public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> options, ITenantContext tenant)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IResultGenDbContext
+{
+    public DbSet<School> Schools => Set<School>();
+    public DbSet<SchoolMembership> SchoolMemberships => Set<SchoolMembership>();
+    public DbSet<AcademicSession> AcademicSessions => Set<AcademicSession>();
+    public DbSet<Term> Terms => Set<Term>();
+    public DbSet<SchoolClass> SchoolClasses => Set<SchoolClass>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<TeacherAssignment> TeacherAssignments => Set<TeacherAssignment>();
+    public DbSet<ParentStudentLink> ParentStudentLinks => Set<ParentStudentLink>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    /// <summary>
+    /// Read by every tenant query filter. Because it is a member of the DbContext, EF Core sends it as a
+    /// parameter that is re-evaluated for each query, so one compiled model serves every school.
+    /// With no current school it is Guid.Empty, which matches nothing.
+    /// </summary>
+    public Guid CurrentSchoolId => tenant.SchoolId ?? Guid.Empty;
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(ResultGenDbContext).Assembly);
+
+        // One loop gives every school-owned entity the same filter: nothing can be forgotten.
+        foreach (var entityType in builder.Model.GetEntityTypes())
+        {
+            if (typeof(ITenantOwned).IsAssignableFrom(entityType.ClrType) && entityType.BaseType is null)
+            {
+                ApplyTenantFilterMethod.MakeGenericMethod(entityType.ClrType).Invoke(this, [builder]);
+            }
+        }
+    }
+
+    private static readonly MethodInfo ApplyTenantFilterMethod = typeof(ResultGenDbContext)
+        .GetMethod(nameof(ApplyTenantFilter), BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+    private void ApplyTenantFilter<TEntity>(ModelBuilder builder)
+        where TEntity : class, ITenantOwned =>
+        builder.Entity<TEntity>().HasQueryFilter(e => e.SchoolId == CurrentSchoolId);
+}

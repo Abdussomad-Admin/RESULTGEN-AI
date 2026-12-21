@@ -1,0 +1,33 @@
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using ResultGen.Core.Academic;
+using ResultGen.Core.Audit;
+using ResultGen.Core.Identity;
+using ResultGen.Core.Students;
+using ResultGen.Core.Tenancy;
+
+namespace ResultGen.Core;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddResultGenCore(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<TenantContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, ServiceLifetime.Singleton);
+
+        services.AddScoped<AcademicSessionService>();
+        services.AddScoped<SchoolClassService>();
+        services.AddScoped<SubjectService>();
+        services.AddScoped<TeacherAssignmentService>();
+        services.AddScoped<StudentService>();
+        services.AddScoped<EnrollmentService>();
+        services.AddScoped<ParentLinkService>();
+        services.AddScoped<UserService>();
+        services.AddScoped<MeService>();
+        services.AddScoped<AuditService>();
+        return services;
+    }
+}
