@@ -157,6 +157,23 @@ cd web
 npm run build
 ```
 
+## 6b. Day 4: learning insights and the AI agent
+- Migration `AnalyticsAndAI` is applied on the next API start. No new seed data: insights are computed from the
+  Day 3 scores. In each demo class, 4 students strong overall are weak in Mathematics: Algebra.
+- **AI key (optional).** Insights work without it; "Suggest interventions" needs it. Get a free key at
+  https://aistudio.google.com/apikey, then run (single quotes, your key in place of YOUR_KEY):
+
+  ```powershell
+  dotnet user-secrets set "AI:Gemini:ApiKey" 'YOUR_KEY' --project src/ResultGen.Api
+  ```
+
+  Never put the key in appsettings or commit it. Optional settings (section `AI`): `Model` (default
+  `gemma-4-26b-a4b-it`), `TimeoutSeconds` (30), `RequestsPerMinutePerSchool` (20), `JsonMode` (false).
+- **Live AI test.** `dotnet test` reports `The_real_model_returns_a_valid_plan_for_eval_case_01` as skipped until
+  the key is set; with the key it calls the real model once.
+- Try it as `teacher1@greenfield.demo`: **Learning insights** (JSS 2A · Mathematics), click a student for the
+  evidence, then **Suggest interventions** and review the plan under **AI reviews**.
+
 ## 7. Database migrations
 
 `dotnet-ef` is a local tool: after cloning, run `dotnet tool restore` once.

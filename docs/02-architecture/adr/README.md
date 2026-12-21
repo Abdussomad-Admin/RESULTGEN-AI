@@ -17,5 +17,8 @@ gets a new ADR that supersedes the old one.
 | [0005](0005-mui-for-ui.md) | MUI as the React component library | Accepted |
 | [0006](0006-questpdf-report-cards.md) | QuestPDF for PDF report cards (Community licence, recheck before commercial use) | Accepted |
 | [0007](0007-results-snapshot-on-publish.md) | Freeze results as a snapshot when they are published | Accepted |
+| [0008](0008-ichatclient-gemma-gemini.md) | Model access through IChatClient, with Gemma on the Gemini API | Accepted |
+| [0009](0009-ai-output-is-a-pending-recommendation.md) | AI output is a pending recommendation that a person must review | Accepted |
+| [0010](0010-synchronous-ai-calls-for-the-mvp.md) | Synchronous AI calls for the MVP | Accepted |
 
-Decisions still to be recorded when they are made: AI provider abstraction, background processing.
+Decisions still to be recorded when they are made: background processing for long AI jobs (see ADR-0010).

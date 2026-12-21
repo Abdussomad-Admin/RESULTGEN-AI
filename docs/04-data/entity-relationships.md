@@ -1,7 +1,7 @@
 # Entity relationships
 
-**Status:** Day 3, 21 December 2026. Describes the tables created by migrations `InitialAcademicStructure`
-(Day 2) and `AssessmentsAndResults` (Day 3, see the section below).
+**Status:** Day 4, 21 December 2026. Describes the tables created by migrations `InitialAcademicStructure`
+(Day 2), `AssessmentsAndResults` (Day 3) and `AnalyticsAndAI` (Day 4); see the sections below.
 
 Every school-owned table has `SchoolId` and is filtered to the signed-in user's school
 ([ADR-0003](../02-architecture/adr/0003-shared-schema-multi-tenancy.md)). Ids are version 7 GUIDs.
@@ -258,6 +258,67 @@ erDiagram
 | StudentTermSummaries | (ResultSheetId, StudentId) | One frozen summary per student |
 
 Snapshot rows are written only when results are published and deleted when they are unpublished (ADR-0007).
+
+## Day 4: learning analytics and AI
+
+Migration `AnalyticsAndAI` adds one column and two tables. Topic mastery itself is **not stored**: it is computed
+from `SectionScores` on request, so it can never be out of date.
+
+- `Schools.GapThreshold` numeric(5,2), default 50: mastery below this is a learning gap (FR-5.2).
+
+```mermaid
+erDiagram
+    Schools ||--o{ AIRecommendations : has
+    Terms ||--o{ AIRecommendations : "for"
+    SchoolClasses ||--o{ AIRecommendations : "for"
+    Subjects ||--o{ AIRecommendations : "for"
+    AIRecommendations |o--o{ AIExecutions : "produced by"
+
+    AIRecommendations {
+        uuid Id PK
+        uuid SchoolId FK
+        varchar Agent "teacher-intervention"
+        varchar PromptVersion "teacher-intervention.v1"
+        varchar Model
+        uuid TermId FK
+        uuid SchoolClassId FK
+        uuid SubjectId FK
+        varchar Status "Pending, Approved, Edited, Rejected"
+        jsonb OutputJson "the model's validated plan"
+        jsonb EditedJson "the reviewer's version"
+        jsonb EvidenceJson "pseudonymised input the model saw"
+        uuid RequestedByUserId
+        timestamptz CreatedAt
+        uuid ReviewedByUserId
+        timestamptz ReviewedAt
+        varchar ReviewNote
+    }
+    AIExecutions {
+        uuid Id PK
+        uuid SchoolId FK
+        varchar Agent
+        varchar PromptVersion
+        varchar Model
+        bigint InputTokens
+        bigint OutputTokens
+        int LatencyMs
+        int Attempts
+        varchar Status "Succeeded, InvalidOutput, Timeout, Error"
+        varchar Error
+        uuid RequestedByUserId
+        timestamptz CreatedAt
+        uuid RecommendationId FK "null when the call failed"
+    }
+```
+
+| Table | Index | Purpose |
+|---|---|---|
+| AIRecommendations | (SchoolId, Status, CreatedAt) | "Pending AI reviews" for a school, newest first |
+| AIRecommendations | (TermId, SchoolClassId, SubjectId) | Recommendations for one class and subject |
+| AIExecutions | (SchoolId, CreatedAt) | Cost and latency monitoring per school |
+
+Both tables are school-owned (`ITenantOwned`) and filtered like every other. `AIExecutions` never stores prompt
+text or student names (ADR-0009, multi-agent architecture).
 
 ## Notes
 - A teacher is a user with the Teacher role in `SchoolMemberships`; there is no separate teachers table.
