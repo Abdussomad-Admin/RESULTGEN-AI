@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ResultGen.Core.Common;
+using QuestPDF.Infrastructure;
+using ResultGen.Core.Results;
 using ResultGen.Infrastructure.Persistence;
+using ResultGen.Infrastructure.Reports;
 using ResultGen.Infrastructure.Seeding;
 
 namespace ResultGen.Infrastructure;
@@ -33,6 +36,11 @@ public static class DependencyInjection
         });
         services.AddScoped<IResultGenDbContext>(sp => sp.GetRequiredService<ResultGenDbContext>());
         services.AddScoped<DevelopmentSeeder>();
+
+        // QuestPDF is free under its Community licence for organisations under US$1M annual revenue
+        // (ADR-0006). Recheck the licence before any commercial use.
+        QuestPDF.Settings.License = LicenseType.Community;
+        services.AddSingleton<IReportCardRenderer, QuestPdfReportCardRenderer>();
         return services;
     }
 
