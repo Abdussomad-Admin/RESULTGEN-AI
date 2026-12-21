@@ -1,0 +1,39 @@
+# ---- Secrets and local settings (public repo: never commit these) ----
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+*.pfx
+*.key
+secrets.json
+
+# ---- .NET build output ----
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+*.coverage
+coverage*/
+
+# ---- Node / frontend ----
+node_modules/
+dist/
+.vite/
+*.local
+
+# ---- Editors and OS ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store
+
+# ---- Logs, uploads and generated files ----
+*.log
+logs/
+uploads/
+generated-reports/

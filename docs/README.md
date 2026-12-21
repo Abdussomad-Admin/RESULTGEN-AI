@@ -1,0 +1,41 @@
+# ResultGen AI Documentation
+
+**Rule:** documentation describes what is actually built or decided, never an imagined system.
+Planned documents are listed with their phase and are written when that phase happens.
+
+## Documentation plan
+
+| # | Document (master prompt section 13) | Folder | Written in phase | Status |
+|---|---|---|---|---|
+| 0 | Discovery report (greenfield) | [00-discovery](00-discovery/01-greenfield-discovery-report.md) | 0 | Draft, awaiting approval |
+| 1 | Product Vision | [01-product](01-product/) | 1 | Not started |
+| 2 | Product Requirements Document | 01-product | 1 | Not started |
+| 3 | Functional Requirements | 01-product | 1 | Not started |
+| 4 | Non-Functional Requirements | 01-product | 1 | Not started |
+| 5 | User Roles and Permissions | 01-product | 1-2 | Not started |
+| 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Not started |
+| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | Template only |
+| 8 | Multi-Agent Architecture | [03-ai](03-ai/) | 2, built in 5 | Not started |
+| 9 | Agent Responsibilities and Contracts | 03-ai | 5 | Not started |
+| 10 | AI Model Strategy | 03-ai | 5 | Not started |
+| 11 | Prompt Engineering Strategy | 03-ai | 5 | Not started |
+| 12 | Database Design | [04-data](04-data/) | 2-3 | Not started |
+| 13 | Entity Relationship Documentation | 04-data | 2-3 | Not started |
+| 14 | API Documentation | [05-api](05-api/) | 2 onward | Not started |
+| 15 | Security and Privacy | [06-security](06-security/) | 2, verified in 10 | Not started |
+| 16 | OCR and Document Processing | 06-security | 8 | Not started |
+| 17 | Background Processing | 02-architecture | 3-9 | Not started |
+| 18 | Scalability and Performance | 02-architecture | 2, measured in 9 | Not started |
+| 19 | Testing Strategy | [08-quality](08-quality/) | 2 | Not started |
+| 20 | AI Evaluation Strategy | 03-ai | 5-10 | Not started |
+| 21 | Deployment Guide | [07-operations](07-operations/) | 11 | Not started |
+| 22 | Monitoring and Observability | 07-operations | 5-11 | Not started |
+| 23 | Developer Setup Guide | [09-guides](09-guides/) | 2 | Not started |
+| 24 | User Guide | 09-guides | 6-11 | Not started |
+| 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Not started |
+| + | Learning notes (mentoring explanations) | 09-guides/learning-notes | every phase | Not started |
+
+## How docs stay current
+
+Every implementation stage ends with: update the affected docs, add an ADR if a decision was made,
+and record real test results. A stage is not "done" until its docs are updated.
