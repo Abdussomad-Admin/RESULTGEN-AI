@@ -93,7 +93,14 @@ if (app.Environment.IsDevelopment())
     await app.PrepareDevelopmentDatabaseAsync();
 }
 
-app.UseHttpsRedirection();
+// In Development the browser reaches the API through the Vite proxy over plain http. Redirecting
+// those calls to https://localhost:7018 would send the browser to another origin, where the request
+// fails ("Failed to fetch"). Outside Development every request is redirected to HTTPS as usual.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantContextMiddleware>();

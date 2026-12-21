@@ -33,13 +33,27 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
+/** Shown when the browser gets no answer at all (API stopped, wrong port, or a redirect to another origin). */
+export const SERVER_UNREACHABLE = "Can't reach the ResultGen server. Is the API running?"
+
 export async function api<T>(path: string, method: Method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    // fetch only throws when there is no HTTP response, e.g. "Failed to fetch".
+    throw new ApiError(0, { status: 0, detail: SERVER_UNREACHABLE })
+  }
+
+  // The Vite proxy answers 502/503/504 when the API behind it is not running.
+  if (response.status >= 502 && response.status <= 504) {
+    throw new ApiError(response.status, { status: response.status, detail: SERVER_UNREACHABLE })
+  }
 
   if (!response.ok) {
     let problem: ProblemDetails = { status: response.status }

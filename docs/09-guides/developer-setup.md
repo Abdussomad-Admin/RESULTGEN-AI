@@ -69,6 +69,25 @@ Check what is set without printing secret values:
 dotnet user-secrets list --project src/ResultGen.Api | ForEach-Object { ($_ -split ' = ')[0] }
 ```
 
+## Quick start: one command
+
+From the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
+```
+
+`start-dev.ps1` opens two PowerShell windows, **ResultGen API** (http://localhost:5033) and
+**ResultGen Web** (http://localhost:5173). It waits until `/api/health` answers, then opens the app in
+your browser. If either server is already running, the script reuses it. To stop the servers, close the
+two windows. Sections 4 and 5 below do the same steps by hand.
+
+**Sign-in shows "Can't reach the ResultGen server"?** Then the browser got no answer from the API.
+Either the API is not running, or it was started another way, for example from Visual Studio. Close
+every API window and run `start-dev.ps1` again. In Development the API does not redirect http to
+https. If it did, the browser would follow the redirect to https://localhost:7018, a different origin,
+and the request would fail.
+
 ## 4. Run the API
 
 ```powershell
@@ -102,7 +121,8 @@ npm run dev
 ```
 
 Open http://localhost:5173 and sign in with a demo account. Vite forwards every `/api/...` request to
-http://localhost:5033 (see `web/vite.config.ts`). The auth cookie is `Secure`; Chrome, Edge and Firefox
+http://localhost:5033 (see `web/vite.config.ts`). To point it at an API on another address, set the
+`RESULTGEN_API_URL` environment variable before `npm run dev`. The auth cookie is `Secure`; Chrome, Edge and Firefox
 accept it on `http://localhost`, Safari does not.
 
 ## 6. Run the tests

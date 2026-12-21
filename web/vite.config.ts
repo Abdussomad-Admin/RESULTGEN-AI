@@ -9,9 +9,10 @@ export default defineConfig({
     // Vite forwards /api/* to the ASP.NET Core API (http profile in
     // src/ResultGen.Api/Properties/launchSettings.json), so the browser sees a
     // single origin and no CORS configuration is needed.
+    // RESULTGEN_API_URL overrides the target, e.g. to point at an API on another port.
     proxy: {
       '/api': {
-        target: 'http://localhost:5033',
+        target: process.env.RESULTGEN_API_URL ?? 'http://localhost:5033',
         changeOrigin: true,
       },
     },
