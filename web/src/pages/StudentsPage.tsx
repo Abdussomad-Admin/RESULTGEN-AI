@@ -1,0 +1,277 @@
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import {
+  Button,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  TextField,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import { api, query } from '../api/client'
+import type { AcademicSession, Gender, Paged, SchoolClass, Student } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
+import { FormDialog } from '../components/FormDialog'
+import { PageHeader } from '../components/PageHeader'
+import { QueryState } from '../components/QueryState'
+import { useFormMutation } from '../components/useFormMutation'
+
+type StudentForm = {
+  admissionNumber: string
+  firstName: string
+  lastName: string
+  gender: Gender
+  dateOfBirth: string
+  schoolClassId: string
+}
+
+const emptyForm: StudentForm = { admissionNumber: '', firstName: '', lastName: '', gender: 'Female', dateOfBirth: '', schoolClassId: '' }
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms])
+  return debounced
+}
+
+export function StudentsPage() {
+  const { can, me } = useAuth()
+  const canManage = can('students.manage')
+  const [search, setSearch] = useState('')
+  const [classId, setClassId] = useState('')
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const debouncedSearch = useDebounced(search, 300)
+
+  const classes = useQuery({ queryKey: ['classes'], queryFn: () => api<SchoolClass[]>('/api/v1/classes') })
+  const sessions = useQuery({ queryKey: ['sessions'], queryFn: () => api<AcademicSession[]>('/api/v1/sessions') })
+  const currentSession = sessions.data?.find((s) => s.isCurrent)
+
+  const students = useQuery({
+    queryKey: ['students', debouncedSearch, classId, page, pageSize],
+    queryFn: () =>
+      api<Paged<Student>>(
+        `/api/v1/students${query({ search: debouncedSearch, schoolClassId: classId, page: page + 1, pageSize })}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+
+  const [adding, setAdding] = useState<StudentForm | null>(null)
+  const create = useFormMutation(
+    () =>
+      api('/api/v1/students', 'POST', {
+        ...adding,
+        dateOfBirth: adding?.dateOfBirth || null,
+        schoolClassId: adding?.schoolClassId || null,
+      }),
+    [['students']],
+    () => setAdding(null),
+  )
+
+  const [enrolling, setEnrolling] = useState<{ student: Student; schoolClassId: string } | null>(null)
+  const enroll = useFormMutation(
+    () =>
+      api('/api/v1/enrollments', 'POST', {
+        studentId: enrolling?.student.id,
+        schoolClassId: enrolling?.schoolClassId,
+        academicSessionId: currentSession?.id,
+      }),
+    [['students']],
+    () => setEnrolling(null),
+  )
+
+  const title = me?.role === 'Parent' ? 'My children' : me?.role === 'Teacher' ? 'My students' : 'Students'
+
+  return (
+    <>
+      <PageHeader
+        title={title}
+        subtitle={me?.role === 'Teacher' ? 'Students in the classes you teach this session.' : undefined}
+        action={
+          canManage && (
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => { create.reset(); setAdding(emptyForm) }}>
+              Add student
+            </Button>
+          )
+        }
+      />
+
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
+        <TextField
+          label="Search by name or admission number"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(0) }}
+          sx={{ flexGrow: 1 }}
+        />
+        <TextField
+          select
+          label="Class"
+          value={classId}
+          onChange={(e) => { setClassId(e.target.value); setPage(0) }}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="">All classes</MenuItem>
+          {classes.data?.map((c) => (
+            <MenuItem key={c.id} value={c.id}>
+              {c.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+
+      <QueryState isLoading={students.isLoading} error={students.error} />
+      {students.data && (
+        <TableContainer component={Paper}>
+          <Table aria-label="Students">
+            <TableHead>
+              <TableRow>
+                <TableCell>Admission no.</TableCell>
+                <TableCell>Name</TableCell>
+                <TableCell>Gender</TableCell>
+                <TableCell>Class ({currentSession?.name ?? 'current session'})</TableCell>
+                <TableCell>AI code</TableCell>
+                {canManage && <TableCell align="right">Actions</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {students.data.items.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell>{s.admissionNumber}</TableCell>
+                  <TableCell>
+                    {s.lastName}, {s.firstName}
+                  </TableCell>
+                  <TableCell>{s.gender}</TableCell>
+                  <TableCell>{s.currentClass?.name ?? 'Not enrolled'}</TableCell>
+                  <TableCell>{s.pseudonymCode}</TableCell>
+                  {canManage && (
+                    <TableCell align="right">
+                      <Button
+                        size="small"
+                        disabled={!currentSession}
+                        onClick={() => { enroll.reset(); setEnrolling({ student: s, schoolClassId: s.currentClass?.id ?? '' }) }}
+                      >
+                        {s.currentClass ? 'Change class' : 'Enrol'}
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+              {students.data.items.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6}>No students found.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+          <TablePagination
+            component="div"
+            count={students.data.totalCount}
+            page={page}
+            rowsPerPage={pageSize}
+            rowsPerPageOptions={[10, 25, 50, 100]}
+            onPageChange={(_, p) => setPage(p)}
+            onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0) }}
+          />
+        </TableContainer>
+      )}
+
+      <FormDialog
+        open={adding !== null}
+        title="Add student"
+        busy={create.busy}
+        error={create.error}
+        onClose={() => setAdding(null)}
+        onSubmit={() => create.submit(undefined)}
+      >
+        {adding && (
+          <>
+            <TextField
+              label="Admission number"
+              value={adding.admissionNumber}
+              onChange={(e) => setAdding({ ...adding, admissionNumber: e.target.value })}
+              error={Boolean(create.fieldErrors.admissionNumber)}
+              helperText={create.fieldErrors.admissionNumber}
+              required
+            />
+            <TextField
+              label="First name"
+              value={adding.firstName}
+              onChange={(e) => setAdding({ ...adding, firstName: e.target.value })}
+              error={Boolean(create.fieldErrors.firstName)}
+              helperText={create.fieldErrors.firstName}
+              required
+            />
+            <TextField
+              label="Last name"
+              value={adding.lastName}
+              onChange={(e) => setAdding({ ...adding, lastName: e.target.value })}
+              error={Boolean(create.fieldErrors.lastName)}
+              helperText={create.fieldErrors.lastName}
+              required
+            />
+            <TextField select label="Gender" value={adding.gender} onChange={(e) => setAdding({ ...adding, gender: e.target.value as Gender })}>
+              <MenuItem value="Female">Female</MenuItem>
+              <MenuItem value="Male">Male</MenuItem>
+            </TextField>
+            <TextField
+              label="Date of birth"
+              type="date"
+              value={adding.dateOfBirth}
+              onChange={(e) => setAdding({ ...adding, dateOfBirth: e.target.value })}
+              error={Boolean(create.fieldErrors.dateOfBirth)}
+              helperText={create.fieldErrors.dateOfBirth}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              select
+              label="Enrol in class (current session)"
+              value={adding.schoolClassId}
+              onChange={(e) => setAdding({ ...adding, schoolClassId: e.target.value })}
+            >
+              <MenuItem value="">Not now</MenuItem>
+              {classes.data?.map((c) => (
+                <MenuItem key={c.id} value={c.id}>
+                  {c.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </>
+        )}
+      </FormDialog>
+
+      <FormDialog
+        open={enrolling !== null}
+        title={`Class for ${enrolling?.student.firstName ?? ''} ${enrolling?.student.lastName ?? ''} in ${currentSession?.name ?? ''}`}
+        busy={enroll.busy}
+        error={enroll.error}
+        onClose={() => setEnrolling(null)}
+        onSubmit={() => enroll.submit(undefined)}
+      >
+        {enrolling && (
+          <TextField
+            select
+            label="Class"
+            value={enrolling.schoolClassId}
+            onChange={(e) => setEnrolling({ ...enrolling, schoolClassId: e.target.value })}
+            required
+          >
+            {classes.data?.map((c) => (
+              <MenuItem key={c.id} value={c.id}>
+                {c.name}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+      </FormDialog>
+    </>
+  )
+}
