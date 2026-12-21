@@ -2,7 +2,7 @@
 
 How the system is structured, and why.
 
-**Status:** Not started. Each document below is created in the phase shown, and only describes what is actually built or decided.
+**Status:** Day 2 plan in [plans/day-2-data-tenancy-auth.md](plans/day-2-data-tenancy-auth.md); ADRs 0001-0005 accepted. Each document below is created in the phase shown, and only describes what is actually built or decided.
 
 | Planned document | Master prompt item | Phase |
 |---|---|---|

@@ -11,6 +11,9 @@ gets a new ADR that supersedes the old one.
 |---|---|---|
 | 0000 | Template | n/a |
 | [0001](0001-use-postgresql.md) | Use PostgreSQL as the relational database | Accepted |
+| [0002](0002-modular-monolith.md) | Modular monolith with three backend projects | Accepted |
+| [0003](0003-shared-schema-multi-tenancy.md) | Shared-schema multi-tenancy with SchoolId and EF Core query filters | Accepted |
+| [0004](0004-identity-cookie-auth-permissions.md) | ASP.NET Core Identity, cookies and permission-based authorisation | Accepted |
+| [0005](0005-mui-for-ui.md) | MUI as the React component library | Accepted |
 
-Decisions waiting to become ADRs after approval of the discovery report:
-modular monolith, authentication approach, multi-tenancy model, AI provider abstraction, background processing.
+Decisions still to be recorded when they are made: AI provider abstraction, background processing.
