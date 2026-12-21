@@ -7,12 +7,12 @@ Planned documents are listed with their phase and are written when that phase ha
 
 | # | Document (master prompt section 13) | Folder | Written in phase | Status |
 |---|---|---|---|---|
-| 0 | Discovery report (greenfield) | [00-discovery](00-discovery/01-greenfield-discovery-report.md) | 0 | Draft, awaiting approval |
-| 1 | Product Vision | [01-product](01-product/) | 1 | Not started |
-| 2 | Product Requirements Document | 01-product | 1 | Not started |
-| 3 | Functional Requirements | 01-product | 1 | Not started |
-| 4 | Non-Functional Requirements | 01-product | 1 | Not started |
-| 5 | User Roles and Permissions | 01-product | 1-2 | Not started |
+| 0 | Discovery report (greenfield) | [00-discovery](00-discovery/01-greenfield-discovery-report.md) | 0 | Approved 21 Dec 2026 |
+| 1 | Product Vision | [01-product](01-product/product-vision.md) | 1 | Written (MVP) |
+| 2 | Product Requirements Document | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
+| 3 | Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
+| 4 | Non-Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
+| 5 | User Roles and Permissions | [01-product](01-product/roles-and-permissions.md) | 1-2 | Written (MVP) |
 | 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Not started |
 | 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | Template only |
 | 8 | Multi-Agent Architecture | [03-ai](03-ai/) | 2, built in 5 | Not started |

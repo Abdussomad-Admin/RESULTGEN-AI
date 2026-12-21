@@ -8,10 +8,10 @@ recommendations, parent-friendly reports, and tracking of whether interventions 
 
 ## Current status
 
-**Phase 0 (Discovery), started 21 December 2026.** No application code exists yet, by design.
-The discovery report is waiting for approval before any code is written.
+**Phase 1 (Product definition) and Day 1 setup, 21 December 2026.** Discovery report approved. Building toward the ForgeHacks submission on 27 December 2026.
 
 - Discovery report: [docs/00-discovery/01-greenfield-discovery-report.md](docs/00-discovery/01-greenfield-discovery-report.md)
+- Product requirements (MVP): [docs/01-product/product-requirements.md](docs/01-product/product-requirements.md)
 - Documentation plan: [docs/README.md](docs/README.md)
 
 ## Working rules

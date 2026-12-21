@@ -2,7 +2,7 @@
 
 What ResultGen AI is, who it is for, and what it must do.
 
-**Status:** Not started. Each document below is created in the phase shown, and only describes what is actually built or decided.
+**Status:** Phase 1 written 21 December 2026: [product-vision.md](product-vision.md), [product-requirements.md](product-requirements.md) (covers functional + non-functional requirements and MVP), [roles-and-permissions.md](roles-and-permissions.md).
 
 | Planned document | Master prompt item | Phase |
 |---|---|---|
