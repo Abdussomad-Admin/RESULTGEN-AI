@@ -32,12 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     async login(email, password) {
       await api('/api/auth/login?useCookies=true', 'POST', { email, password })
-      queryClient.clear()
-      await queryClient.fetchQuery({ queryKey: ['me'], queryFn: fetchMe })
+      // Drop the previous user's cached data, but keep the 'me' query itself: the provider is
+      // subscribed to it, and clear() would detach that subscription so the page never updates.
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+      queryClient.setQueryData(['me'], await fetchMe())
     },
     async logout() {
       await api('/api/auth/logout', 'POST')
-      queryClient.clear()
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
       queryClient.setQueryData(['me'], null)
     },
     can: (permission) => Boolean(me?.permissions[permission]),
