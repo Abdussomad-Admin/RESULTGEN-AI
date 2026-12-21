@@ -13,6 +13,7 @@ public sealed class SchoolConfiguration : IEntityTypeConfiguration<School>
         b.Property(x => x.Name).HasMaxLength(200);
         b.Property(x => x.Slug).HasMaxLength(100);
         b.HasIndex(x => x.Slug).IsUnique();
+        b.Property(x => x.GapThreshold).HasPrecision(5, 2).HasDefaultValue(50m);
     }
 }
 
