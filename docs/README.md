@@ -30,10 +30,10 @@ Planned documents are listed with their phase and are written when that phase ha
 | 20 | AI Evaluation Strategy | 03-ai | 5-10 | Not started |
 | 21 | Deployment Guide | [07-operations](07-operations/) | 11 | Not started |
 | 22 | Monitoring and Observability | 07-operations | 5-11 | Not started |
-| 23 | Developer Setup Guide | [09-guides](09-guides/) | 2 | Not started |
+| 23 | Developer Setup Guide | [09-guides](09-guides/developer-setup.md) | 2 | Day 1 version written |
 | 24 | User Guide | 09-guides | 6-11 | Not started |
 | 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Not started |
-| + | Learning notes (mentoring explanations) | 09-guides/learning-notes | every phase | Not started |
+| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01 written |
 
 ## How docs stay current
 

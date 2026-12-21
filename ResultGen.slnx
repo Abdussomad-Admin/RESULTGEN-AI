@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ResultGen.Api/ResultGen.Api.csproj" />
+    <Project Path="src/ResultGen.Core/ResultGen.Core.csproj" />
+    <Project Path="src/ResultGen.Infrastructure/ResultGen.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ResultGen.IntegrationTests/ResultGen.IntegrationTests.csproj" />
+    <Project Path="tests/ResultGen.UnitTests/ResultGen.UnitTests.csproj" />
+  </Folder>
+</Solution>

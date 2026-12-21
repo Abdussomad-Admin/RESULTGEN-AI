@@ -2,7 +2,7 @@
 
 How-to guides for developers and users.
 
-**Status:** Not started. Each document below is created in the phase shown, and only describes what is actually built or decided.
+**Status:** Day 1 (21 December 2026): [developer-setup.md](developer-setup.md) and [learning-notes/01-solution-structure.md](learning-notes/01-solution-structure.md) written. Other documents are created in the phase shown, and only describe what is actually built or decided.
 
 | Planned document | Master prompt item | Phase |
 |---|---|---|
