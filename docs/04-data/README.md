@@ -2,7 +2,7 @@
 
 Database design, entities and relationships.
 
-**Status:** Not started. Each document below is created in the phase shown, and only describes what is actually built or decided.
+**Status:** Day 2: [entity-relationships.md](entity-relationships.md) written for the tables built so far. Each document below is created in the phase shown, and only describes what is actually built or decided.
 
 | Planned document | Master prompt item | Phase |
 |---|---|---|

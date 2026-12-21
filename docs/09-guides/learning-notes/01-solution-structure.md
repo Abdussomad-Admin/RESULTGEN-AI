@@ -12,13 +12,15 @@
 
 The important part is the arrow direction. Calculating a student's position has nothing to do with
 PostgreSQL or HTTP, so that code lives in Core, where it can be unit-tested in milliseconds without a
-database. Infrastructure *implements* things Core needs (for example "save these results"), and the Api
+database. (Update, Day 2: Core services query data through `IResultGenDbContext`, which uses EF Core's
+provider-neutral `DbSet` and LINQ. So Core references the `Microsoft.EntityFrameworkCore` package, but
+never Npgsql, connection strings or migrations; those stay in Infrastructure.) Infrastructure *implements* things Core needs (for example "save these results"), and the Api
 project plugs the two together with dependency injection.
 
 ## What project references enforce
 
 A `<ProjectReference>` is a compile-time permission. Core has no reference to Infrastructure, so if
-someone writes `using Microsoft.EntityFrameworkCore;` or touches `DbContext` inside Core, **the build
+someone uses `ResultGenDbContext`, Npgsql or anything PostgreSQL-specific inside Core, **the build
 fails**. The architecture rule is checked by the compiler, not by memory or code review. That matters
 under hackathon pressure, when shortcuts are tempting.
 

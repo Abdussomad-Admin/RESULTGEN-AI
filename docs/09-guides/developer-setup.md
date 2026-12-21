@@ -1,6 +1,6 @@
 # Developer Setup Guide
 
-**Status:** Written 21 December 2026 (Day 1). Describes the setup actually used on the development PC
+**Status:** Updated 21 December 2026 (Day 2: database, sign-in, seed data). Describes the setup actually used on the development PC
 (Windows 11, 8 GB RAM). Docker is deliberately not used: it needs too much memory on this machine.
 
 ## 1. Prerequisites
@@ -10,7 +10,8 @@
 | .NET SDK | 10.0.404 (pinned by `global.json`, later 10.0.4xx patches also accepted) | `dotnet --version` |
 | Node.js | 24.13.0 | `node --version` |
 | npm | 11.6.2 | `npm --version` |
-| PostgreSQL | 18 (installed with winget, see below) | `psql --version` |
+| PostgreSQL | 18.7 (installed with winget, see below) | `psql --version` |
+| dotnet-ef | 10.0.16, as a **local tool** (`dotnet-tools.json`) | `dotnet ef --version` |
 | Git | any recent version, with Git Credential Manager for pushing | `git --version` |
 
 ## 2. PostgreSQL (native install, no Docker)
@@ -32,34 +33,59 @@ Get-Service postgresql*
 If `psql` is not found by name, the installer did not add it to PATH; use the full path above, or add
 `C:\Program Files\PostgreSQL\18\bin` to your user PATH.
 
-Create the development database (you will be asked for the `postgres` password):
+You do not need to create the database by hand: EF Core migrations create `resultgen_dev` when the API
+starts in Development (section 4), and the tests create their own `resultgen_test`.
 
-```powershell
-& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres resultgen_dev
-```
+DBeaver (or pgAdmin) connects with host `localhost`, port `5432`, user `postgres` and your password.
 
-## 3. Connection string in user-secrets (never in appsettings)
+## 3. Secrets in user-secrets (never in appsettings or the repo)
 
 ASP.NET Core **user-secrets** stores development settings in your Windows profile
 (`%APPDATA%\Microsoft\UserSecrets\<id>\secrets.json`), outside the repo, so a password can never be
-committed by accident. Run these yourself, replacing `<your password>`:
-
-```powershell
-dotnet user-secrets init --project src/ResultGen.Api
-```
+committed by accident. The project is already initialised (its `UserSecretsId` is in
+`src/ResultGen.Api/ResultGen.Api.csproj`). Run this yourself, replacing `<your password>`:
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:ResultGen" "Host=localhost;Port=5432;Database=resultgen_dev;Username=postgres;Password=<your password>" --project src/ResultGen.Api
 ```
 
-The API does not read the database yet (no `DbContext` until the data model is designed), so this is
-preparation for Day 2.
+**Demo seed password.** The fictional demo accounts share one password stored as `Seed:DemoPassword`.
+A random one was generated on Day 2. To see it, or set your own (at least 10 characters with upper and
+lower case, a digit and a symbol):
+
+```powershell
+dotnet user-secrets list --project src/ResultGen.Api
+```
+
+```powershell
+dotnet user-secrets set "Seed:DemoPassword" "<a demo password>" --project src/ResultGen.Api
+```
+
+If it is missing, the seed still creates schools and students but no user accounts, and logs a warning.
+
+Check what is set without printing secret values:
+
+```powershell
+dotnet user-secrets list --project src/ResultGen.Api | ForEach-Object { ($_ -split ' = ')[0] }
+```
 
 ## 4. Run the API
 
 ```powershell
 dotnet run --project src/ResultGen.Api --launch-profile http
 ```
+
+In Development, startup applies any pending EF Core migrations to `resultgen_dev` and runs the
+**idempotent demo seed** (it skips schools that already exist):
+
+| School | Accounts (all use `Seed:DemoPassword`) | Data |
+|---|---|---|
+| Greenfield College | `admin@greenfield.demo`, `teacher1@greenfield.demo`, `teacher2@greenfield.demo`, `parent1@greenfield.demo`, `parent2@greenfield.demo` | 2026/2027 with 3 terms (First current), JSS 2A and JSS 2B, 5 subjects, 40 students |
+| Riverside Academy | same pattern with `@riverside.demo` | same shape, different students |
+| (platform) | `platform@resultgen.demo` | seeding only, no school |
+
+Teacher 1 teaches Mathematics and Basic Science in both classes; teacher 2 teaches English, Social
+Studies and Civic Education in JSS 2A only. Parent 1 has two children, parent 2 one. Everything is fictional.
 
 - Health check: http://localhost:5033/api/health returns `{"status":"ok"}`
 - API explorer (Development only): http://localhost:5033/scalar
@@ -75,8 +101,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The page shows "ResultGen AI" and "API health: ok" when the API is running.
-Vite forwards every `/api/...` request to http://localhost:5033 (see `web/vite.config.ts`).
+Open http://localhost:5173 and sign in with a demo account. Vite forwards every `/api/...` request to
+http://localhost:5033 (see `web/vite.config.ts`). The auth cookie is `Secure`; Chrome, Edge and Firefox
+accept it on `http://localhost`, Safari does not.
 
 ## 6. Run the tests
 
@@ -84,8 +111,13 @@ Vite forwards every `/api/...` request to http://localhost:5033 (see `web/vite.c
 dotnet test
 ```
 
-Day 1 result: 1 integration test passed (`GET /api/health` returns 200 and `status: ok`). The unit test
-project is intentionally empty until the results calculation code lands on Day 3.
+- **Unit tests** (`tests/ResultGen.UnitTests`): permission map, tenant write guard, validators. No database.
+- **Integration tests** (`tests/ResultGen.IntegrationTests`): run the real API in memory. The PostgreSQL
+  tests read your `ConnectionStrings:ResultGen` from user-secrets, switch the database name to
+  **`resultgen_test`**, then drop, migrate and seed that database at the start of each run. They never
+  touch `resultgen_dev`. Without a connection string they are reported as **skipped** with the reason.
+
+The latest results are recorded in the Day 2 plan's status and in the commit history.
 
 Build the frontend for production (type-check + bundle):
 
@@ -94,7 +126,33 @@ cd web
 npm run build
 ```
 
-## 7. Repository layout
+## 7. Database migrations
+
+`dotnet-ef` is a local tool: after cloning, run `dotnet tool restore` once.
+
+```powershell
+dotnet tool restore
+```
+
+Add a migration after changing entities or configurations, then read the generated file:
+
+```powershell
+dotnet ef migrations add <Name> --project src/ResultGen.Infrastructure --startup-project src/ResultGen.Api --output-dir Persistence/Migrations
+```
+
+Apply migrations to `resultgen_dev` without starting the API:
+
+```powershell
+dotnet ef database update --project src/ResultGen.Infrastructure --startup-project src/ResultGen.Api
+```
+
+To start again from an empty development database (this deletes all data in `resultgen_dev`):
+
+```powershell
+dotnet ef database drop --project src/ResultGen.Infrastructure --startup-project src/ResultGen.Api
+```
+
+## 8. Repository layout
 
 ```
 ResultGen.slnx                 Solution (new XML solution format used by .NET 10)
@@ -108,6 +166,11 @@ tests/ResultGen.IntegrationTests  In-memory HTTP tests of the API
 web/                           React + Vite + TypeScript frontend
 docs/                          Documentation
 ```
+
+Package versions (Day 2 additions): Microsoft.EntityFrameworkCore 10.0.16,
+Microsoft.Extensions.Identity.Stores 10.0.16, Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.16,
+FluentValidation 12.2.0, Microsoft.Extensions.TimeProvider.Testing 11.1.0 (tests); frontend MUI 9.6,
+TanStack Query 5, React Router 8.
 
 Package versions (Day 1): Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4,
 Microsoft.EntityFrameworkCore.Design 10.0.16, Microsoft.AspNetCore.OpenApi 10.0.15,

@@ -2,7 +2,7 @@
 
 How-to guides for developers and users.
 
-**Status:** Day 1 (21 December 2026): [developer-setup.md](developer-setup.md) and [learning-notes/01-solution-structure.md](learning-notes/01-solution-structure.md) written. Other documents are created in the phase shown, and only describe what is actually built or decided.
+**Status:** Day 2 (21 December 2026): [developer-setup.md](developer-setup.md) and learning notes [01](learning-notes/01-solution-structure.md), [02](learning-notes/02-ef-core-and-migrations.md), [03](learning-notes/03-multi-tenancy-query-filters.md) and [04](learning-notes/04-identity-cookies-and-permissions.md) written. Other documents are created in the phase shown, and only describe what is actually built or decided.
 
 | Planned document | Master prompt item | Phase |
 |---|---|---|

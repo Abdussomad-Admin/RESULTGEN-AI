@@ -29,5 +29,12 @@ roles later (e.g. Principal, Form Teacher) without touching endpoint code.
 A **PlatformAdmin** role (creates schools, cross-tenant support) exists only for seeding during the
 hackathon and is never exposed in the school UI.
 
+**Clarifications (Day 2 implementation):**
+- Reference data (sessions, terms, classes, subjects) can be *read* by any member of the school; changing
+  it needs `school.manage`.
+- Parent links and parent accounts are managed with `students.manage`; teacher accounts and teacher
+  assignments with `teachers.manage`. Both are SchoolAdmin-only, as in the table.
+- The table is pinned by `tests/ResultGen.UnitTests/RolePermissionsTests.cs`.
+
 **Rule:** the school a request acts on is taken from the signed-in user's membership on the server,
 never from a value the browser sends without checking it.
