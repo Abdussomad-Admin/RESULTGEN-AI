@@ -349,6 +349,9 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.Property<long?>("OutputTokens")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("ParentReportId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PromptVersion")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -369,6 +372,8 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentReportId");
 
                     b.HasIndex("RecommendationId");
 
@@ -457,6 +462,83 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.HasIndex("TermId", "SchoolClassId", "SubjectId");
 
                     b.ToTable("AIRecommendations");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Ai.ParentReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EditedJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("FallbackFromModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("OutputJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TermId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchoolClassId");
+
+                    b.HasIndex("TermId");
+
+                    b.HasIndex("StudentId", "TermId");
+
+                    b.HasIndex("SchoolId", "Status", "CreatedAt");
+
+                    b.ToTable("ParentReports");
                 });
 
             modelBuilder.Entity("ResultGen.Core.Assessments.Assessment", b =>
@@ -801,6 +883,107 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("SchoolMemberships");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Interventions.Intervention", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("SchoolClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceRecommendationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchoolClassId");
+
+                    b.HasIndex("SourceRecommendationId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("TopicId");
+
+                    b.HasIndex("SchoolId", "Status", "StartDate");
+
+                    b.HasIndex("TermId", "SchoolClassId", "SubjectId");
+
+                    b.ToTable("Interventions");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Interventions.InterventionStudent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BaselineAssessmentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("BaselinePercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<Guid>("InterventionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("InterventionId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("InterventionStudents");
                 });
 
             modelBuilder.Entity("ResultGen.Core.Results.GradeBand", b =>
@@ -1308,6 +1491,11 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ResultGen.Core.Ai.AIExecution", b =>
                 {
+                    b.HasOne("ResultGen.Core.Ai.ParentReport", null)
+                        .WithMany()
+                        .HasForeignKey("ParentReportId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ResultGen.Core.Ai.AIRecommendation", null)
                         .WithMany()
                         .HasForeignKey("RecommendationId")
@@ -1337,6 +1525,33 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.HasOne("ResultGen.Core.Academic.Subject", null)
                         .WithMany()
                         .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Academic.Term", null)
+                        .WithMany()
+                        .HasForeignKey("TermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Ai.ParentReport", b =>
+                {
+                    b.HasOne("ResultGen.Core.Academic.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1488,6 +1703,65 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.Navigation("School");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Interventions.Intervention", b =>
+                {
+                    b.HasOne("ResultGen.Core.Academic.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Ai.AIRecommendation", null)
+                        .WithMany()
+                        .HasForeignKey("SourceRecommendationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ResultGen.Core.Academic.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Academic.Term", null)
+                        .WithMany()
+                        .HasForeignKey("TermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Assessments.Topic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Interventions.InterventionStudent", b =>
+                {
+                    b.HasOne("ResultGen.Core.Interventions.Intervention", null)
+                        .WithMany("Students")
+                        .HasForeignKey("InterventionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ResultGen.Core.Results.GradeBand", b =>
@@ -1671,6 +1945,11 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ResultGen.Core.Assessments.Assessment", b =>
                 {
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Interventions.Intervention", b =>
+                {
+                    b.Navigation("Students");
                 });
 
             modelBuilder.Entity("ResultGen.Core.Results.GradingScheme", b =>

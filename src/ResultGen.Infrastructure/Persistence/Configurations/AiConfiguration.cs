@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ResultGen.Core.Academic;
 using ResultGen.Core.Ai;
+using ResultGen.Core.Interventions;
+using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Infrastructure.Persistence.Configurations;
@@ -19,6 +21,7 @@ public sealed class AIExecutionConfiguration : IEntityTypeConfiguration<AIExecut
         b.HasIndex(x => new { x.SchoolId, x.CreatedAt });
         b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AIRecommendation>().WithMany().HasForeignKey(x => x.RecommendationId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne<ParentReport>().WithMany().HasForeignKey(x => x.ParentReportId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -41,5 +44,58 @@ public sealed class AIRecommendationConfiguration : IEntityTypeConfiguration<AIR
         b.HasOne<Term>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.SchoolClassId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class ParentReportConfiguration : IEntityTypeConfiguration<ParentReport>
+{
+    public void Configure(EntityTypeBuilder<ParentReport> b)
+    {
+        b.Property(x => x.PromptVersion).HasMaxLength(50);
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.FallbackFromModel).HasMaxLength(100);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.OutputJson).HasColumnType("jsonb");
+        b.Property(x => x.EditedJson).HasColumnType("jsonb");
+        b.Property(x => x.EvidenceJson).HasColumnType("jsonb");
+        b.Property(x => x.ReviewNote).HasMaxLength(500);
+        b.HasIndex(x => new { x.SchoolId, x.Status, x.CreatedAt });
+        b.HasIndex(x => new { x.StudentId, x.TermId });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Term>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.SchoolClassId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class InterventionConfiguration : IEntityTypeConfiguration<Intervention>
+{
+    public void Configure(EntityTypeBuilder<Intervention> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(InterventionTrackingService.MaxTitle);
+        b.Property(x => x.Description).HasMaxLength(InterventionTrackingService.MaxDescription);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.SchoolId, x.Status, x.StartDate });
+        b.HasIndex(x => new { x.TermId, x.SchoolClassId, x.SubjectId });
+        b.HasIndex(x => x.SourceRecommendationId);
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Term>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.SchoolClassId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ResultGen.Core.Assessments.Topic>().WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AIRecommendation>().WithMany().HasForeignKey(x => x.SourceRecommendationId).OnDelete(DeleteBehavior.SetNull);
+        b.HasMany(x => x.Students).WithOne().HasForeignKey(x => x.InterventionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class InterventionStudentConfiguration : IEntityTypeConfiguration<InterventionStudent>
+{
+    public void Configure(EntityTypeBuilder<InterventionStudent> b)
+    {
+        b.Property(x => x.BaselinePercent).HasPrecision(5, 1);
+        b.HasIndex(x => new { x.InterventionId, x.StudentId }).IsUnique();
+        b.HasIndex(x => x.StudentId);
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
