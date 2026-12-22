@@ -42,6 +42,9 @@ public static class DependencyInjection
         services.AddSingleton<ResultGen.Core.Ai.AiRateLimiter>();
         services.AddScoped<ResultGen.Core.Ai.AgentRunner>();
         services.AddScoped<ResultGen.Core.Ai.InterventionService>();
+        services.AddScoped<ResultGen.Core.Ai.ParentReportService>();
+        services.AddScoped<ResultGen.Core.Interventions.InterventionTrackingService>();
+        services.AddScoped<ResultGen.Core.Dashboard.LearningDashboardService>();
         return services;
     }
 }

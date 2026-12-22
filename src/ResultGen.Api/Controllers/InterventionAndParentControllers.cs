@@ -1,0 +1,89 @@
+using Microsoft.AspNetCore.Mvc;
+using ResultGen.Api.Authorization;
+using ResultGen.Core.Ai;
+using ResultGen.Core.Dashboard;
+using ResultGen.Core.Identity;
+using ResultGen.Core.Interventions;
+
+namespace ResultGen.Api.Controllers;
+
+public sealed record ReassessmentCreatedDto(Guid AssessmentId);
+
+[Route("api/v1/interventions")]
+public sealed class InterventionsController(InterventionTrackingService service) : ApiControllerBase
+{
+    [HttpGet]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<IReadOnlyList<InterventionSummaryDto>> List([FromQuery] InterventionStatus? status, CancellationToken ct) => service.ListAsync(status, ct);
+
+    [HttpGet("{id:guid}")]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<InterventionDto> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
+
+    [HttpPost]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<InterventionDto> Create(CreateInterventionRequest request, CancellationToken ct) => service.CreateAsync(request, ct);
+
+    [HttpPost("from-recommendation/{recommendationId:guid}")]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<IReadOnlyList<InterventionSummaryDto>> FromRecommendation(Guid recommendationId, CancellationToken ct) =>
+        service.CreateFromRecommendationAsync(recommendationId, ct);
+
+    [HttpPost("{id:guid}/reassessments")]
+    [HasPermission(Permissions.InterventionsManage)]
+    public async Task<ReassessmentCreatedDto> RecordReassessment(Guid id, RecordReassessmentRequest request, CancellationToken ct) =>
+        new(await service.RecordReassessmentAsync(id, request, ct));
+
+    [HttpPut("{id:guid}/status")]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<InterventionDto> SetStatus(Guid id, SetInterventionStatusRequest request, CancellationToken ct) => service.SetStatusAsync(id, request, ct);
+}
+
+[Route("api/v1/ai/parent-reports")]
+public sealed class ParentReportsController(ParentReportService service) : ApiControllerBase
+{
+    [HttpPost]
+    [HasPermission(Permissions.AiGenerate)]
+    public Task<ParentReportDto> Draft(DraftParentReportRequest request, CancellationToken ct) => service.DraftAsync(request, ct);
+
+    [HttpGet]
+    [HasPermission(Permissions.AiReview)]
+    public Task<IReadOnlyList<ParentReportSummaryDto>> List([FromQuery] RecommendationStatus? status, CancellationToken ct) => service.ListAsync(status, ct);
+
+    [HttpGet("{id:guid}")]
+    [HasPermission(Permissions.AiReview)]
+    public Task<ParentReportDto> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
+
+    [HttpPost("{id:guid}/approve")]
+    [HasPermission(Permissions.AiReview)]
+    public Task<ParentReportDto> Approve(Guid id, ReviewRequest request, CancellationToken ct) => service.ApproveAsync(id, request, ct);
+
+    [HttpPost("{id:guid}/edit")]
+    [HasPermission(Permissions.AiReview)]
+    public Task<ParentReportDto> EditAndApprove(Guid id, EditParentReportRequest request, CancellationToken ct) => service.EditAndApproveAsync(id, request, ct);
+
+    [HttpPost("{id:guid}/reject")]
+    [HasPermission(Permissions.AiReview)]
+    public Task<ParentReportDto> Reject(Guid id, ReviewRequest request, CancellationToken ct) => service.RejectAsync(id, request, ct);
+}
+
+/// <summary>The parent's own view (results.view, Linked scope only).</summary>
+[Route("api/v1/my-children")]
+public sealed class MyChildrenController(ParentReportService service) : ApiControllerBase
+{
+    [HttpGet]
+    [HasPermission(Permissions.ResultsView)]
+    public Task<IReadOnlyList<ChildCardDto>> Cards(CancellationToken ct) => service.MyChildrenAsync(ct);
+
+    [HttpGet("reports/{id:guid}")]
+    [HasPermission(Permissions.ResultsView)]
+    public Task<ParentReportViewDto> Report(Guid id, CancellationToken ct) => service.ForParentAsync(id, ct);
+}
+
+[Route("api/v1/dashboard/learning")]
+public sealed class LearningDashboardController(LearningDashboardService service) : ApiControllerBase
+{
+    [HttpGet]
+    [HasPermission(Permissions.InsightsView)]
+    public Task<LearningDashboardDto> Get(CancellationToken ct) => service.GetAsync(ct);
+}
