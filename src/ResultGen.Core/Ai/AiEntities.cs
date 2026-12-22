@@ -42,6 +42,9 @@ public sealed class AIExecution : Entity, ITenantOwned
     public Guid? RequestedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? RecommendationId { get; set; }
+
+    /// <summary>The parent report this call produced (Parent Insight agent), if it succeeded.</summary>
+    public Guid? ParentReportId { get; set; }
 }
 
 public enum RecommendationStatus
@@ -81,6 +84,31 @@ public sealed class AIRecommendation : Entity, ITenantOwned
     /// <summary>The pseudonymised evidence the model was given (jsonb), kept so a reviewer can check every claim.</summary>
     public required string EvidenceJson { get; set; }
 
+    public Guid? RequestedByUserId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? ReviewedByUserId { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+    public string? ReviewNote { get; set; }
+}
+
+/// <summary>A Parent Insight report for one child and term (FR-6.2). Saved Pending; parents see it only after a
+/// teacher or admin approves it (ADR-0009). Evidence never contains the child's name.</summary>
+public sealed class ParentReport : Entity, ITenantOwned
+{
+    public Guid SchoolId { get; set; }
+    public Guid TermId { get; set; }
+    public Guid StudentId { get; set; }
+
+    /// <summary>The class the child was in that term (for teacher scope).</summary>
+    public Guid SchoolClassId { get; set; }
+
+    public required string PromptVersion { get; set; }
+    public required string Model { get; set; }
+    public string? FallbackFromModel { get; set; }
+    public RecommendationStatus Status { get; set; }
+    public required string OutputJson { get; set; }
+    public string? EditedJson { get; set; }
+    public required string EvidenceJson { get; set; }
     public Guid? RequestedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? ReviewedByUserId { get; set; }

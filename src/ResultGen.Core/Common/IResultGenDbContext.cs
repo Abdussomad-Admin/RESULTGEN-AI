@@ -40,6 +40,9 @@ public interface IResultGenDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<ResultGen.Core.Ai.AIExecution> AIExecutions { get; }
     DbSet<ResultGen.Core.Ai.AIRecommendation> AIRecommendations { get; }
+    DbSet<ResultGen.Core.Ai.ParentReport> ParentReports { get; }
+    DbSet<ResultGen.Core.Interventions.Intervention> Interventions { get; }
+    DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

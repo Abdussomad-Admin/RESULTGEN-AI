@@ -36,6 +36,7 @@ public interface IAiModelProvider
 public static class PromptLibrary
 {
     public const string TeacherInterventionV1 = "teacher-intervention.v1";
+    public const string ParentInsightV1 = "parent-insight.v1";
 
     public static string Load(string version)
     {
