@@ -50,8 +50,10 @@ export async function api<T>(path: string, method: Method = 'GET', body?: unknow
     throw new ApiError(0, { status: 0, detail: SERVER_UNREACHABLE })
   }
 
-  // The Vite proxy answers 502/503/504 when the API behind it is not running.
-  if (response.status >= 502 && response.status <= 504) {
+  // The Vite proxy answers 502/503/504 when the API behind it is not running. Our own API also uses 502/503
+  // (AI service failed / not configured), always with a problem+json body, so those keep their message.
+  const isProblem = (response.headers.get('content-type') ?? '').includes('application/problem+json')
+  if (response.status >= 502 && response.status <= 504 && !isProblem) {
     throw new ApiError(response.status, { status: response.status, detail: SERVER_UNREACHABLE })
   }
 

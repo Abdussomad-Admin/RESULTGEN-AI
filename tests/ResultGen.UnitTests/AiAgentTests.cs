@@ -109,6 +109,17 @@ public sealed class AiAgentTests
     }
 
     [Theory]
+    [InlineData("<thought>The user wants interventions for Algebra...</thought>\n{0}")]
+    [InlineData("<thought>Plan: group S-104 with S-117.</thought>```json\n{0}\n```")]
+    [InlineData("Here is the plan:\n{0}\nHope this helps.")]
+    public void Thinking_blocks_and_surrounding_text_are_removed_before_validation(string template)
+    {
+        var result = InterventionPlanValidator.Validate(template.Replace("{0}", Json(ValidPlan())), Input);
+
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("Sure! Here are some ideas: ...")]
     [InlineData("{\"summary\": \"cut off")]

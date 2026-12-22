@@ -1,6 +1,6 @@
 # ADR-0008: Model access through IChatClient, with Gemma on the Gemini API
 
-**Status:** Accepted (live connection check: see "Verification" below)
+**Status:** Accepted (verified 22 December 2026, see "Verification")
 **Date:** 2026-12-21
 **Deciders:** Abdulqayyum (with Claude)
 
@@ -35,6 +35,23 @@ The Teacher Intervention agent (Day 4) needs a language model. The project must 
 - If the OpenAI-compatible endpoint stops serving Gemma, the fallback is Google's official .NET SDK (`Google.GenAI`)
   behind the same interface; only `GeminiModelProvider` changes.
 
-## Verification
-To be filled in from the live smoke test once the API key is set: the model ids the endpoint lists, which id was
-used, latency and token counts.
+## Verification (22 December 2026, with the owner's key)
+- **Model list:** `GET /v1beta/openai/models` and the native `/v1beta/models` both list `models/gemma-4-26b-a4b-it`
+  and `models/gemma-4-31b-it`. The configured id `gemma-4-26b-a4b-it` is the right one.
+- **Gemma availability:** over about 40 minutes, 14 calls to Gemma (both sizes, both endpoints) almost all returned
+  HTTP 503 "This model is currently experiencing high demand", or took longer than 30 s. Two small test prompts did
+  get through: `gemma-4-26b-a4b-it` in 2.8 s and `gemma-4-31b-it` (native endpoint) in 31 s. The full intervention
+  prompt never completed on Gemma. The code handled every failure as designed: logged as `Error` (HTTP 503) or
+  `Timeout`, nothing saved, a clear message in the UI.
+- **Thinking output:** Gemma 4 can put its reasoning in the reply (a `<thought>…</thought>` block, or a part marked
+  `thought` on the native API). The validator now removes thinking blocks and text around the JSON before checking it
+  (3 new unit tests).
+- **End-to-end check on a Gemini model:** the same code with `AI:Model=gemini-3-flash-preview` (same key, same
+  endpoint, no code change) passed the live smoke test on eval case 01: status Succeeded, 1 attempt,
+  **13,148 ms, 873 input tokens, 559 output tokens**, a valid plan citing the right students and numbers. In the
+  browser, teacher1 got a Pending plan for JSS 2A Mathematics in about 25 s, edited the summary, approved it (status
+  Edited, reviewer recorded) and the dashboard "Pending AI reviews" count went to 0.
+- `gemini-2.5-flash` is no longer offered to new keys (HTTP 404).
+- **JSON mode:** not tested (Gemma was unavailable); `AI:JsonMode` stays false.
+- **Decision:** keep Gemma 4 26B as the default (the plan's choice). When Google reports high demand, set
+  `AI:Model` to `gemini-3-flash-preview` for demos. Re-run the live test on Gemma on Day 5.

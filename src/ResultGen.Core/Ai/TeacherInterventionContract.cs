@@ -201,14 +201,30 @@ public static partial class InterventionPlanValidator
         else if (value.Length > max) errors.Add($"{field} must be at most {max} characters (got {value.Length}).");
     }
 
-    private static string StripFence(string raw)
+    /// <summary>Removes what some models put around the JSON: a thinking block (Gemma 4 can return
+    /// &lt;thought&gt;...&lt;/thought&gt; in the content), a ```json fence, or a sentence before or after the object.
+    /// Only the outer object is then parsed and fully validated.</summary>
+    internal static string StripFence(string raw)
     {
-        var text = raw.Trim();
+        var text = ThinkingBlock().Replace(raw, string.Empty).Trim();
+        var unclosed = text.IndexOf("<thought>", StringComparison.OrdinalIgnoreCase);
+        if (unclosed >= 0 && text.IndexOf('{') > unclosed) text = text[(text.IndexOf('{'))..];
+        var first = text.IndexOf('{');
+        var last = text.LastIndexOf('}');
+        if (!text.StartsWith("```", StringComparison.Ordinal) && first > 0 && last > first) return text[first..(last + 1)];
+        return StripCodeFence(text);
+    }
+
+    private static string StripCodeFence(string text)
+    {
         if (!text.StartsWith("```", StringComparison.Ordinal)) return text;
         var firstNewline = text.IndexOf('\n');
         var lastFence = text.LastIndexOf("```", StringComparison.Ordinal);
         return firstNewline > 0 && lastFence > firstNewline ? text[(firstNewline + 1)..lastFence].Trim() : text.Trim('`');
     }
+
+    [GeneratedRegex(@"<(thought|think|thinking)>.*?</\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex ThinkingBlock();
 
     [GeneratedRegex(@"\d")]
     private static partial Regex DigitPattern();
