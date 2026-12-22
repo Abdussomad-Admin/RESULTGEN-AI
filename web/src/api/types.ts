@@ -328,7 +328,10 @@ export type RecommendationSummary = {
 export type Recommendation = {
   info: RecommendationSummary
   promptVersion: string
+  /** The model that answered. */
   model: string
+  /** Set when the primary model was busy and this backup model answered. */
+  fallbackFromModel: string | null
   plan: InterventionPlan
   editedPlan: InterventionPlan | null
   evidence: InterventionEvidence

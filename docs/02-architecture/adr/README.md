@@ -20,5 +20,6 @@ gets a new ADR that supersedes the old one.
 | [0008](0008-ichatclient-gemma-gemini.md) | Model access through IChatClient, with Gemma on the Gemini API | Accepted |
 | [0009](0009-ai-output-is-a-pending-recommendation.md) | AI output is a pending recommendation that a person must review | Accepted |
 | [0010](0010-synchronous-ai-calls-for-the-mvp.md) | Synchronous AI calls for the MVP | Accepted |
+| [0011](0011-ai-model-fallback.md) | Fall back to a second model when the primary is busy | Accepted (default pending owner review) |
 
 Decisions still to be recorded when they are made: background processing for long AI jobs (see ADR-0010).

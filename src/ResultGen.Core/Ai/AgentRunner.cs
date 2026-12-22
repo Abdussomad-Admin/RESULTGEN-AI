@@ -4,8 +4,19 @@ using Microsoft.Extensions.AI;
 
 namespace ResultGen.Core.Ai;
 
-/// <summary>Settings for model access. Read from configuration section "AI" by Infrastructure.</summary>
-public sealed record AiSettings(string Model, int TimeoutSeconds = 30, int RequestsPerMinutePerSchool = 20, bool JsonMode = false);
+/// <summary>Settings for model access. Read from configuration section "AI" by Infrastructure.
+/// FallbackModel (empty = none) answers once when the primary model is busy (HTTP 5xx or 429) or too slow
+/// (ADR-0011). Worst case is TimeoutSeconds + FallbackTimeoutSeconds.</summary>
+public sealed record AiSettings(
+    string Model,
+    int TimeoutSeconds = 20,
+    int RequestsPerMinutePerSchool = 20,
+    bool JsonMode = false,
+    string? FallbackModel = null,
+    int FallbackTimeoutSeconds = 25)
+{
+    public bool HasFallback => !string.IsNullOrWhiteSpace(FallbackModel);
+}
 
 /// <summary>Gives agents a chat client, or says that AI is not configured (no API key). Implemented in
 /// Infrastructure; tests swap in a fake client.</summary>
@@ -14,8 +25,11 @@ public interface IAiModelProvider
     bool IsConfigured { get; }
     AiSettings Settings { get; }
 
-    /// <summary>The client, or null when IsConfigured is false.</summary>
+    /// <summary>The client for Settings.Model, or null when IsConfigured is false.</summary>
     IChatClient? Client { get; }
+
+    /// <summary>The client for Settings.FallbackModel, or null when there is no fallback.</summary>
+    IChatClient? FallbackClient { get; }
 }
 
 /// <summary>Versioned agent instructions, embedded from Ai/Prompts/*.md.</summary>
@@ -39,12 +53,21 @@ public sealed record AgentCallResult<T>(
     int Attempts,
     long? InputTokens,
     long? OutputTokens,
-    int LatencyMs) where T : class;
+    int LatencyMs,
+    string Model,
+    string? FallbackFromModel = null) where T : class
+{
+    public bool FallbackUsed => FallbackFromModel is not null;
+
+    /// <summary>The provider's HTTP status when Status is Error, if it had one.</summary>
+    public int? HttpStatus { get; init; }
+}
 
 /// <summary>
-/// Calls a model once, validates the reply, and on invalid output sends the validation errors back for one
-/// "repair" attempt. A time limit covers the whole call. Network retries happen inside the client (one retry,
-/// configured in Infrastructure). Never throws for model problems: the result says what happened.
+/// Calls a model, validates the reply, and on invalid output sends the validation errors back for one "repair"
+/// attempt. Each model has its own time limit. If the primary model is busy (HTTP 5xx or 429) or times out and a
+/// fallback model is configured, the same request is sent once to the fallback (ADR-0011). Invalid output is not
+/// a reason to fall back: the model answered. Never throws for model problems: the result says what happened.
 /// </summary>
 public sealed class AgentRunner(IAiModelProvider provider)
 {
@@ -58,17 +81,50 @@ public sealed class AgentRunner(IAiModelProvider provider)
     {
         var client = provider.Client ?? throw new InvalidOperationException("AI is not configured.");
         var settings = provider.Settings;
+        var watch = Stopwatch.StartNew();
+
+        var primary = await RunOneAsync(client, settings.Model, settings.TimeoutSeconds, settings.JsonMode,
+            systemPrompt, userPrompt, validate, watch, ct);
+        if (!ShouldFallBack(primary)) return primary;
+
+        if (!settings.HasFallback || provider.FallbackClient is not { } fallbackClient)
+        {
+            return primary with { Error = Truncate($"{primary.Error} No fallback model is configured (AI:FallbackModel).") };
+        }
+
+        var fallback = await RunOneAsync(fallbackClient, settings.FallbackModel!, settings.FallbackTimeoutSeconds, settings.JsonMode,
+            systemPrompt, userPrompt, validate, watch, ct);
+        return fallback with
+        {
+            FallbackFromModel = settings.Model,
+            Attempts = primary.Attempts + fallback.Attempts,
+            InputTokens = Add(primary.InputTokens, fallback.InputTokens),
+            OutputTokens = Add(primary.OutputTokens, fallback.OutputTokens),
+            Error = fallback.Error is null ? null : Truncate($"{settings.Model}: {primary.Error} Fallback {settings.FallbackModel}: {fallback.Error}"),
+        };
+    }
+
+    /// <summary>Busy or slow: worth asking another model. Not for invalid output or client errors such as 400/401.</summary>
+    private static bool ShouldFallBack<T>(AgentCallResult<T> result) where T : class =>
+        result.Status == AiExecutionStatus.Timeout ||
+        (result.Status == AiExecutionStatus.Error && result.HttpStatus is >= 500 or 429);
+
+    private static async Task<AgentCallResult<T>> RunOneAsync<T>(
+        IChatClient client, string model, int timeoutSeconds, bool jsonMode,
+        string systemPrompt, string userPrompt,
+        Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate,
+        Stopwatch watch, CancellationToken ct) where T : class
+    {
         var options = new ChatOptions
         {
-            ModelId = settings.Model,
+            ModelId = model,
             Temperature = 0.2f,
-            ResponseFormat = settings.JsonMode ? ChatResponseFormat.Json : null,
+            ResponseFormat = jsonMode ? ChatResponseFormat.Json : null,
         };
         List<ChatMessage> messages = [new(ChatRole.System, systemPrompt), new(ChatRole.User, userPrompt)];
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
-        var watch = Stopwatch.StartNew();
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         long? inputTokens = null, outputTokens = null;
         var attempts = 0;
         IReadOnlyList<string> lastErrors = [];
@@ -85,7 +141,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
                 var (value, errors) = validate(response.Text);
                 if (value is not null && errors.Count == 0)
                 {
-                    return new(value, AiExecutionStatus.Succeeded, null, attempts, inputTokens, outputTokens, Elapsed(watch));
+                    return new(value, AiExecutionStatus.Succeeded, null, attempts, inputTokens, outputTokens, Elapsed(watch), model);
                 }
 
                 lastErrors = errors;
@@ -95,24 +151,27 @@ public sealed class AgentRunner(IAiModelProvider provider)
                     "\nReply again with ONE corrected JSON object only, following every rule."));
             }
 
-            return new(null, AiExecutionStatus.InvalidOutput, Truncate(string.Join(" | ", lastErrors)), attempts, inputTokens, outputTokens, Elapsed(watch));
+            return new(null, AiExecutionStatus.InvalidOutput, Truncate(string.Join(" | ", lastErrors)), attempts, inputTokens, outputTokens, Elapsed(watch), model);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new(null, AiExecutionStatus.Timeout, $"No reply within {settings.TimeoutSeconds} seconds.", attempts, inputTokens, outputTokens, Elapsed(watch));
+            return new(null, AiExecutionStatus.Timeout, $"No reply within {timeoutSeconds} seconds.", attempts, inputTokens, outputTokens, Elapsed(watch), model);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The type and status only: provider messages can echo request details.
-            return new(null, AiExecutionStatus.Error, Truncate(Describe(ex)), attempts, inputTokens, outputTokens, Elapsed(watch));
+            var status = HttpStatusOf(ex);
+            var error = status is null ? ex.GetType().Name : $"{ex.GetType().Name} (HTTP {status})";
+            return new(null, AiExecutionStatus.Error, Truncate(error), attempts, inputTokens, outputTokens, Elapsed(watch), model) { HttpStatus = status };
         }
     }
 
-    private static string Describe(Exception ex)
-    {
-        var status = ex.GetType().GetProperty("Status", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ex);
-        return status is null ? ex.GetType().Name : $"{ex.GetType().Name} (HTTP {status})";
-    }
+    /// <summary>The HTTP status of a provider exception (System.ClientModel's ClientResultException has an int
+    /// Status), read by name so Core needs no provider package.</summary>
+    private static int? HttpStatusOf(Exception ex) =>
+        ex.GetType().GetProperty("Status", BindingFlags.Public | BindingFlags.Instance)?.GetValue(ex) is int status and > 0
+            ? status
+            : null;
 
     private static long? Add(long? total, long? value) => value is null ? total : (total ?? 0) + value;
 

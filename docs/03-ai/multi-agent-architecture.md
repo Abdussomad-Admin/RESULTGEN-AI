@@ -32,7 +32,7 @@ sequenceDiagram
     O->>O: pseudonymise: names -> S-104 codes
     O->>O: AI configured? rate limit? (503 / 429)
     O->>R: prompt v1 + evidence JSON
-    R->>LLM: system + user messages (30 s limit)
+    R->>LLM: system + user messages (20 s; fallback model 25 s if busy)
     LLM-->>R: JSON plan
     R->>R: validate; one repair attempt if invalid
     R-->>O: plan or failure + tokens + latency
@@ -73,6 +73,8 @@ hackathon only fictional data is used.
 | No student below the threshold | 409, nothing to suggest; no AI call |
 | No API key | 503 "AI is not configured"; insights still work |
 | More than 20 requests in a minute | 429 |
-| Timeout (30 s) | 502, logged as Timeout, nothing saved |
+| Primary busy (5xx/429) or slow (20 s) | Same request once to the fallback model (25 s); the plan records which model answered (ADR-0011) |
+| Primary and fallback both fail | 502 "AI service is busy", logged with both errors, nothing saved |
+| Timeout with no fallback | 502, logged as Timeout, nothing saved |
 | Invalid output twice | 502, logged as InvalidOutput, nothing saved |
 | Provider error | 502, logged as Error (type and HTTP status only) |

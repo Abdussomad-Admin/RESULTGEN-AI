@@ -14,11 +14,30 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
 
     public bool Configured { get; set; } = true;
     public int TimeoutSeconds { get; set; } = 30;
+
+    /// <summary>A scripted backup model (off by default). Set with UseFallback().</summary>
+    public FakeAiModelProvider? Fallback { get; private set; }
+
     public List<IReadOnlyList<ChatMessage>> Calls { get; } = [];
 
     public bool IsConfigured => Configured;
-    public AiSettings Settings => new("fake-gemma", TimeoutSeconds, RequestsPerMinutePerSchool: 1000);
+    public AiSettings Settings => new("fake-gemma", TimeoutSeconds, RequestsPerMinutePerSchool: 1000,
+        FallbackModel: Fallback is null ? null : "fake-flash", FallbackTimeoutSeconds: TimeoutSeconds);
     public IChatClient? Client => Configured ? this : null;
+    public IChatClient? FallbackClient => Configured ? Fallback : null;
+
+    public FakeAiModelProvider UseFallback()
+    {
+        Fallback = new FakeAiModelProvider();
+        return Fallback;
+    }
+
+    /// <summary>Like Google's "model is experiencing high demand".</summary>
+    public FakeAiModelProvider Busy(int status = 503)
+    {
+        _replies.Enqueue(_ => Task.FromException<ChatResponse>(new FakeProviderException(status)));
+        return this;
+    }
 
     public void Reset()
     {
@@ -26,6 +45,7 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
         Calls.Clear();
         Configured = true;
         TimeoutSeconds = 30;
+        Fallback = null;
     }
 
     public FakeAiModelProvider Reply(string text, long input = 900, long output = 250)
@@ -63,4 +83,10 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
     public void Dispose()
     {
     }
+}
+
+/// <summary>Has an int Status, like System.ClientModel's ClientResultException.</summary>
+public sealed class FakeProviderException(int status) : Exception("This model is currently experiencing high demand.")
+{
+    public int Status => status;
 }

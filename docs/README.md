@@ -14,7 +14,7 @@ Planned documents are listed with their phase and are written when that phase ha
 | 4 | Non-Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
 | 5 | User Roles and Permissions | [01-product](01-product/roles-and-permissions.md) | 1-2 | Written (MVP) |
 | 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Day 2, 3 and 4 plans written ([plans](02-architecture/plans/)) |
-| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0010 accepted |
+| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0011 accepted |
 | 8 | Multi-Agent Architecture | [03-ai](03-ai/multi-agent-architecture.md) | 2, built in 4-5 | Day 4 version written |
 | 9 | Agent Responsibilities and Contracts | [03-ai](03-ai/agent-contracts.md) | 4-5 | Teacher Intervention agent written |
 | 10 | AI Model Strategy | 03-ai | 5 | Not started |

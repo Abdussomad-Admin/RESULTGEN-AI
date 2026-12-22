@@ -55,11 +55,20 @@ internal sealed class ScriptedChatClient : IChatClient
     }
 }
 
-internal sealed class FixedProvider(IChatClient client, int timeoutSeconds = 30) : IAiModelProvider
+internal sealed class FixedProvider(
+    IChatClient client, int timeoutSeconds = 30, IChatClient? fallback = null, int fallbackTimeoutSeconds = 30) : IAiModelProvider
 {
     public bool IsConfigured => true;
-    public AiSettings Settings { get; } = new("test-model", timeoutSeconds);
+    public AiSettings Settings { get; } = new("test-model", timeoutSeconds,
+        FallbackModel: fallback is null ? null : "backup-model", FallbackTimeoutSeconds: fallbackTimeoutSeconds);
     public IChatClient? Client => client;
+    public IChatClient? FallbackClient => fallback;
+}
+
+/// <summary>Like System.ClientModel's ClientResultException: an int Status the runner reads by name.</summary>
+internal sealed class FakeHttpException(int status) : Exception("provider said no")
+{
+    public int Status => status;
 }
 
 public sealed class AiAgentTests
@@ -374,6 +383,95 @@ public sealed class AiAgentTests
 
         Assert.Equal(AiExecutionStatus.Error, result.Status);
         Assert.Equal("HttpRequestException", result.Error);
+    }
+
+    // ---- Model fallback (ADR-0011) ----
+
+    [Theory]
+    [InlineData(503)]
+    [InlineData(429)]
+    [InlineData(500)]
+    public async Task A_busy_primary_falls_back_once_and_records_both_models(int status)
+    {
+        var primary = new ScriptedChatClient().Throw(new FakeHttpException(status));
+        var backup = new ScriptedChatClient().Reply(Json(ValidPlan()), 800, 400);
+        var (_, validate) = Validator();
+
+        var result = await new AgentRunner(new FixedProvider(primary, fallback: backup)).RunAsync("system", "user", validate, CancellationToken.None);
+
+        Assert.Equal(AiExecutionStatus.Succeeded, result.Status);
+        Assert.Equal("backup-model", result.Model);
+        Assert.Equal("test-model", result.FallbackFromModel);
+        Assert.True(result.FallbackUsed);
+        Assert.Equal(2, result.Attempts);
+        Assert.Equal(800, result.InputTokens);
+        Assert.Null(result.Error);
+        Assert.Single(backup.Calls);
+        Assert.Equal(2, backup.Calls[0].Count);
+    }
+
+    [Fact]
+    public async Task A_slow_primary_falls_back_within_the_total_time_limit()
+    {
+        var primary = new ScriptedChatClient().Hang();
+        var backup = new ScriptedChatClient().Reply(Json(ValidPlan()));
+        var (_, validate) = Validator();
+
+        var result = await new AgentRunner(new FixedProvider(primary, timeoutSeconds: 1, fallback: backup, fallbackTimeoutSeconds: 1))
+            .RunAsync("system", "user", validate, CancellationToken.None);
+
+        Assert.Equal(AiExecutionStatus.Succeeded, result.Status);
+        Assert.Equal("backup-model", result.Model);
+        Assert.InRange(result.LatencyMs, 900, 10_000);
+    }
+
+    [Fact]
+    public async Task A_busy_primary_without_a_fallback_gives_a_clear_error()
+    {
+        var primary = new ScriptedChatClient().Throw(new FakeHttpException(503));
+        var (_, validate) = Validator();
+
+        var result = await new AgentRunner(new FixedProvider(primary)).RunAsync("system", "user", validate, CancellationToken.None);
+
+        Assert.Equal(AiExecutionStatus.Error, result.Status);
+        Assert.Equal("test-model", result.Model);
+        Assert.False(result.FallbackUsed);
+        Assert.Equal("FakeHttpException (HTTP 503) No fallback model is configured (AI:FallbackModel).", result.Error);
+    }
+
+    [Fact]
+    public async Task When_both_models_fail_the_result_names_both_and_has_no_plan()
+    {
+        var primary = new ScriptedChatClient().Throw(new FakeHttpException(503));
+        var backup = new ScriptedChatClient().Throw(new FakeHttpException(503));
+        var (_, validate) = Validator();
+
+        var result = await new AgentRunner(new FixedProvider(primary, fallback: backup)).RunAsync("system", "user", validate, CancellationToken.None);
+
+        Assert.Equal(AiExecutionStatus.Error, result.Status);
+        Assert.Null(result.Value);
+        Assert.Equal("backup-model", result.Model);
+        Assert.Equal("test-model", result.FallbackFromModel);
+        Assert.Contains("test-model: FakeHttpException (HTTP 503)", result.Error);
+        Assert.Contains("Fallback backup-model: FakeHttpException (HTTP 503)", result.Error);
+    }
+
+    [Fact]
+    public async Task Invalid_output_or_a_client_error_does_not_fall_back()
+    {
+        var bad = Json(ValidPlan() with { Summary = "These lazy pupils" });
+        var invalidPrimary = new ScriptedChatClient().Reply(bad).Reply(bad);
+        var badRequestPrimary = new ScriptedChatClient().Throw(new FakeHttpException(400));
+        var backup = new ScriptedChatClient();
+        var (_, validate) = Validator();
+
+        var invalid = await new AgentRunner(new FixedProvider(invalidPrimary, fallback: backup)).RunAsync("system", "user", validate, CancellationToken.None);
+        var badRequest = await new AgentRunner(new FixedProvider(badRequestPrimary, fallback: backup)).RunAsync("system", "user", validate, CancellationToken.None);
+
+        Assert.Equal(AiExecutionStatus.InvalidOutput, invalid.Status);
+        Assert.Equal(AiExecutionStatus.Error, badRequest.Status);
+        Assert.Equal("FakeHttpException (HTTP 400)", badRequest.Error);
+        Assert.Empty(backup.Calls);
     }
 
     [Fact]

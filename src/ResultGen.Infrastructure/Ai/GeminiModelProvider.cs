@@ -9,12 +9,14 @@ namespace ResultGen.Infrastructure.Ai;
 
 /// <summary>
 /// Gemma on the Gemini API through Google's OpenAI-compatible endpoint (ADR-0008). Configuration section "AI":
-/// Gemini:ApiKey (user-secrets only), Model, Endpoint, TimeoutSeconds, RequestsPerMinutePerSchool, JsonMode.
+/// Gemini:ApiKey (user-secrets only), Model, FallbackModel, Endpoint, TimeoutSeconds, FallbackTimeoutSeconds,
+/// RequestsPerMinutePerSchool, JsonMode. Switching models is a configuration change only (ADR-0011).
 /// Without a key, IsConfigured is false and the rest of the app works as usual.
 /// </summary>
 public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
 {
     public const string DefaultModel = "gemma-4-26b-a4b-it";
+    public const string DefaultFallbackModel = "gemini-3-flash-preview";
     public const string DefaultEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
 
     public GeminiModelProvider(IConfiguration configuration)
@@ -22,26 +24,44 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
         var section = configuration.GetSection("AI");
         Settings = new AiSettings(
             Model: section["Model"] is { Length: > 0 } model ? model : DefaultModel,
-            TimeoutSeconds: section.GetValue("TimeoutSeconds", 30),
+            TimeoutSeconds: section.GetValue("TimeoutSeconds", 20),
             RequestsPerMinutePerSchool: section.GetValue("RequestsPerMinutePerSchool", 20),
-            JsonMode: section.GetValue("JsonMode", false));
+            JsonMode: section.GetValue("JsonMode", false),
+            // Missing key = the default backup; an empty string switches the fallback off.
+            FallbackModel: section["FallbackModel"] is { } fallback ? fallback.Trim() : DefaultFallbackModel,
+            FallbackTimeoutSeconds: section.GetValue("FallbackTimeoutSeconds", 25));
 
         var apiKey = section["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey)) return;
 
-        var options = new OpenAIClientOptions
+        var endpoint = new Uri(section["Endpoint"] is { Length: > 0 } configured ? configured : DefaultEndpoint);
+        var credential = new ApiKeyCredential(apiKey);
+
+        // With a fallback, the primary gets no SDK retry: a busy model goes straight to the backup.
+        // Without one, one retry on a temporary network or 429/5xx error. The agent runner adds the time limits.
+        Client = Create(credential, endpoint, Settings.Model, Settings.TimeoutSeconds, retries: Settings.HasFallback ? 0 : 1);
+        if (Settings.HasFallback)
         {
-            Endpoint = new Uri(section["Endpoint"] is { Length: > 0 } endpoint ? endpoint : DefaultEndpoint),
-            // One retry on a temporary network or 429/5xx error; the agent runner adds the overall time limit.
-            RetryPolicy = new ClientRetryPolicy(maxRetries: 1),
-            NetworkTimeout = TimeSpan.FromSeconds(Settings.TimeoutSeconds),
-        };
-        Client = new OpenAIClient(new ApiKeyCredential(apiKey), options).GetChatClient(Settings.Model).AsIChatClient();
+            FallbackClient = Create(credential, endpoint, Settings.FallbackModel!, Settings.FallbackTimeoutSeconds, retries: 0);
+        }
     }
+
+    private static IChatClient Create(ApiKeyCredential credential, Uri endpoint, string model, int timeoutSeconds, int retries) =>
+        new OpenAIClient(credential, new OpenAIClientOptions
+        {
+            Endpoint = endpoint,
+            RetryPolicy = new ClientRetryPolicy(maxRetries: retries),
+            NetworkTimeout = TimeSpan.FromSeconds(timeoutSeconds),
+        }).GetChatClient(model).AsIChatClient();
 
     public bool IsConfigured => Client is not null;
     public AiSettings Settings { get; }
     public IChatClient? Client { get; }
+    public IChatClient? FallbackClient { get; }
 
-    public void Dispose() => Client?.Dispose();
+    public void Dispose()
+    {
+        Client?.Dispose();
+        FallbackClient?.Dispose();
+    }
 }

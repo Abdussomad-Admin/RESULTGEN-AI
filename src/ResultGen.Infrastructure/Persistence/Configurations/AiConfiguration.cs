@@ -13,6 +13,7 @@ public sealed class AIExecutionConfiguration : IEntityTypeConfiguration<AIExecut
         b.Property(x => x.Agent).HasMaxLength(50);
         b.Property(x => x.PromptVersion).HasMaxLength(50);
         b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.FallbackFromModel).HasMaxLength(100);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Error).HasMaxLength(1000);
         b.HasIndex(x => new { x.SchoolId, x.CreatedAt });
@@ -28,6 +29,7 @@ public sealed class AIRecommendationConfiguration : IEntityTypeConfiguration<AIR
         b.Property(x => x.Agent).HasMaxLength(50);
         b.Property(x => x.PromptVersion).HasMaxLength(50);
         b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.FallbackFromModel).HasMaxLength(100);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.OutputJson).HasColumnType("jsonb");
         b.Property(x => x.EditedJson).HasColumnType("jsonb");

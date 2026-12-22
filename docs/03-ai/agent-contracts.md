@@ -41,7 +41,7 @@ phrases that label children: lazy, slow learner(s), not intelligent, unintellige
 dumb, hopeless, backward, low IQ, not smart, careless student(s). Matching is whole-word and case-insensitive.
 
 ### Reliability
-30-second overall limit, one network retry (SDK), one repair attempt that sends the validation errors back.
+20-second limit on the primary model; if it is busy (5xx/429) or slow, one try on the fallback model (25 s, ADR-0011). One repair attempt that sends the validation errors back.
 
 ### Evaluation
 Five saved cases in `tests/ResultGen.IntegrationTests/AiEvals/` (small group, whole class, limited evidence,

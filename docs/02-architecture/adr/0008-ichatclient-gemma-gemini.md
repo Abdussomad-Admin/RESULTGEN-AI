@@ -22,7 +22,7 @@ The Teacher Intervention agent (Day 4) needs a language model. The project must 
 - Default model `gemma-4-26b-a4b-it` (mixture of experts, faster); `gemma-4-31b-it` can be set with `AI:Model`.
 - The key lives only in user-secrets (`AI:Gemini:ApiKey`). Without it, `IsConfigured` is false, the API answers
   503 "AI is not configured" for AI actions, and everything else works.
-- Network retry: the OpenAI SDK's own `ClientRetryPolicy(maxRetries: 1)` (one retry on transient errors and 429/5xx).
+- Network retry (superseded in part by ADR-0011: no SDK retry on the primary when a fallback is set): the OpenAI SDK's own `ClientRetryPolicy(maxRetries: 1)` (one retry on transient errors and 429/5xx).
   This replaces the planned `Microsoft.Extensions.Http.Resilience` package, which would have wrapped an HttpClient
   the SDK does not use. The agent runner adds the 30-second overall limit and one "repair" retry for invalid output.
 - Structured output: we do not rely on JSON-schema mode. The prompt states the exact JSON shape, our validator
@@ -53,5 +53,6 @@ The Teacher Intervention agent (Day 4) needs a language model. The project must 
   Edited, reviewer recorded) and the dashboard "Pending AI reviews" count went to 0.
 - `gemini-2.5-flash` is no longer offered to new keys (HTTP 404).
 - **JSON mode:** not tested (Gemma was unavailable); `AI:JsonMode` stays false.
-- **Decision:** keep Gemma 4 26B as the default (the plan's choice). When Google reports high demand, set
-  `AI:Model` to `gemini-3-flash-preview` for demos. Re-run the live test on Gemma on Day 5.
+- **Decision:** keep Gemma 4 26B as the primary model (the plan's choice), with `gemini-3-flash-preview` as an
+  automatic fallback when Gemma is busy or slow (ADR-0011, added the same day). The live test is now opt-in
+  (`RUN_LIVE_AI_TESTS=1`), so the normal test run does not call Google.

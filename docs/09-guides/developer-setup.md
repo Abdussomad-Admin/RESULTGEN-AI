@@ -167,10 +167,29 @@ npm run build
   dotnet user-secrets set "AI:Gemini:ApiKey" 'YOUR_KEY' --project src/ResultGen.Api
   ```
 
-  Never put the key in appsettings or commit it. Optional settings (section `AI`): `Model` (default
-  `gemma-4-26b-a4b-it`), `TimeoutSeconds` (30), `RequestsPerMinutePerSchool` (20), `JsonMode` (false).
-- **Live AI test.** `dotnet test` reports `The_real_model_returns_a_valid_plan_for_eval_case_01` as skipped until
-  the key is set; with the key it calls the real model once.
+  Never put the key in appsettings or commit it.
+- **Switching models (no code change).** In `src/ResultGen.Api/appsettings.Development.json` (or user-secrets):
+
+  ```json
+  "AI": {
+    "Model": "gemma-4-26b-a4b-it",
+    "FallbackModel": "gemini-3-flash-preview",
+    "TimeoutSeconds": 20,
+    "FallbackTimeoutSeconds": 25
+  }
+  ```
+
+  These are the defaults. `"FallbackModel": ""` turns the backup off. If the primary is busy (HTTP 5xx/429) or
+  slow, the backup answers once and the plan shows "answered by ..." (ADR-0011). Other settings:
+  `RequestsPerMinutePerSchool` (20), `JsonMode` (false).
+- **Live AI test (opt-in).** `dotnet test` never calls the internet: the live test is reported as skipped. To run
+  it against the real model (uses your AI quota), in PowerShell:
+
+  ```powershell
+  $env:RUN_LIVE_AI_TESTS = "1"; dotnet test tests/ResultGen.IntegrationTests --filter LiveAiSmokeTests --logger "console;verbosity=detailed"; Remove-Item Env:RUN_LIVE_AI_TESTS
+  ```
+
+  The output line shows which model answered, whether the fallback was used, latency and tokens.
 - Try it as `teacher1@greenfield.demo`: **Learning insights** (JSS 2A · Mathematics), click a student for the
   evidence, then **Suggest interventions** and review the plan under **AI reviews**.
 

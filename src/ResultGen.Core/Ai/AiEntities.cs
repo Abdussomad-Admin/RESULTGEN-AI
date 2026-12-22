@@ -24,7 +24,12 @@ public sealed class AIExecution : Entity, ITenantOwned
     public Guid SchoolId { get; set; }
     public required string Agent { get; set; }
     public required string PromptVersion { get; set; }
+    /// <summary>The model that gave the final answer (or failed last).</summary>
     public required string Model { get; set; }
+
+    /// <summary>The primary model, when it was busy or too slow and the fallback model answered (ADR-0011).</summary>
+    public string? FallbackFromModel { get; set; }
+
     public long? InputTokens { get; set; }
     public long? OutputTokens { get; set; }
     public int LatencyMs { get; set; }
@@ -56,7 +61,12 @@ public sealed class AIRecommendation : Entity, ITenantOwned
     public Guid SchoolId { get; set; }
     public required string Agent { get; set; }
     public required string PromptVersion { get; set; }
+    /// <summary>The model that wrote the plan.</summary>
     public required string Model { get; set; }
+
+    /// <summary>The primary model, when it was unavailable and the fallback model wrote the plan.</summary>
+    public string? FallbackFromModel { get; set; }
+
     public Guid TermId { get; set; }
     public Guid SchoolClassId { get; set; }
     public Guid SubjectId { get; set; }

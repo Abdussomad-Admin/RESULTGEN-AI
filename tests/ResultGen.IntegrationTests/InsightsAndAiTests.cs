@@ -206,6 +206,79 @@ public sealed class InsightsAndAiTests(PostgresApiFixture fixture)
         Assert.Contains("labels children", latest.Error);
     }
 
+    // ---- Model fallback (ADR-0011) ----
+
+    [PostgresFact]
+    public async Task A_busy_primary_model_falls_back_and_the_plan_says_which_model_answered()
+    {
+        Ai.Reset();
+        var teacher = await fixture.SignInAsync(Greenfield.TeacherEmail(1));
+        var insights = await ClassInsightsAsync(teacher, "JSS 2B", "MTH");
+        Ai.Busy(503);
+        var backup = Ai.UseFallback().Reply(PlanFor(insights), 700, 300);
+
+        var response = await teacher.PostAsJsonAsync("/api/v1/ai/interventions", Request(insights));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var recommendation = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+        Assert.Equal("fake-flash", (string?)recommendation["model"]);
+        Assert.Equal("fake-gemma", (string?)recommendation["fallbackFromModel"]);
+        Assert.Single(Ai.Calls);
+        Assert.Single(backup.Calls);
+
+        var execution = await ExecutionForAsync((Guid)recommendation["info"]!["id"]!);
+        Assert.Equal(AiExecutionStatus.Succeeded, execution.Status);
+        Assert.Equal("fake-flash", execution.Model);
+        Assert.Equal("fake-gemma", execution.FallbackFromModel);
+        Assert.Equal(2, execution.Attempts);
+        Assert.Equal(700, execution.InputTokens);
+    }
+
+    [PostgresFact]
+    public async Task A_busy_primary_without_a_fallback_gives_a_clear_error_and_saves_nothing()
+    {
+        Ai.Reset();
+        Ai.Busy(503);
+        var teacher = await fixture.SignInAsync(Greenfield.TeacherEmail(1));
+        var insights = await ClassInsightsAsync(teacher, "JSS 2B", "MTH");
+        var before = await CountsAsync();
+
+        var response = await teacher.PostAsJsonAsync("/api/v1/ai/interventions", Request(insights));
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Contains("busy", await response.Content.ReadAsStringAsync());
+        Assert.Equal(before.Recommendations, (await CountsAsync()).Recommendations);
+        var latest = await LatestExecutionAsync();
+        Assert.Equal(AiExecutionStatus.Error, latest.Status);
+        Assert.Null(latest.FallbackFromModel);
+        Assert.Contains("No fallback model is configured", latest.Error);
+    }
+
+    [PostgresFact]
+    public async Task When_primary_and_fallback_both_fail_nothing_is_saved()
+    {
+        Ai.Reset();
+        Ai.TimeoutSeconds = 1;
+        Ai.Hang();
+        Ai.UseFallback().Busy(503);
+        var teacher = await fixture.SignInAsync(Greenfield.TeacherEmail(1));
+        var insights = await ClassInsightsAsync(teacher, "JSS 2B", "MTH");
+        var before = await CountsAsync();
+
+        var response = await teacher.PostAsJsonAsync("/api/v1/ai/interventions", Request(insights));
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Contains("main and backup models", await response.Content.ReadAsStringAsync());
+        var after = await CountsAsync();
+        Assert.Equal(before.Recommendations, after.Recommendations);
+        Assert.Equal(before.Executions + 1, after.Executions);
+        var latest = await LatestExecutionAsync();
+        Assert.Equal(AiExecutionStatus.Error, latest.Status);
+        Assert.Equal("fake-flash", latest.Model);
+        Assert.Equal("fake-gemma", latest.FallbackFromModel);
+        Assert.Contains("No reply within 1 seconds", latest.Error);
+    }
+
     [PostgresFact]
     public async Task Without_a_key_ai_is_not_configured_and_insights_still_work()
     {

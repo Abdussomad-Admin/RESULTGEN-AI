@@ -173,7 +173,7 @@ export function RecommendationReviewPage() {
         <>
           <PageHeader
             title={`Intervention plan: ${data.info.className} · ${data.info.subjectName}`}
-            subtitle={`${data.info.termLabel} · suggested ${formatDate(data.info.createdAt)}${data.info.requestedBy ? ` for ${data.info.requestedBy}` : ''} · model ${data.model} · prompt ${data.promptVersion}`}
+            subtitle={`${data.info.termLabel} · suggested ${formatDate(data.info.createdAt)}${data.info.requestedBy ? ` for ${data.info.requestedBy}` : ''} · answered by ${data.model}${data.fallbackFromModel ? ` (backup: ${data.fallbackFromModel} was busy)` : ''} · prompt ${data.promptVersion}`}
             action={<StatusChip status={data.info.status} />}
           />
           {data.reviewedBy && (

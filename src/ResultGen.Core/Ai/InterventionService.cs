@@ -23,6 +23,7 @@ public sealed record RecommendationDto(
     RecommendationSummaryDto Info,
     string PromptVersion,
     string Model,
+    string? FallbackFromModel,
     InterventionPlan Plan,
     InterventionPlan? EditedPlan,
     TeacherInterventionInput Evidence,
@@ -88,7 +89,9 @@ public sealed class InterventionService(
     public const string Agent = "teacher-intervention";
 
     public AiStatusDto Status() => ai.IsConfigured
-        ? new AiStatusDto(true, ai.Settings.Model, $"AI is ready ({ai.Settings.Model}).")
+        ? new AiStatusDto(true, ai.Settings.Model, ai.Settings.HasFallback
+            ? $"AI is ready ({ai.Settings.Model}, backup {ai.Settings.FallbackModel})."
+            : $"AI is ready ({ai.Settings.Model}).")
         : new AiStatusDto(false, null, "AI is not configured. Everything else works; ask the administrator to set the Gemini API key.");
 
     public async Task<RecommendationDto> SuggestAsync(SuggestInterventionsRequest request, CancellationToken ct)
@@ -137,7 +140,8 @@ public sealed class InterventionService(
         {
             Agent = Agent,
             PromptVersion = PromptLibrary.TeacherInterventionV1,
-            Model = ai.Settings.Model,
+            Model = call.Model,
+            FallbackFromModel = call.FallbackFromModel,
             InputTokens = call.InputTokens,
             OutputTokens = call.OutputTokens,
             LatencyMs = call.LatencyMs,
@@ -157,7 +161,9 @@ public sealed class InterventionService(
             {
                 AiExecutionStatus.Timeout => "The AI model did not answer in time. Please try again.",
                 AiExecutionStatus.InvalidOutput => "The AI model's answer did not pass our safety and format checks, so it was discarded. Please try again.",
-                _ => "The AI service could not be reached. Please try again later.",
+                _ => ai.Settings.HasFallback
+                    ? "The AI service is busy (the main and backup models are unavailable). Please try again in a few minutes."
+                    : "The AI service could not be reached or is busy. Please try again later.",
             });
         }
 
@@ -166,7 +172,8 @@ public sealed class InterventionService(
         {
             Agent = Agent,
             PromptVersion = PromptLibrary.TeacherInterventionV1,
-            Model = ai.Settings.Model,
+            Model = call.Model,
+            FallbackFromModel = call.FallbackFromModel,
             TermId = request.TermId,
             SchoolClassId = request.SchoolClassId,
             SubjectId = request.SubjectId,
@@ -179,7 +186,7 @@ public sealed class InterventionService(
         db.AIRecommendations.Add(recommendation);
         execution.RecommendationId = recommendation.Id;
         db.AuditLogs.Add(AuditLog.Create(tenant, "ai.recommendation.created", nameof(AIRecommendation), recommendation.Id,
-            new { Agent, className, subjectName, execution.Model, execution.LatencyMs }));
+            new { Agent, className, subjectName, execution.Model, execution.FallbackFromModel, execution.LatencyMs }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(recommendation.Id, ct);
     }
@@ -217,6 +224,7 @@ public sealed class InterventionService(
             info,
             recommendation.PromptVersion,
             recommendation.Model,
+            recommendation.FallbackFromModel,
             JsonSerializer.Deserialize<InterventionPlan>(recommendation.OutputJson, InterventionEvidence.Json)!,
             recommendation.EditedJson is null ? null : JsonSerializer.Deserialize<InterventionPlan>(recommendation.EditedJson, InterventionEvidence.Json),
             evidence,

@@ -7,14 +7,20 @@ using Xunit.Abstractions;
 
 namespace ResultGen.IntegrationTests;
 
-/// <summary>A [Fact] that runs only when AI:Gemini:ApiKey is set in the API's user-secrets. It calls the real model.</summary>
+/// <summary>A [Fact] that calls the real model. Opt-in: it runs only when the environment variable
+/// RUN_LIVE_AI_TESTS=1 is set AND AI:Gemini:ApiKey is in the API's user-secrets, so the normal test run never
+/// uses the internet (or the AI quota).</summary>
 public sealed class LiveAiFactAttribute : FactAttribute
 {
     public LiveAiFactAttribute()
     {
-        if (!LiveAi.IsConfigured)
+        if (!LiveAi.Requested)
         {
-            Skip = "Live AI test skipped: set AI:Gemini:ApiKey with dotnet user-secrets to run it against the real model.";
+            Skip = "Live AI test is opt-in: set RUN_LIVE_AI_TESTS=1 to call the real model.";
+        }
+        else if (!LiveAi.IsConfigured)
+        {
+            Skip = "Live AI test skipped: RUN_LIVE_AI_TESTS=1 but AI:Gemini:ApiKey is not set in user-secrets.";
         }
     }
 }
@@ -27,6 +33,8 @@ internal static class LiveAi
         .Build());
 
     public static IConfiguration Configuration => Config.Value;
+
+    public static bool Requested => Environment.GetEnvironmentVariable("RUN_LIVE_AI_TESTS") == "1";
 
     public static bool IsConfigured => !string.IsNullOrWhiteSpace(Configuration["AI:Gemini:ApiKey"]);
 }
@@ -55,7 +63,7 @@ public sealed class LiveAiSmokeTests(ITestOutputHelper output)
             },
             CancellationToken.None);
 
-        output.WriteLine($"model={provider.Settings.Model} status={result.Status} attempts={result.Attempts} " +
+        output.WriteLine($"answeredBy={result.Model} fallbackFrom={result.FallbackFromModel ?? "-"} status={result.Status} attempts={result.Attempts} " +
                          $"latencyMs={result.LatencyMs} inputTokens={result.InputTokens} outputTokens={result.OutputTokens} error={result.Error}");
         Assert.Equal(AiExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Value!.Interventions, i => i.TargetTopic == "Algebra");
