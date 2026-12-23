@@ -83,6 +83,7 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -99,6 +100,7 @@ if (app.Environment.IsDevelopment())
 // fails ("Failed to fetch"). Outside Development every request is redirected to HTTPS as usual.
 if (!app.Environment.IsDevelopment())
 {
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
 
