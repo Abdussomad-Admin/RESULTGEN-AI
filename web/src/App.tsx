@@ -16,7 +16,9 @@ import { MyChildrenResultsPage, ResultsPage } from './pages/results/ResultsPages
 import { ScoreEntryPage } from './pages/results/ScoreEntryPage'
 import { GradingPage, TopicsPage } from './pages/results/SetupPages'
 import { InsightsPage, StudentInsightPage } from './pages/insights/InsightsPages'
-import { RecommendationReviewPage, RecommendationsPage } from './pages/insights/AiReviewPages'
+import { RecommendationReviewPage } from './pages/insights/AiReviewPages'
+import { AllAiReviewsPage, MyChildrenPage, ParentReportReviewPage } from './pages/insights/ParentReportPages'
+import { InterventionDetailPage, InterventionsPage } from './pages/interventions/InterventionPages'
 
 /**
  * Shows the page only if the user has the permission (and, when given, one of the scopes);
@@ -62,7 +64,11 @@ function App() {
             <Route path="my-results" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenResultsPage /></Guard>} />
             <Route path="insights" element={<Guard permission="insights.view" scopes={['School', 'Assigned']}><InsightsPage /></Guard>} />
             <Route path="insights/students/:termId/:studentId" element={<Guard permission="insights.view" scopes={['School', 'Assigned']}><StudentInsightPage /></Guard>} />
-            <Route path="ai-reviews" element={<Guard permission="ai.review"><RecommendationsPage /></Guard>} />
+            <Route path="ai-reviews" element={<Guard permission="ai.review"><AllAiReviewsPage /></Guard>} />
+            <Route path="ai-reviews/parent-reports/:id" element={<Guard permission="ai.review"><ParentReportReviewPage /></Guard>} />
+            <Route path="interventions" element={<Guard permission="interventions.manage"><InterventionsPage /></Guard>} />
+            <Route path="interventions/:id" element={<Guard permission="interventions.manage"><InterventionDetailPage /></Guard>} />
+            <Route path="my-children" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenPage /></Guard>} />
             <Route path="ai-reviews/:id" element={<Guard permission="ai.review"><RecommendationReviewPage /></Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

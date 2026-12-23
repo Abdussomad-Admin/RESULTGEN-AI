@@ -29,6 +29,8 @@ import GradingIcon from '@mui/icons-material/GradingOutlined'
 import type { PermissionScope } from '../api/types'
 import InsightsIcon from '@mui/icons-material/InsightsOutlined'
 import RateReviewIcon from '@mui/icons-material/RateReviewOutlined'
+import VolunteerIcon from '@mui/icons-material/VolunteerActivismOutlined'
+import ChildIcon from '@mui/icons-material/ChildCareOutlined'
 import { api } from '../api/client'
 import type { DashboardSummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -46,9 +48,11 @@ const menu: MenuItem[] = [
   { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
   { to: '/assessments', label: 'Scores', icon: <EditNoteIcon />, permission: 'scores.enter' },
   { to: '/results', label: 'Results', icon: <ResultsIcon />, permission: 'results.view', scopes: ['School', 'Assigned'] },
+  { to: '/my-children', label: 'My children', icon: <ChildIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/my-results', label: "My children's results", icon: <ResultsIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/insights', label: 'Learning insights', icon: <InsightsIcon />, permission: 'insights.view', scopes: ['School', 'Assigned'] },
   { to: '/ai-reviews', label: 'AI reviews', icon: <RateReviewIcon />, permission: 'ai.review' },
+  { to: '/interventions', label: 'Interventions', icon: <VolunteerIcon />, permission: 'interventions.manage' },
   { to: '/sessions', label: 'Sessions & terms', icon: <EventIcon />, permission: 'school.manage' },
   { to: '/classes', label: 'Classes', icon: <ClassIcon />, permission: 'school.manage' },
   { to: '/subjects', label: 'Subjects', icon: <MenuBookIcon />, permission: 'school.manage' },

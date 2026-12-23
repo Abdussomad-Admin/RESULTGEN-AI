@@ -36,6 +36,7 @@ import type { AiStatus, ClassInsights, InsightOption, MasteryLevel, Recommendati
 import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
+import { DraftParentReportButton } from './ParentReportPages'
 import { QueryState } from '../../components/QueryState'
 import { SelectField, formatScore, useTerms } from '../../components/Pickers'
 import { colors } from '../../theme/theme'
@@ -275,6 +276,7 @@ export function StudentInsightPage() {
     queryFn: () => api<StudentInsights>(`/api/v1/insights/students/${termId}/${studentId}`),
   })
   const [open, setOpen] = useState<{ subject: string; topic: TopicMastery } | null>(null)
+  const { can } = useAuth()
   const data = insights.data
 
   return (
@@ -283,6 +285,7 @@ export function StudentInsightPage() {
       <PageHeader
         title={data ? data.name : 'Student insight'}
         subtitle={data ? `${data.admissionNumber} · ${data.className} · ${data.termLabel}. Select a topic to see the evidence.` : undefined}
+        action={data && can('ai.generate') ? <DraftParentReportButton termId={termId} studentId={studentId} /> : undefined}
       />
       <QueryState isLoading={insights.isLoading} error={insights.error} />
       {data && (

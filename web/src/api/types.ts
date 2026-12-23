@@ -341,3 +341,129 @@ export type Recommendation = {
   reviewNote: string | null
   canReview: boolean
 }
+
+// ---- Day 5: interventions, parent reports, learning dashboard ----
+
+export type InterventionStatus = 'Planned' | 'Active' | 'Completed'
+export type OutcomeCategory = 'Improved' | 'Same' | 'Declined' | 'NoReassessment' | 'NoBaseline'
+
+export type InterventionSummary = {
+  id: string
+  title: string
+  status: InterventionStatus
+  termId: string
+  termLabel: string
+  schoolClassId: string
+  className: string
+  subjectId: string
+  subjectName: string
+  topicId: string
+  topicName: string
+  startDate: string
+  endDate: string | null
+  studentCount: number
+  reassessed: number
+  averageChange: number | null
+  medianChange: number | null
+  improved: number
+  same: number
+  declined: number
+  notYetReassessed: number
+  sourceRecommendationId: string | null
+}
+
+export type InterventionStudent = {
+  studentId: string
+  name: string
+  admissionNumber: string
+  baselinePercent: number | null
+  baselineAssessmentCount: number
+  latestPercent: number | null
+  changePoints: number | null
+  reassessmentCount: number
+  category: OutcomeCategory
+}
+
+export type Intervention = {
+  info: InterventionSummary
+  description: string | null
+  createdBy: string | null
+  createdAt: string
+  students: InterventionStudent[]
+  caveats: string[]
+  reassessments: { assessmentId: string; title: string; date: string | null; topicMaxScore: number; studentsScored: number }[]
+}
+
+export type ParentStrength = { subject: string; topic: string | null; explanation: string }
+export type ParentArea = { subject: string; topic: string; explanation: string; evidence: string }
+export type ParentReportContent = {
+  headline: string
+  strengths: ParentStrength[]
+  areasToImprove: ParentArea[]
+  homeSupport: string[]
+  schoolSupport: string | null
+  limitations: string
+}
+
+export type ParentInsightInput = {
+  classLevel: string
+  term: string
+  subjects: { subject: string; total: number | null; grade: string | null }[]
+  average: number | null
+  strengths: { subject: string; topic: string; percent: number; assessmentCount: number }[]
+  topicsToWorkOn: { subject: string; topic: string; percent: number; assessmentCount: number }[]
+  schoolSupport: { subject: string; topic: string; whatTheSchoolIsDoing: string }[]
+}
+
+export type ParentReportSummary = {
+  id: string
+  status: RecommendationStatus
+  termId: string
+  termLabel: string
+  studentId: string
+  studentName: string
+  className: string
+  headline: string
+  createdAt: string
+  requestedBy: string | null
+}
+
+export type ParentReportDraft = {
+  info: ParentReportSummary
+  studentFirstName: string
+  promptVersion: string
+  model: string
+  fallbackFromModel: string | null
+  report: ParentReportContent
+  editedReport: ParentReportContent | null
+  evidence: ParentInsightInput
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNote: string | null
+  canReview: boolean
+}
+
+export type ParentReportView = { id: string; termLabel: string; childFirstName: string; approvedAt: string | null; report: ParentReportContent }
+
+export type ChildCard = {
+  studentId: string
+  firstName: string
+  fullName: string
+  className: string | null
+  latestTermLabel: string | null
+  latestAverage: number | null
+  report: ParentReportView | null
+  activeSupport: { interventionId: string; subject: string; topic: string; title: string; startDate: string; endDate: string | null }[]
+}
+
+export type LearningDashboard = {
+  schoolWide: boolean
+  threshold: number
+  weakestTopics: {
+    termId: string; schoolClassId: string; className: string; subjectId: string; subjectName: string; topicId: string; topicName: string
+    averageMastery: number; studentsBelowThreshold: number; studentsWithData: number
+  }[]
+  activeInterventions: InterventionSummary[]
+  pendingInterventionPlans: number
+  pendingParentReports: number
+}

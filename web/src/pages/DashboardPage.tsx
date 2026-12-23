@@ -30,13 +30,16 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
-import type { DashboardSummary } from '../api/types'
+import type { DashboardSummary, LearningDashboard } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { formatDate, greeting, initials } from '../components/format'
 import { Gauge } from '../components/Gauge'
 import { GlassPanel, InsetCard } from '../components/GlassPanel'
 import { colors } from '../theme/theme'
 import { useRecommendations } from './insights/AiReviewPages'
+import { ChildCardView, useMyChildren, useParentReports } from './insights/ParentReportPages'
+import { ChangeLine } from './interventions/InterventionPages'
+import { formatScore } from '../components/Pickers'
 
 const tilePalette = [colors.primary, colors.teal, colors.violet, colors.amber, colors.coral, '#38BDF8']
 
@@ -366,12 +369,14 @@ function SetupChecklistCard({ setup }: { setup: NonNullable<DashboardSummary['se
 /** AI suggestions waiting for a person (FR-6.4). Shown to roles with ai.review. */
 function PendingAiReviewsCard() {
   const pending = useRecommendations('Pending')
+  const reports = useParentReports('Pending')
   const items = pending.data ?? []
+  const reportItems = reports.data ?? []
   return (
     <GlassPanel>
-      <CardTitle title="Pending AI reviews" count={pending.data ? items.length : undefined} />
+      <CardTitle title="Pending AI reviews" count={pending.data && reports.data ? items.length + reportItems.length : undefined} />
       {pending.isLoading && <Skeleton variant="rounded" height={60} />}
-      {pending.data && items.length === 0 && (
+      {pending.data && reports.data && items.length + reportItems.length === 0 && (
         <Typography variant="body2" color="text.secondary">
           Nothing to review. Open Learning insights and choose "Suggest interventions" for a class.
         </Typography>
@@ -386,11 +391,66 @@ function PendingAiReviewsCard() {
             </Typography>
           </Box>
         ))}
+        {reportItems.slice(0, 3).map((r) => (
+          <Box key={r.id} component={RouterLink} to={`/ai-reviews/parent-reports/${r.id}`}
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            <Typography variant="subtitle2">Parent report · {r.studentName}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {r.headline}
+            </Typography>
+          </Box>
+        ))}
       </Stack>
       <Link component={RouterLink} to="/ai-reviews" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
         All AI reviews <ChevronRightIcon fontSize="small" />
       </Link>
     </GlassPanel>
+  )
+}
+
+/** Staff: weakest topic per class and subject this term, and active interventions with their measured change. */
+function LearningCard() {
+  const query = useQuery({ queryKey: ['learning-dashboard'], queryFn: () => api<LearningDashboard>('/api/v1/dashboard/learning') })
+  const data = query.data
+  return (
+    <InsetCard>
+      <CardTitle title={data?.schoolWide ? 'School-wide weakest topics' : 'Weakest topics in my classes'} />
+      {query.isLoading && <Skeleton variant="rounded" height={80} />}
+      {data && data.weakestTopics.length === 0 && <Typography variant="body2" color="text.secondary">No topic data yet this term.</Typography>}
+      <Stack spacing={1}>
+        {data?.weakestTopics.map((w) => (
+          <Box key={`${w.schoolClassId}-${w.subjectId}`} component={RouterLink} to="/insights"
+            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            <Box>
+              <Typography variant="subtitle2">{w.topicName}</Typography>
+              <Typography variant="caption" color="text.secondary">{w.className} · {w.subjectName} · {w.studentsBelowThreshold} of {w.studentsWithData} below {formatScore(data.threshold)}%</Typography>
+            </Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{formatScore(w.averageMastery)}%</Typography>
+          </Box>
+        ))}
+      </Stack>
+      <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Active interventions</Typography>
+      {data && data.activeInterventions.length === 0 && <Typography variant="body2" color="text.secondary">None yet.</Typography>}
+      <Stack spacing={1}>
+        {data?.activeInterventions.map((i) => (
+          <Box key={i.id} component={RouterLink} to={`/interventions/${i.id}`}
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            <Typography variant="subtitle2">{i.title}</Typography>
+            <Typography variant="caption" color="text.secondary"><ChangeLine s={i} /></Typography>
+          </Box>
+        ))}
+      </Stack>
+    </InsetCard>
+  )
+}
+
+function MyChildrenCards() {
+  const children = useMyChildren()
+  return (
+    <Stack spacing={2}>
+      {children.isLoading && <Skeleton variant="rounded" height={120} />}
+      {children.data?.map((c) => <ChildCardView key={c.studentId} child={c} />)}
+    </Stack>
   )
 }
 
@@ -401,6 +461,8 @@ export function DashboardPage() {
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const data = summary.data
   const isAdmin = me?.role === 'SchoolAdmin'
+  const isParent = me?.role === 'Parent'
+  const isStaff = (me?.role === 'SchoolAdmin' || me?.role === 'Teacher') && can('insights.view')
   const studentLabel = me?.role === 'Parent' ? 'My children' : me?.role === 'Teacher' ? 'My students' : 'Students'
 
   const tiles: Tile[] = data
@@ -457,11 +519,13 @@ export function DashboardPage() {
                 <InsetCard>
                   <CardTitle title="Reports" />
                   <Typography color="text.secondary">
-                    Published report cards and your child's learning report will appear here once the school releases them.
+                    Your child's learning report appears here once a teacher approves it. Published report cards are under My children's results.
                   </Typography>
                 </InsetCard>
               )}
             </Box>
+            {isParent && <Box sx={{ mt: 2 }}><MyChildrenCards /></Box>}
+            {isStaff && <Box sx={{ mt: 2 }}><LearningCard /></Box>}
             <Box sx={{ mt: 2 }}>
               <RecentStudentsCard data={data.recentStudents} total={data.counts.students} canManage={can('students.manage')} />
             </Box>

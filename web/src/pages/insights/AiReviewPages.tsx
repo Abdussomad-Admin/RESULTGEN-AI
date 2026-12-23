@@ -31,6 +31,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { ApiError, api } from '../../api/client'
 import type { InterventionItem, InterventionPlan, Recommendation, RecommendationStatus, RecommendationSummary } from '../../api/types'
+import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
@@ -164,6 +165,22 @@ export function RecommendationReviewPage() {
   }
 
   const readOnly = !data?.canReview
+  const { can } = useAuth()
+  const [creating, setCreating] = useState(false)
+
+  async function createInterventions() {
+    setCreating(true)
+    setErrors([])
+    try {
+      await api(`/api/v1/interventions/from-recommendation/${id}`, 'POST')
+      await queryClient.invalidateQueries({ queryKey: ['interventions'] })
+      navigate('/interventions')
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
+    } finally {
+      setCreating(false)
+    }
+  }
 
   return (
     <>
@@ -180,6 +197,13 @@ export function RecommendationReviewPage() {
             <Alert severity={data.info.status === 'Rejected' ? 'error' : 'success'} sx={{ mb: 2 }}>
               {data.info.status === 'Rejected' ? 'Rejected' : 'Approved'} by {data.reviewedBy} on {formatDate(data.reviewedAt)}
               {data.reviewNote ? `: "${data.reviewNote}"` : '.'}
+            </Alert>
+          )}
+          {(data.info.status === 'Approved' || data.info.status === 'Edited') && can('interventions.manage') && (
+            <Alert severity="info" sx={{ mb: 2 }} action={
+              <Button color="inherit" variant="outlined" size="small" disabled={creating} onClick={() => void createInterventions()}>Create interventions</Button>
+            }>
+              Turn each item of this approved plan into an intervention. Each student's current topic figure is frozen as the baseline.
             </Alert>
           )}
           {data.canReview && (
