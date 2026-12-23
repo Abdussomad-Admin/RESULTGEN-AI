@@ -77,16 +77,28 @@ From the repository root:
 powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
 ```
 
-`start-dev.ps1` opens two PowerShell windows, **ResultGen API** (http://localhost:5033) and
-**ResultGen Web** (http://localhost:5173). It waits until `/api/health` answers, then opens the app in
-your browser. If either server is already running, the script reuses it. To stop the servers, close the
-two windows. Sections 4 and 5 below do the same steps by hand.
+`start-dev.ps1` first stops any ResultGen API or web server already listening on ports 5033 and 5173
+(from an earlier run, `dotnet run` or Visual Studio); it never touches other programs. Then it opens two
+PowerShell windows, **ResultGen API** (http://localhost:5033) and **ResultGen Web** (http://localhost:5173),
+waits until `/api/health` answers, prints the URLs and demo accounts, and opens the app in your browser.
 
-**Sign-in shows "Can't reach the ResultGen server"?** Then the browser got no answer from the API.
-Either the API is not running, or it was started another way, for example from Visual Studio. Close
-every API window and run `start-dev.ps1` again. In Development the API does not redirect http to
-https. If it did, the browser would follow the redirect to https://localhost:7018, a different origin,
-and the request would fail.
+To stop everything:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\stop-dev.ps1
+```
+
+### One way at a time
+Run the API from **one** place: `start-dev.ps1`, **or** F5 in Visual Studio (profile `http`) plus
+`npm run dev` in `web`, **or** the manual steps below. A running API keeps `ResultGen.Core.dll` and
+`ResultGen.Infrastructure.dll` in `src\ResultGen.Api\bin\Debug` open, so building again from another place fails
+with **MSB3027 / MSB3021** "file is being used by another process" errors and **MSB3026** retry warnings
+(4 errors and 20 warnings). Nothing is wrong with the code: run `stop-dev.ps1` (or close the "ResultGen API"
+window, or stop debugging) and build again.
+
+**Sign-in shows "Can't reach the ResultGen server"?** Then the browser got no answer from the API: it is not
+running. Run `start-dev.ps1` again. In Development the API does not redirect http to https. If it did, the
+browser would follow the redirect to https://localhost:7018, a different origin, and the request would fail.
 
 ## 4. Run the API
 
