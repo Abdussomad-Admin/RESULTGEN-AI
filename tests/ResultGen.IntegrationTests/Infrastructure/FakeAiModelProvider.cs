@@ -57,6 +57,16 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
         return this;
     }
 
+    /// <summary>A reply built from the request (for agents whose valid output depends on the evidence sent).</summary>
+    public FakeAiModelProvider ReplyFrom(Func<IReadOnlyList<ChatMessage>, string> build, long input = 600, long output = 200)
+    {
+        _replies.Enqueue(_ => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, build(Calls[^1])))
+        {
+            Usage = new UsageDetails { InputTokenCount = input, OutputTokenCount = output },
+        }));
+        return this;
+    }
+
     public FakeAiModelProvider Hang()
     {
         _replies.Enqueue(async ct =>

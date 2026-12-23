@@ -30,12 +30,14 @@ public sealed class InsightsAndAiTests(PostgresApiFixture fixture)
     [PostgresFact]
     public async Task Class_insights_show_algebra_as_the_weakest_maths_topic_with_the_seeded_students()
     {
+        // JSS 2B is seeded with only the CA and Exam (JSS 2A also has the Day 5 demo reassessment). Other tests in
+        // the shared database may add a Diagnostic reassessment here, so at least the two term assessments count.
         var teacher = await fixture.SignInAsync(Greenfield.TeacherEmail(1));
-        var insights = await ClassInsightsAsync(teacher, "JSS 2A", "MTH");
+        var insights = await ClassInsightsAsync(teacher, "JSS 2B", "MTH");
 
         Assert.True((bool)insights["enoughData"]!);
         Assert.Equal(50m, (decimal)insights["threshold"]!);
-        Assert.Equal(2, (int)insights["assessmentCount"]!);
+        Assert.True((int)insights["assessmentCount"]! >= 2);
         var weakest = insights["topicsWeakestFirst"]![0]!;
         Assert.Equal("Algebra", (string?)weakest["name"]);
         var needing = weakest["needingSupport"]!.AsArray();
@@ -48,7 +50,7 @@ public sealed class InsightsAndAiTests(PostgresApiFixture fixture)
     public async Task Student_insight_has_the_evidence_behind_each_figure()
     {
         var teacher = await fixture.SignInAsync(Greenfield.TeacherEmail(1));
-        var insights = await ClassInsightsAsync(teacher, "JSS 2A", "MTH");
+        var insights = await ClassInsightsAsync(teacher, "JSS 2B", "MTH");
         var student = insights["topicsWeakestFirst"]![0]!["needingSupport"]![0]!;
 
         var detail = (await teacher.GetFromJsonAsync<JsonNode>($"/api/v1/insights/students/{insights["termId"]}/{student["studentId"]}"))!;
@@ -58,7 +60,8 @@ public sealed class InsightsAndAiTests(PostgresApiFixture fixture)
         var algebra = detail["subjects"]![1]!["topics"]!.AsArray().Single(t => (string?)t!["name"] == "Algebra")!;
         Assert.Equal("Gap", (string?)algebra["level"]);
         var evidence = algebra["evidence"]!.AsArray();
-        Assert.Equal(2, evidence.Count);
+        Assert.True(evidence.Count >= 2); // CA and Exam, plus any reassessment another test scored
+        Assert.Equal((int)algebra["assessmentCount"]!, evidence.Select(e => (Guid)e!["assessmentId"]!).Distinct().Count());
         var earned = evidence.Sum(e => (decimal)e!["score"]!);
         var available = evidence.Sum(e => (decimal)e!["maxScore"]!);
         Assert.Equal(earned, (decimal)algebra["earned"]!);

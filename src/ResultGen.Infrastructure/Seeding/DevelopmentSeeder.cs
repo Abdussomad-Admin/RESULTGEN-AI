@@ -94,6 +94,7 @@ public sealed class DevelopmentSeeder(
             // Databases created before Day 3 still get the assessment demo data, once.
             tenant.Set(existing.Id, null, null);
             await AssessmentSeed.SeedAsync(db, seed.RandomSeed, logger, seed.Name, ct);
+            await SeedInterventionAsync(seed, ct);
             return;
         }
 
@@ -189,6 +190,16 @@ public sealed class DevelopmentSeeder(
 
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Seed: {School} created with 40 students and 5 users (admin {Admin}).", seed.Name, admin.Email);
+        await SeedInterventionAsync(seed, ct);
+    }
+
+    /// <summary>Day 5: the fictional intervention, for Greenfield only (Riverside stays a plain second school).</summary>
+    private async Task SeedInterventionAsync(SchoolSeed seed, CancellationToken ct)
+    {
+        if (seed != Greenfield) return;
+        var teacherEmail = seed.TeacherEmail(1).ToUpperInvariant();
+        var teacherId = await db.Users.Where(u => u.NormalizedEmail == teacherEmail).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
+        await InterventionSeed.SeedAsync(db, teacherId, logger, ct);
     }
 
     private static TeacherAssignment Assignment(AppUser teacher, SchoolClass schoolClass, Subject subject, AcademicSession session) =>
