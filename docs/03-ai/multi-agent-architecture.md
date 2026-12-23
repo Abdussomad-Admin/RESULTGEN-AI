@@ -66,6 +66,11 @@ flowchart LR
 - Agents do not call each other. The parent agent is told *that* the school gives support, as one line of text
   from an approved intervention, never the teacher agent's raw output.
 
+## Background jobs (Day 6, ADR-0013)
+The web pages queue AI requests instead of waiting: `POST /api/v1/ai/jobs/...` checks everything, saves an
+`AiJob` and returns 202; `AiJobWorker` runs it with the job's school, user and role and the longer budget
+(30 s primary, 60 s fallback); the page polls `GET /api/v1/ai/jobs/{id}` every 3 seconds.
+
 ## Components
 | Component | Project | Role |
 |---|---|---|
