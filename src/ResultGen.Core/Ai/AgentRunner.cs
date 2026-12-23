@@ -13,10 +13,21 @@ public sealed record AiSettings(
     int RequestsPerMinutePerSchool = 20,
     bool JsonMode = false,
     string? FallbackModel = null,
-    int FallbackTimeoutSeconds = 25)
+    int FallbackTimeoutSeconds = 25,
+    int JobTimeoutSeconds = 30,
+    int JobFallbackTimeoutSeconds = 60)
 {
     public bool HasFallback => !string.IsNullOrWhiteSpace(FallbackModel);
+
+    /// <summary>Time limits for a call made while a person waits on the page.</summary>
+    public AiBudget Interactive => new(TimeoutSeconds, FallbackTimeoutSeconds);
+
+    /// <summary>Longer limits for a call made by the background AI job worker (ADR-0013).</summary>
+    public AiBudget Background => new(JobTimeoutSeconds, JobFallbackTimeoutSeconds);
 }
+
+/// <summary>Seconds allowed for the primary model and for the fallback model.</summary>
+public sealed record AiBudget(int PrimarySeconds, int FallbackSeconds);
 
 /// <summary>Gives agents a chat client, or says that AI is not configured (no API key). Implemented in
 /// Infrastructure; tests swap in a fake client.</summary>
@@ -78,13 +89,15 @@ public sealed class AgentRunner(IAiModelProvider provider)
         string systemPrompt,
         string userPrompt,
         Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate,
-        CancellationToken ct) where T : class
+        CancellationToken ct,
+        AiBudget? budget = null) where T : class
     {
         var client = provider.Client ?? throw new InvalidOperationException("AI is not configured.");
         var settings = provider.Settings;
+        budget ??= settings.Interactive;
         var watch = Stopwatch.StartNew();
 
-        var primary = await RunOneAsync(client, settings.Model, settings.TimeoutSeconds, settings.JsonMode,
+        var primary = await RunOneAsync(client, settings.Model, budget.PrimarySeconds, settings.JsonMode,
             systemPrompt, userPrompt, validate, watch, ct);
         if (!ShouldFallBack(primary)) return primary;
 
@@ -93,7 +106,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
             return primary with { Error = Truncate($"{primary.Error} No fallback model is configured (AI:FallbackModel).") };
         }
 
-        var fallback = await RunOneAsync(fallbackClient, settings.FallbackModel!, settings.FallbackTimeoutSeconds, settings.JsonMode,
+        var fallback = await RunOneAsync(fallbackClient, settings.FallbackModel!, budget.FallbackSeconds, settings.JsonMode,
             systemPrompt, userPrompt, validate, watch, ct);
         return fallback with
         {

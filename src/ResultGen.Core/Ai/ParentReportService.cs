@@ -54,7 +54,11 @@ public sealed class ParentReportService(
     public const int MaxStrengthTopics = 4;
     public const int MaxTopicsToWorkOn = 3;
 
-    public async Task<ParentReportDto> DraftAsync(DraftParentReportRequest request, CancellationToken ct)
+    public async Task<ParentReportDto> DraftAsync(DraftParentReportRequest request, CancellationToken ct) =>
+        await GetAsync((await RunAsync(request, AiRunMode.Now, ct))!.Value, ct);
+
+    /// <summary>Same modes as InterventionService.RunAsync. Returns the report id.</summary>
+    internal async Task<Guid?> RunAsync(DraftParentReportRequest request, AiRunMode mode, CancellationToken ct)
     {
         var scope = tenant.RequireScope(Permissions.AiGenerate);
         if (scope == PermissionScope.Linked) throw new ForbiddenException("Parent reports are drafted by school staff.");
@@ -74,8 +78,9 @@ public sealed class ParentReportService(
 
         if (!ai.IsConfigured) throw new ServiceUnavailableException("AI is not configured. Ask the administrator to set the Gemini API key.");
         var schoolId = tenant.SchoolId ?? throw new ForbiddenException("No school selected.");
-        if (!rateLimiter.TryAcquire(schoolId, ai.Settings.RequestsPerMinutePerSchool))
+        if (mode != AiRunMode.Background && !rateLimiter.TryAcquire(schoolId, ai.Settings.RequestsPerMinutePerSchool))
             throw new TooManyRequestsException("Your school has reached the AI request limit for this minute. Try again shortly.");
+        if (mode == AiRunMode.Check) return null;
 
         var call = await runner.RunAsync(
             PromptLibrary.Load(PromptLibrary.ParentInsightV1),
@@ -85,7 +90,8 @@ public sealed class ParentReportService(
                 var validation = ParentReportValidator.Validate(raw, input);
                 return (validation.Report, validation.Errors);
             },
-            ct);
+            ct,
+            mode == AiRunMode.Background ? ai.Settings.Background : ai.Settings.Interactive);
 
         var execution = new AIExecution
         {
@@ -120,7 +126,7 @@ public sealed class ParentReportService(
         db.AuditLogs.Add(AuditLog.Create(tenant, "ai.parent-report.created", nameof(ParentReport), report.Id,
             new { Agent, studentId = request.StudentId, execution.Model, execution.FallbackFromModel, execution.LatencyMs }));
         await db.SaveChangesAsync(ct);
-        return await GetAsync(report.Id, ct);
+        return report.Id;
     }
 
     public static string UserPrompt(ParentInsightInput input) =>

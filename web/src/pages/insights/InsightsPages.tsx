@@ -32,11 +32,12 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CloseIcon from '@mui/icons-material/Close'
 import { ApiError, api } from '../../api/client'
-import type { AiStatus, ClassInsights, InsightOption, MasteryLevel, Recommendation, StudentInsights, TopicMastery } from '../../api/types'
+import type { AiStatus, ClassInsights, InsightOption, MasteryLevel, StudentInsights, TopicMastery } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
 import { DraftParentReportButton } from './ParentReportPages'
+import { runAiJob, type AiJobStatus } from '../../api/aiJobs'
 import { QueryState } from '../../components/QueryState'
 import { SelectField, formatScore, useTerms } from '../../components/Pickers'
 import { colors } from '../../theme/theme'
@@ -106,6 +107,7 @@ export function InsightsPage() {
   })
   const aiStatus = useQuery({ queryKey: ['ai-status'], queryFn: () => api<AiStatus>('/api/v1/ai/status') })
   const [suggesting, setSuggesting] = useState(false)
+  const [jobStatus, setJobStatus] = useState<AiJobStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function suggest() {
@@ -113,17 +115,18 @@ export function InsightsPage() {
     setSuggesting(true)
     setError(null)
     try {
-      const rec = await api<Recommendation>('/api/v1/ai/interventions', 'POST', {
+      const id = await runAiJob('/api/v1/ai/jobs/interventions', {
         termId,
         schoolClassId: insights.data.schoolClassId,
         subjectId: insights.data.subjectId,
-      })
+      }, setJobStatus)
       await queryClient.invalidateQueries({ queryKey: ['recommendations'] })
-      navigate(`/ai-reviews/${rec.info.id}`)
+      navigate(`/ai-reviews/${id}`)
     } catch (e) {
       setError(e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.')
     } finally {
       setSuggesting(false)
+      setJobStatus(null)
     }
   }
 
@@ -145,7 +148,7 @@ export function InsightsPage() {
                   onClick={suggest}
                   disabled={suggesting || gaps.length === 0 || aiStatus.data?.configured === false}
                 >
-                  {suggesting ? 'Asking the AI…' : 'Suggest interventions'}
+                  {suggesting ? (jobStatus === 'Queued' ? 'Waiting in the queue…' : 'Generating… (up to a minute)') : 'Suggest interventions'}
                 </Button>
               </span>
             </Tooltip>

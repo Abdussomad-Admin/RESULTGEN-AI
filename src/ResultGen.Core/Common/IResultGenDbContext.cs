@@ -43,6 +43,7 @@ public interface IResultGenDbContext
     DbSet<ResultGen.Core.Ai.ParentReport> ParentReports { get; }
     DbSet<ResultGen.Core.Interventions.Intervention> Interventions { get; }
     DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents { get; }
+    DbSet<ResultGen.Core.Ai.AiJob> AiJobs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -29,7 +29,9 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
             JsonMode: section.GetValue("JsonMode", false),
             // Missing key = the default backup; an empty string switches the fallback off.
             FallbackModel: section["FallbackModel"] is { } fallback ? fallback.Trim() : DefaultFallbackModel,
-            FallbackTimeoutSeconds: section.GetValue("FallbackTimeoutSeconds", 25));
+            FallbackTimeoutSeconds: section.GetValue("FallbackTimeoutSeconds", 25),
+            JobTimeoutSeconds: section.GetValue("JobTimeoutSeconds", 30),
+            JobFallbackTimeoutSeconds: section.GetValue("JobFallbackTimeoutSeconds", 60));
 
         var apiKey = section["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey)) return;
@@ -39,10 +41,12 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
 
         // With a fallback, the primary gets no SDK retry: a busy model goes straight to the backup.
         // Without one, one retry on a temporary network or 429/5xx error. The agent runner adds the time limits.
-        Client = Create(credential, endpoint, Settings.Model, Settings.TimeoutSeconds, retries: Settings.HasFallback ? 0 : 1);
+        // The SDK's network timeout must allow the longest budget (background jobs); AgentRunner enforces the
+        // per-call limit with a cancellation token.
+        Client = Create(credential, endpoint, Settings.Model, Math.Max(Settings.TimeoutSeconds, Settings.JobTimeoutSeconds), retries: Settings.HasFallback ? 0 : 1);
         if (Settings.HasFallback)
         {
-            FallbackClient = Create(credential, endpoint, Settings.FallbackModel!, Settings.FallbackTimeoutSeconds, retries: 0);
+            FallbackClient = Create(credential, endpoint, Settings.FallbackModel!, Math.Max(Settings.FallbackTimeoutSeconds, Settings.JobFallbackTimeoutSeconds), retries: 0);
         }
     }
 

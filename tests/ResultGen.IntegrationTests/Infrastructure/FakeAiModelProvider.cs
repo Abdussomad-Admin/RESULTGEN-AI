@@ -22,7 +22,8 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
 
     public bool IsConfigured => Configured;
     public AiSettings Settings => new("fake-gemma", TimeoutSeconds, RequestsPerMinutePerSchool: 1000,
-        FallbackModel: Fallback is null ? null : "fake-flash", FallbackTimeoutSeconds: TimeoutSeconds);
+        FallbackModel: Fallback is null ? null : "fake-flash", FallbackTimeoutSeconds: TimeoutSeconds,
+        JobTimeoutSeconds: TimeoutSeconds, JobFallbackTimeoutSeconds: TimeoutSeconds);
     public IChatClient? Client => Configured ? this : null;
     public IChatClient? FallbackClient => Configured ? Fallback : null;
 

@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddResultGenCore();
 builder.Services.AddResultGenInfrastructure();
+builder.Services.AddHostedService<ResultGen.Api.Infrastructure.AiJobWorker>();
 
 // ---- Identity: password hashing, lockout, cookie sign-in (ADR-0004) ----
 builder.Services

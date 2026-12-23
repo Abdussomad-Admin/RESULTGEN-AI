@@ -167,16 +167,34 @@ export function RecommendationReviewPage() {
   const readOnly = !data?.canReview
   const { can } = useAuth()
   const [creating, setCreating] = useState(false)
+  const [startDialog, setStartDialog] = useState(false)
+  const [startDate, setStartDate] = useState('')
+  const [termDates, setTermDates] = useState<{ termStart: string | null; termEnd: string | null } | null>(null)
+
+  async function openStartDialog() {
+    if (!data) return
+    try {
+      const d = await api<{ startDate: string; termStart: string | null; termEnd: string | null }>(`/api/v1/interventions/default-start/${data.info.termId}`)
+      setStartDate(d.startDate)
+      setTermDates({ termStart: d.termStart, termEnd: d.termEnd })
+      setStartDialog(true)
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
+    }
+  }
 
   async function createInterventions() {
     setCreating(true)
     setErrors([])
     try {
-      await api(`/api/v1/interventions/from-recommendation/${id}`, 'POST')
+      await api(`/api/v1/interventions/from-recommendation/${id}`, 'POST', { startDate: startDate || null })
+      setStartDialog(false)
       await queryClient.invalidateQueries({ queryKey: ['interventions'] })
       navigate('/interventions')
     } catch (e) {
-      setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
+      if (e instanceof ApiError && e.problem.errors) setErrors(Object.values(e.problem.errors).flat())
+      else setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
+      setStartDialog(false)
     } finally {
       setCreating(false)
     }
@@ -201,7 +219,7 @@ export function RecommendationReviewPage() {
           )}
           {(data.info.status === 'Approved' || data.info.status === 'Edited') && can('interventions.manage') && (
             <Alert severity="info" sx={{ mb: 2 }} action={
-              <Button color="inherit" variant="outlined" size="small" disabled={creating} onClick={() => void createInterventions()}>Create interventions</Button>
+              <Button color="inherit" variant="outlined" size="small" disabled={creating} onClick={() => void openStartDialog()}>Create interventions</Button>
             }>
               Turn each item of this approved plan into an intervention. Each student's current topic figure is frozen as the baseline.
             </Alert>
@@ -323,6 +341,21 @@ export function RecommendationReviewPage() {
               </CardContent>
             </Card>
           </Box>
+          <Dialog open={startDialog} onClose={() => setStartDialog(false)} fullWidth maxWidth="xs">
+            <DialogTitle>When does the support start?</DialogTitle>
+            <DialogContent>
+              <Typography variant="body2" sx={{ mb: 2 }}>
+                Each student's baseline uses only assessments dated before this day, so work done during the support never counts as the starting point.
+                {termDates?.termEnd ? ` The term ends ${formatDate(termDates.termEnd)}.` : ''}
+              </Typography>
+              <TextField fullWidth type="date" label="Start date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }} />
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setStartDialog(false)}>Cancel</Button>
+              <Button variant="contained" disabled={creating || !startDate} onClick={() => void createInterventions()}>Create interventions</Button>
+            </DialogActions>
+          </Dialog>
           <Dialog open={rejecting} onClose={() => setRejecting(false)} fullWidth maxWidth="sm">
             <DialogTitle>Reject this plan?</DialogTitle>
             <DialogContent>

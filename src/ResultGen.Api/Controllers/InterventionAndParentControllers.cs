@@ -26,8 +26,12 @@ public sealed class InterventionsController(InterventionTrackingService service)
 
     [HttpPost("from-recommendation/{recommendationId:guid}")]
     [HasPermission(Permissions.InterventionsManage)]
-    public Task<IReadOnlyList<InterventionSummaryDto>> FromRecommendation(Guid recommendationId, CancellationToken ct) =>
-        service.CreateFromRecommendationAsync(recommendationId, ct);
+    public Task<IReadOnlyList<InterventionSummaryDto>> FromRecommendation(Guid recommendationId, [FromBody] CreateFromRecommendationRequest? request, CancellationToken ct) =>
+        service.CreateFromRecommendationAsync(recommendationId, request ?? new CreateFromRecommendationRequest(null), ct);
+
+    [HttpGet("default-start/{termId:guid}")]
+    [HasPermission(Permissions.InterventionsManage)]
+    public Task<DefaultStartDto> DefaultStart(Guid termId, CancellationToken ct) => service.DefaultStartAsync(termId, ct);
 
     [HttpPost("{id:guid}/reassessments")]
     [HasPermission(Permissions.InterventionsManage)]
@@ -86,4 +90,29 @@ public sealed class LearningDashboardController(LearningDashboardService service
     [HttpGet]
     [HasPermission(Permissions.InsightsView)]
     public Task<LearningDashboardDto> Get(CancellationToken ct) => service.GetAsync(ct);
+}
+
+/// <summary>Background AI requests (ADR-0013): queue returns 202 at once, the page polls the job.</summary>
+[Route("api/v1/ai/jobs")]
+public sealed class AiJobsController(AiJobService service) : ApiControllerBase
+{
+    [HttpPost("interventions")]
+    [HasPermission(Permissions.AiGenerate)]
+    public async Task<IActionResult> QueueInterventions(SuggestInterventionsRequest request, CancellationToken ct)
+    {
+        var job = await service.QueueInterventionsAsync(request, ct);
+        return AcceptedAtAction(nameof(Get), new { id = job.Id }, job);
+    }
+
+    [HttpPost("parent-reports")]
+    [HasPermission(Permissions.AiGenerate)]
+    public async Task<IActionResult> QueueParentReport(DraftParentReportRequest request, CancellationToken ct)
+    {
+        var job = await service.QueueParentReportAsync(request, ct);
+        return AcceptedAtAction(nameof(Get), new { id = job.Id }, job);
+    }
+
+    [HttpGet("{id:guid}")]
+    [HasPermission(Permissions.AiGenerate)]
+    public Task<AiJobDto> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
 }

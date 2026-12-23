@@ -94,7 +94,13 @@ public sealed class InterventionService(
             : $"AI is ready ({ai.Settings.Model}).")
         : new AiStatusDto(false, null, "AI is not configured. Everything else works; ask the administrator to set the Gemini API key.");
 
-    public async Task<RecommendationDto> SuggestAsync(SuggestInterventionsRequest request, CancellationToken ct)
+    public async Task<RecommendationDto> SuggestAsync(SuggestInterventionsRequest request, CancellationToken ct) =>
+        await GetAsync((await RunAsync(request, AiRunMode.Now, ct))!.Value, ct);
+
+    /// <summary>Now: checks, rate limit and call while the person waits. Check: every check and the rate limit,
+    /// but no call (the background job will make it). Background: checks again (data may have changed) and calls
+    /// with the longer job budget; the rate limit was taken when the job was queued. Returns the recommendation id.</summary>
+    internal async Task<Guid?> RunAsync(SuggestInterventionsRequest request, AiRunMode mode, CancellationToken ct)
     {
         var scope = tenant.RequireScope(Permissions.AiGenerate);
         if (scope == PermissionScope.Linked) throw new ForbiddenException("AI suggestions are for school staff.");
@@ -120,10 +126,11 @@ public sealed class InterventionService(
 
         if (!ai.IsConfigured) throw new ServiceUnavailableException(Status().Message);
         var schoolId = tenant.SchoolId!.Value;
-        if (!rateLimiter.TryAcquire(schoolId, ai.Settings.RequestsPerMinutePerSchool))
+        if (mode != AiRunMode.Background && !rateLimiter.TryAcquire(schoolId, ai.Settings.RequestsPerMinutePerSchool))
         {
             throw new TooManyRequestsException("Your school has reached the AI request limit for this minute. Try again shortly.");
         }
+        if (mode == AiRunMode.Check) return null;
 
         // 4-5. Call and validate (one repair attempt inside the runner).
         var call = await runner.RunAsync(
@@ -134,7 +141,8 @@ public sealed class InterventionService(
                 var validation = InterventionPlanValidator.Validate(raw, input);
                 return (validation.Plan, validation.Errors);
             },
-            ct);
+            ct,
+            mode == AiRunMode.Background ? ai.Settings.Background : ai.Settings.Interactive);
 
         var execution = new AIExecution
         {
@@ -188,7 +196,7 @@ public sealed class InterventionService(
         db.AuditLogs.Add(AuditLog.Create(tenant, "ai.recommendation.created", nameof(AIRecommendation), recommendation.Id,
             new { Agent, className, subjectName, execution.Model, execution.FallbackFromModel, execution.LatencyMs }));
         await db.SaveChangesAsync(ct);
-        return await GetAsync(recommendation.Id, ct);
+        return recommendation.Id;
     }
 
     public async Task<IReadOnlyList<RecommendationSummaryDto>> ListAsync(RecommendationStatus? status, CancellationToken ct)

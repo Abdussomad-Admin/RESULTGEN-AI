@@ -42,6 +42,7 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     public DbSet<ResultGen.Core.Ai.ParentReport> ParentReports => Set<ResultGen.Core.Ai.ParentReport>();
     public DbSet<ResultGen.Core.Interventions.Intervention> Interventions => Set<ResultGen.Core.Interventions.Intervention>();
     public DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents => Set<ResultGen.Core.Interventions.InterventionStudent>();
+    public DbSet<ResultGen.Core.Ai.AiJob> AiJobs => Set<ResultGen.Core.Ai.AiJob>();
 
     /// <summary>
     /// Read by every tenant query filter. Because it is a member of the DbContext, EF Core sends it as a

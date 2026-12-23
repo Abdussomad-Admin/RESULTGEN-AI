@@ -99,3 +99,19 @@ public sealed class InterventionStudentConfiguration : IEntityTypeConfiguration<
         b.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class AiJobConfiguration : IEntityTypeConfiguration<AiJob>
+{
+    public void Configure(EntityTypeBuilder<AiJob> b)
+    {
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.RequestedByRole).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.RequestJson).HasColumnType("jsonb");
+        b.Property(x => x.Error).HasMaxLength(1000);
+        // The worker's queue scan; small because finished jobs are not Queued or Running.
+        b.HasIndex(x => new { x.Status, x.CreatedAt });
+        b.HasIndex(x => new { x.SchoolId, x.RequestedByUserId, x.CreatedAt });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

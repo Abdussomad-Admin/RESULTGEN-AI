@@ -29,6 +29,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { ApiError, api } from '../../api/client'
 import type { ChildCard, ParentReportContent, ParentReportDraft, ParentReportSummary, RecommendationStatus } from '../../api/types'
+import { runAiJob } from '../../api/aiJobs'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
@@ -141,8 +142,8 @@ export function DraftParentReportButton({ termId, studentId }: { termId: string;
     setBusy(true)
     setError(null)
     try {
-      const report = await api<ParentReportDraft>('/api/v1/ai/parent-reports', 'POST', { termId, studentId })
-      navigate(`/ai-reviews/parent-reports/${report.info.id}`)
+      const id = await runAiJob('/api/v1/ai/jobs/parent-reports', { termId, studentId })
+      navigate(`/ai-reviews/parent-reports/${id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.')
     } finally {
@@ -151,7 +152,7 @@ export function DraftParentReportButton({ termId, studentId }: { termId: string;
   }
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-end' }}>
-      <Button variant="contained" onClick={() => void draft()} disabled={busy}>{busy ? 'Asking the AI…' : 'Draft parent report'}</Button>
+      <Button variant="contained" onClick={() => void draft()} disabled={busy}>{busy ? 'Generating… (up to a minute)' : 'Draft parent report'}</Button>
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
     </Stack>
   )

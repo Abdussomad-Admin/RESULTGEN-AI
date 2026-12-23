@@ -35,6 +35,12 @@ public sealed record RecordReassessmentRequest(string? Title, decimal MaxScore, 
 
 public sealed record SetInterventionStatusRequest(InterventionStatus Status);
 
+/// <summary>Optional body for "Create interventions": the start date (default: today, or the term's last day if
+/// the term is already over). Only assessments dated before the start count toward the baseline.</summary>
+public sealed record CreateFromRecommendationRequest(DateOnly? StartDate);
+
+public sealed record DefaultStartDto(DateOnly StartDate, DateOnly? TermStart, DateOnly? TermEnd);
+
 /// <summary>
 /// Intervention tracking (FR-7.1 to FR-7.3). Creates interventions from an approved recommendation or by hand,
 /// freezes each student's baseline topic mastery at the start, records Diagnostic reassessments, and reports the
@@ -88,7 +94,47 @@ public sealed class InterventionTrackingService(
     }
 
     /// <summary>One click: every item of an approved (or edited and approved) recommendation becomes an intervention.</summary>
-    public async Task<IReadOnlyList<InterventionSummaryDto>> CreateFromRecommendationAsync(Guid recommendationId, CancellationToken ct)
+    public Task<IReadOnlyList<InterventionSummaryDto>> CreateFromRecommendationAsync(Guid recommendationId, CancellationToken ct) =>
+        CreateFromRecommendationAsync(recommendationId, new CreateFromRecommendationRequest(null), ct);
+
+    /// <summary>The suggested start date for interventions in a term: today, or the term's last day once it is over.</summary>
+    public async Task<DefaultStartDto> DefaultStartAsync(Guid termId, CancellationToken ct)
+    {
+        ManageScope();
+        var term = await db.Terms.AsNoTracking().FirstOrDefaultAsync(t => t.Id == termId, ct) ?? throw new NotFoundException(nameof(Term), termId);
+        return new DefaultStartDto(DefaultStart(term.EndDate, Today()), term.StartDate, term.EndDate);
+    }
+
+    public static DateOnly DefaultStart(DateOnly? termEnd, DateOnly today) =>
+        termEnd is { } end && today > end ? end : today;
+
+    /// <summary>Pure: keeps only assessments dated before the start (undated ones count), so a baseline never
+    /// includes work done during or after the intervention, such as an earlier reassessment.</summary>
+    public static MasteryInput BeforeStart(MasteryInput input, DateOnly start)
+    {
+        var keep = input.Assessments.Where(a => a.Date is null || a.Date < start).Select(a => a.Id).ToHashSet();
+        var sections = input.Sections.Where(s => keep.Contains(s.AssessmentId)).ToList();
+        var sectionIds = sections.Select(s => s.Id).ToHashSet();
+        return input with
+        {
+            Assessments = input.Assessments.Where(a => keep.Contains(a.Id)).ToList(),
+            Sections = sections,
+            Scores = input.Scores.Where(x => sectionIds.Contains(x.SectionId)).ToList(),
+        };
+    }
+
+    private async Task<DateOnly> StartDateAsync(Guid termId, DateOnly? requested, CancellationToken ct)
+    {
+        var term = await db.Terms.AsNoTracking().FirstAsync(t => t.Id == termId, ct);
+        var start = requested ?? DefaultStart(term.EndDate, Today());
+        if (term.StartDate is { } termStart && start <= termStart)
+        {
+            throw ResultGen.Core.Results.GradingService.Invalid("startDate", [$"The start date must be after the term starts ({termStart:d MMM yyyy}), so there is evidence for a baseline."]);
+        }
+        return start;
+    }
+
+    public async Task<IReadOnlyList<InterventionSummaryDto>> CreateFromRecommendationAsync(Guid recommendationId, CreateFromRecommendationRequest request, CancellationToken ct)
     {
         var scope = ManageScope();
         var recommendation = await db.AIRecommendations.AsNoTracking().FirstOrDefaultAsync(r => r.Id == recommendationId, ct)
@@ -114,11 +160,11 @@ public sealed class InterventionTrackingService(
         }
 
         var plan = JsonSerializer.Deserialize<InterventionPlan>(recommendation.EditedJson ?? recommendation.OutputJson, InterventionEvidence.Json)!;
+        var start = await StartDateAsync(recommendation.TermId, request.StartDate, ct);
         var data = await insights.LoadAsync(term, recommendation.SchoolClassId, recommendation.SubjectId, ct);
-        var mastery = MasteryCalculator.Calculate(data.Input);
+        var mastery = MasteryCalculator.Calculate(BeforeStart(data.Input, start));
         var byCode = data.Roster.ToDictionary(r => r.PseudonymCode, r => r.Id);
         var topicsByName = data.Input.Topics.ToDictionary(t => t.Name, t => t.Id, StringComparer.OrdinalIgnoreCase);
-        var today = Today();
 
         var created = new List<Intervention>();
         foreach (var item in plan.Interventions)
@@ -130,7 +176,7 @@ public sealed class InterventionTrackingService(
             if (studentIds.Count == 0) continue;
 
             var intervention = New(recommendation.TermId, recommendation.SchoolClassId, recommendation.SubjectId, topicId,
-                Trim(item.Title, MaxTitle), Describe(item), today, today.AddDays(7 * item.DurationWeeks), mastery, studentIds);
+                Trim(item.Title, MaxTitle), Describe(item), start, start.AddDays(7 * item.DurationWeeks), mastery, studentIds);
             intervention.SourceRecommendationId = recommendationId;
             created.Add(intervention);
         }
@@ -166,10 +212,10 @@ public sealed class InterventionTrackingService(
             throw ResultGen.Core.Results.GradingService.Invalid("studentIds", ["Every student must be enrolled in this class."]);
         }
 
-        var start = request.StartDate ?? Today();
+        var start = await StartDateAsync(request.TermId, request.StartDate, ct);
         var intervention = New(request.TermId, request.SchoolClassId, request.SubjectId, request.TopicId, request.Title.Trim(),
             string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(), start, request.EndDate,
-            MasteryCalculator.Calculate(data.Input), studentIds);
+            MasteryCalculator.Calculate(BeforeStart(data.Input, start)), studentIds);
         db.AuditLogs.Add(AuditLog.Create(tenant, "intervention.created", nameof(Intervention), intervention.Id, new { request.Title, students = studentIds.Count }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(intervention.Id, ct);
