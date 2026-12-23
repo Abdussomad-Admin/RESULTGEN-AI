@@ -1,7 +1,8 @@
 # Multi-agent architecture
 
-**Status:** Day 4, 21 December 2026. Describes what is built: one agent (Teacher Intervention) behind a typed
-orchestrator. Later agents (report comments, parent summaries) will follow the same pattern.
+**Status:** Day 5, 23 December 2026. Describes what is built: two agents (Teacher Intervention and Parent Insight),
+each behind a typed orchestrator that shares `AgentRunner`, the model fallback, validation and `AIExecution`
+logging. Intervention tracking (Day 5) uses no AI at all.
 
 ## Principle: numbers in code, words from the model
 Every number a teacher sees (mastery, averages, gaps, positions) is computed by deterministic, unit-tested C#
@@ -42,6 +43,29 @@ sequenceDiagram
     T->>UI: approve / edit and approve / reject
 ```
 
+## The full loop (Day 5)
+
+```mermaid
+flowchart LR
+    A[Scores and topics] --> B[MasteryCalculator: gaps]
+    B --> C[Teacher Intervention agent]
+    C --> D{Teacher review}
+    D -- approve --> E[Create interventions: baseline frozen]
+    E --> F[Reassessment: diagnostic, not in results]
+    F --> G[InterventionOutcomeCalculator: measured change + caveats]
+    B --> H[Parent Insight agent: published results only]
+    E -. what the school is doing .-> H
+    H --> I{Teacher review}
+    I -- approve --> J[Parent: My children]
+```
+
+- Numbers on the right of each arrow come from code; the two agents only write words.
+- Each agent has its own orchestrator: `InterventionService` (teacher) and `ParentReportService` (parent).
+- `InterventionTrackingService` and `InterventionOutcomeCalculator` are plain code (ADR-0012): no model judges
+  whether support worked.
+- Agents do not call each other. The parent agent is told *that* the school gives support, as one line of text
+  from an approved intervention, never the teacher agent's raw output.
+
 ## Components
 | Component | Project | Role |
 |---|---|---|
@@ -53,10 +77,19 @@ sequenceDiagram
 | `AgentRunner` | Core/Ai | One call, time limit, repair retry, token counts; never throws for model problems |
 | `AiRateLimiter` | Core/Ai | 20 requests a minute per school (in memory) |
 | `PromptLibrary` | Core/Ai | Versioned prompts embedded from `Ai/Prompts/*.md` |
-| `GeminiModelProvider` | Infrastructure/Ai | `IChatClient` for Gemma on the Gemini API (ADR-0008) |
+| `GeminiModelProvider` | Infrastructure/Ai | `IChatClient` for Gemma on the Gemini API, plus the fallback model (ADR-0008, 0011) |
+| `ParentReportService` | Core/Ai | Orchestrator for the Parent Insight agent: published results only, review, parent view |
+| `ParentReportValidator` | Core/Ai | Parent output contract: no labels, comparisons, predictions, jargon or paid help |
+| `InterventionTrackingService` | Core/Interventions | Interventions from approved plans, frozen baselines, reassessments |
+| `InterventionOutcomeCalculator` | Core/Interventions | Pure: measured change, median, categories, caveats (ADR-0012) |
+| `LearningDashboardService` | Core/Dashboard | Weakest topics, active interventions, pending reviews |
 
 ## Privacy (FR-6.6)
-The model receives the class name (e.g. "JSS 2A"), subject, term label, the threshold, topic names, mastery numbers
+**Parent Insight agent:** the model receives "JSS 2", the term, published totals and grades, the average, topic
+percentages and one line about school support. No name, pseudonym, admission number, school or class letter; an
+integration test checks the captured prompt for all of them. The child's first name is added only in our UI.
+
+**Teacher Intervention agent:** the model receives the class name (e.g. "JSS 2A"), subject, term label, the threshold, topic names, mastery numbers
 and student pseudonyms ("S-104"). Never names, admission numbers, ids, the school name or dates of birth. An
 integration test sends a real request through the API and checks the captured prompt for every name and admission
 number in the class. Pseudonyms are resolved back to names only in ResultGen's own review screen. During the

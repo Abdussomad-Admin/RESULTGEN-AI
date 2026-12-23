@@ -359,6 +359,9 @@ demonstrate. Product phases stay the same, but AI work starts only after real da
 | **10. Security and QA** | Threat model, security tests, AI evaluation report | Evidence-based quality report |
 | **11. Deploy and demo** | Hosting, monitoring, presentation | Live demo + technical defence |
 
+**Post-hackathon ideas (added 23 Dec 2026, Day 5):** parent reports in Yoruba, Hausa and Igbo, as separate prompt
+versions reviewed by native speakers (learning note 13).
+
 ---
 
 ## Questions for Abdulqayyum

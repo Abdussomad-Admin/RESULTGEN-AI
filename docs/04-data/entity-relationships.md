@@ -320,6 +320,83 @@ erDiagram
 Both tables are school-owned (`ITenantOwned`) and filtered like every other. `AIExecutions` never stores prompt
 text or student names (ADR-0009, multi-agent architecture).
 
+## Day 5: parent reports and intervention tracking
+
+Migration `ParentReportsAndInterventions`. All three tables are school-owned (`ITenantOwned`) and filtered like
+every other. `AIExecutions` gains `ParentReportId` (null for teacher-agent calls and failed calls).
+
+```mermaid
+erDiagram
+    Terms ||--o{ Interventions : "during"
+    SchoolClasses ||--o{ Interventions : "for"
+    Subjects ||--o{ Interventions : "in"
+    Topics ||--o{ Interventions : "on"
+    AIRecommendations |o--o{ Interventions : "created from (SetNull)"
+    Interventions ||--o{ InterventionStudents : "includes (cascade)"
+    Students ||--o{ InterventionStudents : "is in"
+    Students ||--o{ ParentReports : "about"
+    Terms ||--o{ ParentReports : "for"
+    ParentReports |o--o{ AIExecutions : "logged by (SetNull)"
+
+    Interventions {
+        uuid Id PK
+        uuid SchoolId FK
+        uuid TermId FK
+        uuid SchoolClassId FK
+        uuid SubjectId FK
+        uuid TopicId FK
+        varchar Title
+        varchar Description
+        date StartDate
+        date EndDate
+        varchar Status "Planned, Active, Completed"
+        uuid SourceRecommendationId FK "null for manual"
+        uuid CreatedByUserId
+        timestamptz CreatedAt
+    }
+    InterventionStudents {
+        uuid Id PK
+        uuid SchoolId FK
+        uuid InterventionId FK
+        uuid StudentId FK
+        numeric BaselinePercent "5,1; frozen at creation"
+        int BaselineAssessmentCount
+    }
+    ParentReports {
+        uuid Id PK
+        uuid SchoolId FK
+        uuid TermId FK
+        uuid StudentId FK
+        uuid SchoolClassId FK
+        varchar PromptVersion
+        varchar Model
+        varchar FallbackFromModel
+        varchar Status "Pending, Approved, Edited, Rejected"
+        jsonb OutputJson
+        jsonb EditedJson
+        jsonb EvidenceJson "the anonymous input the AI saw"
+        uuid RequestedByUserId
+        timestamptz CreatedAt
+        uuid ReviewedByUserId
+        timestamptz ReviewedAt
+        varchar ReviewNote
+    }
+```
+
+| Table | Index | Purpose |
+|---|---|---|
+| Interventions | (SchoolId, Status, StartDate) | Active interventions for the dashboard |
+| Interventions | (TermId, SchoolClassId, SubjectId) | Interventions for one class and subject |
+| Interventions | (SourceRecommendationId) | "Already created from this plan?" (409) |
+| InterventionStudents | (InterventionId, StudentId) unique | A student is in an intervention once |
+| InterventionStudents | (StudentId) | Support shown on a child's card and parent report |
+| ParentReports | (SchoolId, Status, CreatedAt) | Pending parent reports for review, newest first |
+| ParentReports | (StudentId, TermId) | Latest approved report for a child |
+
+There is no table for reassessment scores: a reassessment is an ordinary Diagnostic `Assessment` with one topic
+section, so its scores live in `AssessmentScores` and never count toward term results. Measured change is computed
+when read (ADR-0012), so it can never drift from the scores.
+
 ## Notes
 - A teacher is a user with the Teacher role in `SchoolMemberships`; there is no separate teachers table.
 - Deleting a school is not supported (foreign keys use `Restrict`). Removing a student cascades to their

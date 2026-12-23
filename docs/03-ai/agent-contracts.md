@@ -1,7 +1,7 @@
 # Agent responsibilities and contracts
 
-**Status:** Day 4, 21 December 2026. One agent is built. Its contract is enforced in code
-(`src/ResultGen.Core/Ai/TeacherInterventionContract.cs`) and pinned by unit tests.
+**Status:** Day 5, 23 December 2026. Two agents are built. Their contracts are enforced in code
+(`src/ResultGen.Core/Ai/TeacherInterventionContract.cs`, `ParentInsightContract.cs`) and pinned by unit tests.
 
 ## Teacher Intervention agent (`teacher-intervention`)
 **Responsibility:** given computed gap evidence for one class, subject and term, propose 1 to 5 practical
@@ -47,3 +47,53 @@ dumb, hopeless, backward, low IQ, not smart, careless student(s). Matching is wh
 Five saved cases in `tests/ResultGen.IntegrationTests/AiEvals/` (small group, whole class, limited evidence,
 single student, no labels under pressure) with expectations, for the Day 6 evaluation. The live smoke test runs
 case 01 against the real model when a key is set.
+
+## Parent Insight agent (`parent-insight`)
+**Responsibility:** turn one child's *published* results for a term into a short, warm report a parent can act on:
+what went well, what the child is working on, how to help at home, and what the school is doing. It does not
+calculate, compare with other children, predict, or diagnose causes.
+**Prompt:** `src/ResultGen.Core/Ai/Prompts/parent-insight.v1.md` (version `parent-insight.v1`).
+**Called by:** `ParentReportService.DraftAsync`, from "Draft parent report" on a student's insight page.
+**Who may call it:** `ai.generate` (admins: any student; teachers: students in a class they teach). Needs the
+class's results for that term to be **published** (409 otherwise). Parents cannot call it.
+**Who may read the result:** reviewers (`ai.review`) at once; the child's linked parents only after approval.
+
+### Input (C# record `ParentInsightInput`)
+| Field | Meaning |
+|---|---|
+| `classLevel` | "JSS 2", never the class letter |
+| `term` | e.g. "2026/2027 First term" |
+| `subjects[]` | `subject`, published `total`, `grade` |
+| `average` | the published term average (no position) |
+| `strengths[]` | up to 4 topics the child did well in: `subject`, `topic`, `percent`, `assessmentCount` |
+| `topicsToWorkOn[]` | up to 3 gap topics, same fields |
+| `schoolSupport[]` | `subject`, `topic`, `whatTheSchoolIsDoing`, from Active or Completed interventions that include the child |
+
+**Never sent:** name, pseudonym, admission number, school name, class letter, position, date of birth.
+An integration test captures the real prompt and checks for every one of them.
+
+### Output (JSON, validated by `ParentReportValidator`)
+| Field | Rule |
+|---|---|
+| `headline` | required, one sentence |
+| `strengths` | 1 to 4: `subject`, optional `topic`, `explanation` |
+| `areasToImprove` | 0 to 3: `subject`, `topic` (must be in the input), `explanation`, `evidence` (must contain a number) |
+| `homeSupport` | 1 to 5 free, practical tips; no paid help (tutor, lessons, buy...) |
+| `schoolSupport` | required when the input has school support, empty when it has none |
+| `limitations` | required: what marks cannot show |
+
+**Rejected anywhere in the text:** labels (the Day 4 list plus "below average", "failing", "behind the class"...),
+comparisons ("classmates", "compared with", "rest of the class"...), predictions ("will fail", "will never"...),
+jargon ("mastery", "percentile", "proficiency", "threshold", "pseudonym", "diagnostic"), any `S-123` code, and
+sentences longer than 30 words.
+
+### Reliability and review
+Same `AgentRunner` as the teacher agent: 20 s primary, fallback model once if busy or slow (ADR-0011), one repair
+attempt. Every call is logged in `AIExecutions` with agent `parent-insight`. A valid report is saved as a
+`ParentReport` with status Pending; a teacher approves, edits (re-validated with the same rules) or rejects it
+with a note. The child's first name is added only by ResultGen's UI.
+
+### Live check (23 Dec 2026)
+`LiveAiSmokeTests.The_real_model_returns_a_valid_parent_report` (opt-in, `RUN_LIVE_AI_TESTS=1`): Gemma busy
+(HTTP 503), `gemini-3-flash-preview` answered valid JSON in about 10 s, 769 input / 315 output tokens. Earlier the
+same day both models timed out for a few minutes, so the test sometimes fails for reasons outside our code.
