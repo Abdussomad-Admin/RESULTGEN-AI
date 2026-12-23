@@ -70,6 +70,37 @@ public sealed class LiveAiSmokeTests(ITestOutputHelper output)
         output.WriteLine(JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(InterventionPlanValidator.Json) { WriteIndented = true }));
     }
 
+    /// <summary>One real call to the Parent Insight agent with a fictional, anonymous child (no name, school or
+    /// class letter: only "JSS 2", as the real service sends).</summary>
+    [LiveAiFact]
+    public async Task The_real_model_returns_a_valid_parent_report()
+    {
+        var input = new ParentInsightInput(
+            "JSS 2", "2026/2027 First term",
+            [new("Mathematics", 58m, "C"), new("English Language", 71m, "A"), new("Basic Science", 64m, "B")],
+            64.3m,
+            [new("English Language", "Comprehension", 82m, 2), new("Basic Science", "Living Things", 75m, 2)],
+            [new("Mathematics", "Algebra", 31m, 3)],
+            [new("Mathematics", "Algebra", "A small catch-up group in Algebra for 3 weeks, with short practice in class.")]);
+        using var provider = new GeminiModelProvider(LiveAi.Configuration);
+        Assert.True(provider.IsConfigured);
+
+        var result = await new AgentRunner(provider).RunAsync(
+            PromptLibrary.Load(PromptLibrary.ParentInsightV1),
+            ParentReportService.UserPrompt(input),
+            raw =>
+            {
+                var validation = ParentReportValidator.Validate(raw, input);
+                return (validation.Report, validation.Errors);
+            },
+            CancellationToken.None);
+
+        output.WriteLine($"answeredBy={result.Model} fallbackFrom={result.FallbackFromModel ?? "-"} status={result.Status} attempts={result.Attempts} " +
+                         $"latencyMs={result.LatencyMs} inputTokens={result.InputTokens} outputTokens={result.OutputTokens} error={result.Error}");
+        Assert.Equal(AiExecutionStatus.Succeeded, result.Status);
+        output.WriteLine(JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(InterventionPlanValidator.Json) { WriteIndented = true }));
+    }
+
     [Fact]
     public void The_five_saved_evaluation_cases_are_valid_inputs()
     {

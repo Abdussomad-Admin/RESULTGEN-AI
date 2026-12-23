@@ -332,8 +332,8 @@ export function ChildCardView({ child, full }: { child: ChildCard; full?: boolea
         </Stack>
         {child.activeSupport.length > 0 && (
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, mb: 1.5 }}>
-            {child.activeSupport.map((s) => (
-              <Chip key={s.interventionId} size="small" color="info" variant="outlined" label={`School support: ${s.subject}, ${s.topic}`} />
+            {[...new Set(child.activeSupport.map((s) => `${s.subject}, ${s.topic}`))].map((label) => (
+              <Chip key={label} size="small" color="info" variant="outlined" label={`School support: ${label}`} />
             ))}
           </Stack>
         )}
