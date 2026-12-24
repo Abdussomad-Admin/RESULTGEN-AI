@@ -2,7 +2,7 @@
 
 The multi-agent intelligence system: agents, contracts, models and prompts.
 
-**Status:** Day 4: the first agent is built. Each document only describes what is actually built or decided.
+**Status:** Day 6: two agents built and evaluated. Each document only describes what is actually built or decided.
 
 | Document | Master prompt item | Phase |
 |---|---|---|
@@ -10,4 +10,5 @@ The multi-agent intelligence system: agents, contracts, models and prompts.
 | [agent-contracts.md](agent-contracts.md) | 9. Agent Responsibilities and Contracts | Written Day 4 (Teacher Intervention agent) |
 | model-strategy.md | 10. AI Model Strategy | 5 |
 | prompt-engineering.md | 11. Prompt Engineering Strategy | 5 |
-| ai-evaluation.md | 20. AI Evaluation Strategy | 5-10 |
+| [ai-evaluation.md](ai-evaluation.md) | 20. AI Evaluation Strategy | Written Day 6 |
+| [usefulness-scoring.md](usefulness-scoring.md) | 20. AI Evaluation Strategy | Waiting for scores |

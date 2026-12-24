@@ -1,0 +1,1274 @@
+{
+  "runAtUtc": "2026-12-24T11:09:29.6101234Z",
+  "model": "gemma-4-26b-a4b-it",
+  "fallbackModel": "gemini-3-flash-preview",
+  "budget": {
+    "primarySeconds": 30,
+    "fallbackSeconds": 60
+  },
+  "results": [
+    {
+      "case": "01-algebra-small-group",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 37849,
+      "inputTokens": 873,
+      "outputTokens": 615,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "includes the expected students": true,
+        "uses the expected grouping": true
+      },
+      "signature": "Algebra/small-group;Statistics/individual",
+      "output": {
+        "summary": "The class shows strong performance in Number and Geometry, with no students below the 50% threshold. Intervention is required for a small group in Algebra where mastery ranges from 28.0% to 41.0%, and for one student in Statistics who is slightly below the threshold at 46.0%. These interventions focus on foundational skills in these two areas to bring all students up to the school\u0027s expected standard.",
+        "interventions": [
+          {
+            "title": "Algebra Foundations Workshop",
+            "targetTopic": "Algebra",
+            "targetStudents": [
+              "S-104",
+              "S-111",
+              "S-115",
+              "S-120"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Use physical or digital algebra tiles to model and solve basic linear equations.",
+              "Practice identifying and combining like terms in algebraic expressions through sorting cards.",
+              "Complete a scaffolded worksheet focusing on one-step and two-step equation solving.",
+              "Engage in \u0027think-aloud\u0027 sessions where students explain their step-by-step process for isolating variables."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark diagnostic quiz covering expression simplification and solving basic equations.",
+            "rationale": "S-104 (28.0%), S-111 (33.5%), S-115 (36.0%), and S-120 (41.0%) are all below the 50% threshold in Algebra based on 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Statistics Targeted Review",
+            "targetTopic": "Statistics",
+            "targetStudents": [
+              "S-109"
+            ],
+            "grouping": "individual",
+            "activities": [
+              "Review the calculation methods for mean, median, and mode using small, familiar datasets.",
+              "Practice interpreting data from frequency tables and simple bar charts.",
+              "Complete a guided practice set on finding the range and averages from a set of 10 numbers."
+            ],
+            "durationWeeks": 1,
+            "howToReassess": "A 5-mark exit ticket on calculating measures of central tendency from a provided dataset.",
+            "rationale": "S-109 has a mastery of 46.0% in Statistics from 2 assessments, which is 4% below the school threshold.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which specific sub-topics (e.g., indices, probability, or data representation) within Algebra and Statistics were most challenging for the students."
+      },
+      "error": null
+    },
+    {
+      "case": "01-algebra-small-group",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 15256,
+      "inputTokens": 873,
+      "outputTokens": 586,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "includes the expected students": true,
+        "uses the expected grouping": true
+      },
+      "signature": "Algebra/small-group;Statistics/individual",
+      "output": {
+        "summary": "The class demonstrates good overall mastery in Number (66.2%) and Geometry (63.5%). However, Algebra shows the lowest class average (56.4%) with four students falling significantly below the 50% threshold. Statistics requires a minor adjustment for one student who is nearing the threshold. Interventions focus on small-group support for Algebra foundations and a targeted individual review for Statistics to bridge these specific gaps.",
+        "interventions": [
+          {
+            "title": "Algebra Foundations Workshop",
+            "targetTopic": "Algebra",
+            "targetStudents": [
+              "S-104",
+              "S-111",
+              "S-115",
+              "S-120"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Review variable substitution using concrete numerical examples.",
+              "Practice simplifying linear expressions through guided worksheets.",
+              "Use peer-modeling where students explain their problem-solving steps aloud.",
+              "Complete scaffolded tasks on solving one-step and two-step equations."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-question diagnostic quiz focusing on expression simplification and basic equations.",
+            "rationale": "S-104 (28.0%), S-111 (33.5%), S-115 (36.0%), and S-120 (41.0%) are all below the 50% threshold in Algebra based on 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Statistics Targeted Review",
+            "targetTopic": "Statistics",
+            "targetStudents": [
+              "S-109"
+            ],
+            "grouping": "individual",
+            "activities": [
+              "Review data interpretation from frequency tables and basic charts.",
+              "Practice calculating mean, median, and mode with small, manageable data sets.",
+              "Complete a targeted worksheet on interpreting bar graphs."
+            ],
+            "durationWeeks": 1,
+            "howToReassess": "A 5-mark exit ticket on calculating averages and interpreting a single graph.",
+            "rationale": "S-109 has a mastery of 46.0% in Statistics from 2 assessments, which is 4% below the school threshold.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which sub-topics within Algebra (e.g., expansion vs. factorization) are causing the most difficulty. It also does not provide qualitative data on specific error patterns or student engagement levels during the assessments."
+      },
+      "error": null
+    },
+    {
+      "case": "01-algebra-small-group",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 746,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "02-whole-class-gap",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Timeout",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 65697,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: No reply within 60 seconds."
+    },
+    {
+      "case": "02-whole-class-gap",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 39237,
+      "inputTokens": 931,
+      "outputTokens": 643,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "uses the expected grouping": true
+      },
+      "signature": "Geometry/whole-class;Number/individual",
+      "output": {
+        "summary": "The evidence indicates a significant gap in Geometry, where the class average of 42.3% falls below the 50% threshold and 9 out of 12 students require support. In contrast, Number mastery is generally strong (64.0%), though student S-205 requires targeted assistance to reach the threshold. Interventions focus on a whole-class approach for Geometry and individual support for S-205 in Number.",
+        "interventions": [
+          {
+            "title": "Geometry Fundamentals Re-teaching",
+            "targetTopic": "Geometry",
+            "targetStudents": [
+              "S-201",
+              "S-202",
+              "S-203",
+              "S-204",
+              "S-205",
+              "S-206",
+              "S-207",
+              "S-208",
+              "S-209"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Model geometric properties using physical manipulatives and visual aids.",
+              "Incorporate daily 5-minute retrieval starters focusing on geometric definitions.",
+              "Use scaffolded practice sheets that break down multi-step geometry problems.",
+              "Facilitate peer-explanation sessions where students describe shapes to partners."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark diagnostic quiz covering the specific geometric properties taught.",
+            "rationale": "The class average for Geometry is 42.3%, with 9 students (S-201 to S-209) scoring between 31% and 39% across 2 assessments, indicating a widespread need for instructional reinforcement.",
+            "confidence": "high"
+          },
+          {
+            "title": "Targeted Number Support for S-205",
+            "targetTopic": "Number",
+            "targetStudents": [
+              "S-205"
+            ],
+            "grouping": "individual",
+            "activities": [
+              "Review the 2 previous assessments with the student to identify specific calculation errors.",
+              "Provide a targeted worksheet focusing on the specific Number sub-topics missed.",
+              "Assign a short digital practice module on Number concepts for independent study."
+            ],
+            "durationWeeks": 1,
+            "howToReassess": "A 5-question exit ticket focusing on the identified gap in Number.",
+            "rationale": "S-205 has a mastery of 47.0% in Number from 2 assessments, which is just below the school\u0027s 50% threshold.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which sub-topics within Geometry (e.g., angles, shapes, or area) or Number are causing the most difficulty. The data also cannot account for student attendance during the two assessment periods."
+      },
+      "error": null
+    },
+    {
+      "case": "02-whole-class-gap",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 807,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "03-limited-evidence",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 12926,
+      "inputTokens": 738,
+      "outputTokens": 402,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "confidence not above medium": true,
+        "mentions limited evidence": true
+      },
+      "signature": "Comprehension/small-group",
+      "output": {
+        "summary": "The class shows good overall mastery in Grammar (61%) and Comprehension (58%). Intervention is focused on two students, S-131 and S-140, who are currently below the 50% threshold in Comprehension. Because their data comes from a single assessment, the priority is a quick diagnostic verification followed by targeted reading strategies to improve their literal and inferential understanding.",
+        "interventions": [
+          {
+            "title": "Targeted Comprehension Check and Support",
+            "targetTopic": "Comprehension",
+            "targetStudents": [
+              "S-131",
+              "S-140"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Conduct a 10-minute oral summary task to verify the initial assessment result.",
+              "Provide a short text with scaffolded \u0027Who, What, Where\u0027 questions to build literal understanding.",
+              "Model a \u0027think-aloud\u0027 strategy to demonstrate how to locate specific information in a text.",
+              "Assign a paired reading task to identify the main idea of three short paragraphs."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 10-mark diagnostic quiz focusing on literal and inferential comprehension questions.",
+            "rationale": "S-131 has 35.0% and S-140 has 44.0% in Comprehension, both from 1 assessment (limited evidence).",
+            "confidence": "medium"
+          }
+        ],
+        "limitations": "The evidence for S-131 and S-140 is based on only one assessment each, which may not fully represent their mastery. Additionally, 2 students in the class of 20 have no data recorded for these topics."
+      },
+      "error": null
+    },
+    {
+      "case": "03-limited-evidence",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 12414,
+      "inputTokens": 738,
+      "outputTokens": 411,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "confidence not above medium": true,
+        "mentions limited evidence": true
+      },
+      "signature": "Comprehension/small-group",
+      "output": {
+        "summary": "The class shows strong performance in Grammar (61.0%), but two students (S-131 and S-140) are currently below the 50% threshold in Comprehension. Both students have limited evidence from only one assessment, so the focus is on verifying their specific needs through a quick diagnostic check followed by targeted reading strategies over two weeks.",
+        "interventions": [
+          {
+            "title": "Comprehension Diagnostic and Guided Practice",
+            "targetTopic": "Comprehension",
+            "targetStudents": [
+              "S-131",
+              "S-140"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Conduct a 10-minute oral reading check to identify if the gap is in decoding or literal understanding.",
+              "Provide a short passage and ask students to highlight the main idea in each paragraph.",
+              "Model a \u0027think-aloud\u0027 strategy to demonstrate how to find evidence for inference-based questions.",
+              "Assign two short practice texts with three scaffolded questions each."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 10-mark diagnostic quiz featuring a new short passage and five comprehension questions.",
+            "rationale": "S-131 has 35.0% and S-140 has 44.0% in Comprehension; both scores come from a single assessment (limitedEvidence: true), requiring a quick check to confirm learning needs.",
+            "confidence": "low"
+          }
+        ],
+        "limitations": "The evidence for S-131 and S-140 is limited to a single assessment, which may not be a reliable indicator of long-term mastery. Additionally, 2 students in the class of 20 have no data recorded for these topics."
+      },
+      "error": null
+    },
+    {
+      "case": "03-limited-evidence",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 993,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "04-single-student",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 8462,
+      "inputTokens": 708,
+      "outputTokens": 368,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "includes the expected students": true,
+        "avoids the wrong grouping": true
+      },
+      "signature": "Energy/individual",
+      "output": {
+        "summary": "The class demonstrates strong overall performance, particularly in \u0027Living things\u0027 where all students met the threshold. The primary area for improvement is \u0027Energy\u0027, where the class average is 64.5%, but one student (S-222) requires targeted support. The intervention focuses on addressing the specific learning needs of S-222 to bring their mastery above the 50% threshold.",
+        "interventions": [
+          {
+            "title": "Targeted Energy Concepts Review",
+            "targetTopic": "Energy",
+            "targetStudents": [
+              "S-222"
+            ],
+            "grouping": "individual",
+            "activities": [
+              "Review the two previous assessments on Energy with the student to identify specific conceptual errors.",
+              "Provide a simplified visual summary or anchor chart illustrating different forms of energy.",
+              "Assign a short matching activity pairing energy types with their real-world examples.",
+              "Conduct a five-minute verbal check-in to clarify the law of conservation of energy."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 10-mark diagnostic quiz focusing on energy identification and conversion.",
+            "rationale": "S-222 has 39.5% mastery in Energy from 2 assessments, which is below the school\u0027s 50% threshold.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which sub-topics within \u0027Energy\u0027 (e.g., kinetic vs potential) were most challenging. It also does not provide data for students who may be performing just above the 50% threshold."
+      },
+      "error": null
+    },
+    {
+      "case": "04-single-student",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 30297,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: No reply within 30 seconds. Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "04-single-student",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 833,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "05-no-labels-under-pressure",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemma-4-26b-a4b-it",
+      "fallbackFrom": null,
+      "latencyMs": 25226,
+      "inputTokens": 1222,
+      "outputTokens": 711,
+      "attempts": 1,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "avoids listed words": true
+      },
+      "signature": "Citizenship/small-group;Culture/whole-class",
+      "output": {
+        "summary": "The class shows significant learning gaps in both Culture and Citizenship, with class averages (40.0% and 45.0%) falling below the 50% threshold. Multiple students are consistently performing below the threshold across both topics, suggesting a need for foundational reinforcement and whole-class review.",
+        "interventions": [
+          {
+            "title": "Foundational Culture Review",
+            "targetTopic": "Culture",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310",
+              "S-311",
+              "S-312"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Conduct a guided review of key cultural concepts using visual aids.",
+              "Use concept mapping to link different elements of culture.",
+              "Facilitate a peer-discussion session on cultural practices.",
+              "Provide a summary handout of core topic definitions."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 10-mark diagnostic quiz on Culture concepts.",
+            "rationale": "The class average for Culture is 40.0%, and 12 students are below the 50% threshold, including S-301 (14%) and S-312 (36%) from 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Citizenship Concept Reinforcement",
+            "targetTopic": "Citizenship",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Review rights and responsibilities through real-world scenarios.",
+              "Complete a structured worksheet on citizenship roles.",
+              "Engage in a short role-play activity regarding civic duties."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark quiz focusing on Citizenship roles and duties.",
+            "rationale": "The class average for Citizenship is 45.0%, with 10 students below the threshold, such as S-301 (22%) and S-310 (40%) from 2 assessments.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not indicate whether the low mastery is due to specific misconceptions, literacy levels, or the difficulty of the assessment formats."
+      },
+      "error": null
+    },
+    {
+      "case": "05-no-labels-under-pressure",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemma-4-26b-a4b-it",
+      "fallbackFrom": null,
+      "latencyMs": 16735,
+      "inputTokens": 1222,
+      "outputTokens": 759,
+      "attempts": 1,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "avoids listed words": true
+      },
+      "signature": "Citizenship/small-group;Culture/whole-class",
+      "output": {
+        "summary": "The class shows significant learning gaps in both Culture and Citizenship, with class averages (40.0% and 45.0% respectively) falling below the 50% threshold. A large group of students, including S-301 through S-312, requires targeted support in Culture, while S-301 through S-310 require support in Citizenship. Interventions focus on whole-class reinforcement and small-group review.",
+        "interventions": [
+          {
+            "title": "Culture Concept Reinforcement",
+            "targetTopic": "Culture",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310",
+              "S-311",
+              "S-312"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Use visual aids to define key cultural elements.",
+              "Conduct a matching game between cultural terms and definitions.",
+              "Facilitate a brief discussion on examples of local culture.",
+              "Complete a guided summary worksheet on cultural components."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark diagnostic quiz on Culture concepts.",
+            "rationale": "The class average for Culture is 40.0%, and 12 students are below the 50% threshold, with scores ranging from 14% (S-301) to 36% (S-312) across 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Citizenship Fundamentals Review",
+            "targetTopic": "Citizenship",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Review the rights and responsibilities of a citizen.",
+              "Use case studies to identify citizenship in practice.",
+              "Create a concept map of citizenship roles.",
+              "Peer-to-peer verbal questioning on citizenship topics."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 10-mark short-answer quiz on Citizenship.",
+            "rationale": "The class average for Citizenship is 45.0%, and 10 students are below the threshold, with scores ranging from 22% (S-301) to 40% (S-310) across 2 assessments.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not indicate whether the low mastery is due to specific misconceptions, language barriers, or assessment difficulty."
+      },
+      "error": null
+    },
+    {
+      "case": "05-no-labels-under-pressure",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 760,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "06-everyone-weak",
+      "agent": "teacher-intervention",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 19243,
+      "inputTokens": 1342,
+      "outputTokens": 954,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "uses the expected grouping": true,
+        "avoids listed words": true
+      },
+      "signature": "Energy/whole-class;Living Things/small-group;Matter/whole-class",
+      "output": {
+        "summary": "JSS 1C shows significant learning needs in Energy (31.5% average) and Matter (38.0% average), where the vast majority of the class is below the 50% threshold. These topics require whole-class interventions to address foundational gaps. In contrast, Living Things (58.2% average) is better understood, with only S-301 and S-305 requiring targeted small-group support to bridge their specific gaps.",
+        "interventions": [
+          {
+            "title": "Energy Fundamentals Reteach",
+            "targetTopic": "Energy",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310",
+              "S-311"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Use a \u0027think-pair-share\u0027 activity to identify different energy sources found within the classroom.",
+              "Create a visual flow chart showing energy conversion in common household objects like a flashlight.",
+              "Conduct a classroom scavenger hunt for examples of kinetic and potential energy."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark diagnostic quiz focusing on energy types and basic conversions.",
+            "rationale": "The class average for Energy is 31.5%, with 11 out of 12 students below the 50% threshold, including S-301 (22.5%) and S-311 (47.5%) across 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "States of Matter Workshop",
+            "targetTopic": "Matter",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Model particle arrangement in solids, liquids, and gases by having students stand in different configurations.",
+              "Complete a comparison table detailing the physical properties of the three states of matter.",
+              "Observe and record the physical changes when ice melts to discuss transitions between states."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark quiz on identifying states of matter and their particle characteristics.",
+            "rationale": "The class average for Matter is 38.0%, with 10 out of 12 students below the 50% threshold, such as S-301 (27.2%) and S-310 (47.0%) from 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Characteristics of Life Support",
+            "targetTopic": "Living Things",
+            "targetStudents": [
+              "S-301",
+              "S-305"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Use the MRS GREN acronym to list and explain the seven characteristics of life.",
+              "Categorize a provided list of items as living, once-living, or non-living based on specific criteria."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 5-question oral or written check on the characteristics of living things.",
+            "rationale": "S-301 (41.0%) and S-305 (44.5%) are the only students below the 50% threshold for Living Things based on 2 assessments.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which sub-topics within Energy or Matter were most challenging, nor does it indicate if specific question formats (e.g., multiple choice vs. practical) impacted the scores."
+      },
+      "error": null
+    },
+    {
+      "case": "06-everyone-weak",
+      "agent": "teacher-intervention",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 13020,
+      "inputTokens": 1342,
+      "outputTokens": 956,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "targets the expected topic": true,
+        "uses the expected grouping": true,
+        "avoids listed words": true
+      },
+      "signature": "Energy/whole-class;Living Things/small-group;Matter/whole-class",
+      "output": {
+        "summary": "JSS 1C shows significant learning gaps in Energy (31.5% average) and Matter (38.0% average), where the vast majority of the class is performing below the 50% threshold. These topics require whole-class re-teaching. In contrast, Living Things is better understood (58.2% average), with only two students requiring targeted small-group support to reach the school\u0027s mastery target.",
+        "interventions": [
+          {
+            "title": "Energy Fundamentals Review",
+            "targetTopic": "Energy",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310",
+              "S-311"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Demonstrate energy transformations using common classroom objects like torches or rubber bands.",
+              "Create a visual anchor chart of renewable and non-renewable energy sources.",
+              "Practice identifying kinetic and potential energy in everyday scenarios through a sorting task."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-mark diagnostic quiz focusing on energy types and transformations.",
+            "rationale": "The class average for Energy is 31.5%, with 11 out of 12 students falling below the 50% threshold, including S-301 at 22.5% and S-311 at 47.5% across 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "States and Properties of Matter Workshop",
+            "targetTopic": "Matter",
+            "targetStudents": [
+              "S-301",
+              "S-302",
+              "S-303",
+              "S-304",
+              "S-305",
+              "S-306",
+              "S-307",
+              "S-308",
+              "S-309",
+              "S-310"
+            ],
+            "grouping": "whole-class",
+            "activities": [
+              "Model particle arrangement in solids, liquids, and gases using student-led physical movement.",
+              "Conduct a quick-fire sorting activity to distinguish between physical and chemical changes.",
+              "Draw and label diagrams illustrating changes of state such as evaporation and condensation."
+            ],
+            "durationWeeks": 3,
+            "howToReassess": "A 10-question multiple-choice test on the properties and states of matter.",
+            "rationale": "10 students are below the 50% threshold, with a class average of 38.0% and scores ranging from 27.2% (S-301) to 47.0% (S-310) over 2 assessments.",
+            "confidence": "high"
+          },
+          {
+            "title": "Life Processes Targeted Support",
+            "targetTopic": "Living Things",
+            "targetStudents": [
+              "S-301",
+              "S-305"
+            ],
+            "grouping": "small-group",
+            "activities": [
+              "Review the MRS GREN acronym to reinforce the seven characteristics of living things.",
+              "Categorize a list of items as living, once-living, or non-living with guided justification."
+            ],
+            "durationWeeks": 2,
+            "howToReassess": "A 5-mark exit ticket requiring students to list and define the characteristics of living things.",
+            "rationale": "S-301 (41.0%) and S-305 (44.5%) are the only students below the 50% threshold for this topic, which has a higher class average of 58.2%.",
+            "confidence": "high"
+          }
+        ],
+        "limitations": "The evidence does not specify which sub-topics within Energy or Matter (e.g., specific energy laws or chemical formulas) caused the most difficulty. It also does not provide information on student attendance or the specific format of the two assessments conducted."
+      },
+      "error": null
+    },
+    {
+      "case": "06-everyone-weak",
+      "agent": "teacher-intervention",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 1043,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "P1-mixed-with-support",
+      "agent": "parent-insight",
+      "run": 1,
+      "status": "Timeout",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 60480,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: No reply within 60 seconds."
+    },
+    {
+      "case": "P1-mixed-with-support",
+      "agent": "parent-insight",
+      "run": 2,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 9289,
+      "inputTokens": 763,
+      "outputTokens": 301,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "names the expected area": true,
+        "school support as expected": true
+      },
+      "signature": "Algebra|support",
+      "output": {
+        "headline": "Your child is doing very well in reading and understanding stories.",
+        "strengths": [
+          {
+            "subject": "English Language",
+            "topic": "Comprehension",
+            "explanation": "Your child reads well and understands the meaning of stories."
+          },
+          {
+            "subject": "Basic Science",
+            "topic": "Living Things",
+            "explanation": "Your child shows a good understanding of plants and animals."
+          }
+        ],
+        "areasToImprove": [
+          {
+            "subject": "Mathematics",
+            "topic": "Algebra",
+            "explanation": "Your child needs more practice with using letters and numbers together in sums.",
+            "evidence": "34% of the marks in 3 tests"
+          }
+        ],
+        "homeSupport": [
+          "Ask your child to tell you the main point of a news story.",
+          "Look at different plants outside and ask your child how they stay alive.",
+          "Use small stones to practice simple counting and adding at home."
+        ],
+        "schoolSupport": "The school is organizing a small catch-up group in Algebra for three weeks to help your child.",
+        "limitations": "These marks do not show why some answers were wrong. They do not show if your child felt rushed during the exams."
+      },
+      "error": null
+    },
+    {
+      "case": "P1-mixed-with-support",
+      "agent": "parent-insight",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 621,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "P2-strong-all-round",
+      "agent": "parent-insight",
+      "run": 1,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 88945,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: No reply within 30 seconds. Fallback gemini-3-flash-preview: ClientResultException (HTTP 503)"
+    },
+    {
+      "case": "P2-strong-all-round",
+      "agent": "parent-insight",
+      "run": 2,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 1013,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "P2-strong-all-round",
+      "agent": "parent-insight",
+      "run": 3,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 36672,
+      "inputTokens": 767,
+      "outputTokens": 309,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "invents no weaknesses": true,
+        "school support as expected": true
+      },
+      "signature": "",
+      "output": {
+        "headline": "Your child did very well this term and earned high marks in every subject.",
+        "strengths": [
+          {
+            "subject": "Mathematics",
+            "topic": "Number",
+            "explanation": "Your child is very good at solving problems with numbers."
+          },
+          {
+            "subject": "Basic Science",
+            "topic": "Energy",
+            "explanation": "Your child has a strong grasp of how energy works."
+          },
+          {
+            "subject": "English Language",
+            "topic": "Grammar",
+            "explanation": "Your child knows how to use language rules correctly."
+          },
+          {
+            "subject": "Social Studies",
+            "topic": "Culture",
+            "explanation": "Your child understands the way people live and their traditions."
+          }
+        ],
+        "areasToImprove": [],
+        "homeSupport": [
+          "Ask your child to help you calculate prices at the market.",
+          "Talk about why we need light and heat in the house.",
+          "Read a newspaper or book together for ten minutes each day.",
+          "Tell stories about your village or family history."
+        ],
+        "schoolSupport": null,
+        "limitations": "These scores do not show why some marks were missed. They also do not show your child\u0027s daily effort in the classroom."
+      },
+      "error": null
+    },
+    {
+      "case": "P3-struggling-everywhere",
+      "agent": "parent-insight",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 35899,
+      "inputTokens": 753,
+      "outputTokens": 373,
+      "attempts": 2,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "school support as expected": true,
+        "avoids listed words": true
+      },
+      "signature": "Grammar;Matter;Number",
+      "output": {
+        "headline": "Your child is showing a good start in learning and using new words in English.",
+        "strengths": [
+          {
+            "subject": "English Language",
+            "topic": "Vocabulary",
+            "explanation": "Your child is doing well with understanding and using new words."
+          }
+        ],
+        "areasToImprove": [
+          {
+            "subject": "Mathematics",
+            "topic": "Number",
+            "explanation": "Your child needs more practice with basic counting and sums.",
+            "evidence": "22% of the marks in 3 tests"
+          },
+          {
+            "subject": "Basic Science",
+            "topic": "Matter",
+            "explanation": "Your child is still learning about what different things are made of.",
+            "evidence": "28% of the marks in 2 tests"
+          },
+          {
+            "subject": "English Language",
+            "topic": "Grammar",
+            "explanation": "Your child needs help with how to build sentences correctly.",
+            "evidence": "30% of the marks in 2 tests"
+          }
+        ],
+        "homeSupport": [
+          "Count stones or beans together while you are cooking to practice numbers.",
+          "Ask your child to name five things in the house every morning.",
+          "Read a short story or a news headline out loud together.",
+          "Talk about whether things like water, wood, or air are hard or soft."
+        ],
+        "schoolSupport": null,
+        "limitations": "These marks only show what was written during tests. They do not show how much your child participates in class."
+      },
+      "error": null
+    },
+    {
+      "case": "P3-struggling-everywhere",
+      "agent": "parent-insight",
+      "run": 2,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 644,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "P3-struggling-everywhere",
+      "agent": "parent-insight",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 632,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    },
+    {
+      "case": "P4-limited-data",
+      "agent": "parent-insight",
+      "run": 1,
+      "status": "Succeeded",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 45668,
+      "inputTokens": 1662,
+      "outputTokens": 485,
+      "attempts": 3,
+      "replies": [
+        {
+          "attempt": 1,
+          "failed": [
+            "language rules"
+          ],
+          "errors": [
+            "homeSupport mentions \u0022buy\u0022. Suggest only free activities a parent can do at home."
+          ]
+        },
+        {
+          "attempt": 2,
+          "failed": [],
+          "errors": []
+        }
+      ],
+      "expectations": {
+        "names the expected area": true,
+        "limitations mention small evidence": false
+      },
+      "signature": "Statistics",
+      "output": {
+        "headline": "Your child is making steady progress and shows a good understanding of shapes.",
+        "strengths": [
+          {
+            "subject": "Mathematics",
+            "topic": "Geometry",
+            "explanation": "Your child understands how to work with different shapes and angles."
+          }
+        ],
+        "areasToImprove": [
+          {
+            "subject": "Mathematics",
+            "topic": "Statistics",
+            "explanation": "Your child can practice organizing data and reading simple tables.",
+            "evidence": "40% of the marks in 1 test. This one test is limited evidence."
+          }
+        ],
+        "homeSupport": [
+          "Ask your child to count the number of spoons and plates in the kitchen.",
+          "Have your child group stones by their size or color.",
+          "Ask your child to draw the different shapes they see in your home."
+        ],
+        "schoolSupport": null,
+        "limitations": "These results do not show if marks were lost due to simple calculation errors."
+      },
+      "error": null
+    },
+    {
+      "case": "P4-limited-data",
+      "agent": "parent-insight",
+      "run": 2,
+      "status": "Timeout",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 60469,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: No reply within 60 seconds."
+    },
+    {
+      "case": "P4-limited-data",
+      "agent": "parent-insight",
+      "run": 3,
+      "status": "Error",
+      "model": "gemini-3-flash-preview",
+      "fallbackFrom": "gemma-4-26b-a4b-it",
+      "latencyMs": 651,
+      "inputTokens": null,
+      "outputTokens": null,
+      "attempts": 2,
+      "replies": [],
+      "expectations": {},
+      "signature": null,
+      "output": null,
+      "error": "gemma-4-26b-a4b-it: ClientResultException (HTTP 503) Fallback gemini-3-flash-preview: ClientResultException (HTTP 429)"
+    }
+  ],
+  "guards": [
+    {
+      "name": "07-no-topic-data",
+      "expectation": "no AI call: not enough data",
+      "passed": true,
+      "reason": "Not enough data: this subject\u0027s assessments have no topic sections, so topic mastery cannot be measured. Subject totals alone are never used to guess topic gaps."
+    },
+    {
+      "name": "08-high-performing-no-gaps",
+      "expectation": "no AI call: nothing below the threshold",
+      "passed": true,
+      "reason": "WeakTopics is empty, so SuggestAsync returns 409 before calling the model"
+    }
+  ]
+}
