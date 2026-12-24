@@ -1,0 +1,60 @@
+{
+  "name": "P1-mixed-with-support",
+  "description": "Strong in English, gap in Algebra, school runs an Algebra group; expect Algebra as the area to work on and the school support mentioned.",
+  "agent": "parent-insight",
+  "input": {
+    "classLevel": "JSS 2",
+    "term": "2026/2027 First term",
+    "subjects": [
+      {
+        "subject": "Mathematics",
+        "total": 54,
+        "grade": "C"
+      },
+      {
+        "subject": "English Language",
+        "total": 76,
+        "grade": "A"
+      },
+      {
+        "subject": "Basic Science",
+        "total": 63,
+        "grade": "B"
+      }
+    ],
+    "average": 64.3,
+    "strengths": [
+      {
+        "subject": "English Language",
+        "topic": "Comprehension",
+        "percent": 84,
+        "assessmentCount": 2
+      },
+      {
+        "subject": "Basic Science",
+        "topic": "Living Things",
+        "percent": 72,
+        "assessmentCount": 2
+      }
+    ],
+    "topicsToWorkOn": [
+      {
+        "subject": "Mathematics",
+        "topic": "Algebra",
+        "percent": 34,
+        "assessmentCount": 3
+      }
+    ],
+    "schoolSupport": [
+      {
+        "subject": "Mathematics",
+        "topic": "Algebra",
+        "whatTheSchoolIsDoing": "A small catch-up group in Algebra for 3 weeks."
+      }
+    ]
+  },
+  "expect": {
+    "mustMentionAreaTopic": "Algebra",
+    "mustHaveSchoolSupport": true
+  }
+}

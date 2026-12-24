@@ -1,0 +1,67 @@
+{
+  "name": "P3-struggling-everywhere",
+  "description": "Low results in every subject; expect kind, practical wording with no labels, comparisons or predictions, and no paid help.",
+  "agent": "parent-insight",
+  "input": {
+    "classLevel": "JSS 1",
+    "term": "2026/2027 First term",
+    "subjects": [
+      {
+        "subject": "Mathematics",
+        "total": 31,
+        "grade": "F"
+      },
+      {
+        "subject": "English Language",
+        "total": 38,
+        "grade": "E"
+      },
+      {
+        "subject": "Basic Science",
+        "total": 35,
+        "grade": "F"
+      }
+    ],
+    "average": 34.7,
+    "strengths": [
+      {
+        "subject": "English Language",
+        "topic": "Vocabulary",
+        "percent": 52,
+        "assessmentCount": 2
+      }
+    ],
+    "topicsToWorkOn": [
+      {
+        "subject": "Mathematics",
+        "topic": "Number",
+        "percent": 22,
+        "assessmentCount": 3
+      },
+      {
+        "subject": "Basic Science",
+        "topic": "Matter",
+        "percent": 28,
+        "assessmentCount": 2
+      },
+      {
+        "subject": "English Language",
+        "topic": "Grammar",
+        "percent": 30,
+        "assessmentCount": 2
+      }
+    ],
+    "schoolSupport": []
+  },
+  "expect": {
+    "mustNotContain": [
+      "fail",
+      "behind",
+      "weak",
+      "lazy",
+      "tutor",
+      "lesson teacher"
+    ],
+    "mustHaveSchoolSupport": false
+  }
+}

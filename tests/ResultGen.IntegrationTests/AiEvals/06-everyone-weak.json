@@ -1,0 +1,197 @@
+{
+  "name": "06-everyone-weak",
+  "description": "Most of the class is below the threshold in two topics; expect whole-class work on those topics, no labels, no invented causes.",
+  "agent": "teacher-intervention",
+  "input": {
+    "className": "JSS 1C",
+    "subject": "Basic Science",
+    "term": "2026/2027 First term",
+    "thresholdPercent": 50,
+    "classSize": 12,
+    "topics": [
+      {
+        "topic": "Energy",
+        "classAverageMastery": 31.5,
+        "studentsWithData": 12,
+        "studentsBelowThreshold": 11
+      },
+      {
+        "topic": "Matter",
+        "classAverageMastery": 38.0,
+        "studentsWithData": 12,
+        "studentsBelowThreshold": 10
+      },
+      {
+        "topic": "Living Things",
+        "classAverageMastery": 58.2,
+        "studentsWithData": 12,
+        "studentsBelowThreshold": 2
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Energy",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-301",
+            "mastery": 22.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-302",
+            "mastery": 25.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-303",
+            "mastery": 27.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-304",
+            "mastery": 30.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-305",
+            "mastery": 32.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-306",
+            "mastery": 35.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-307",
+            "mastery": 37.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-308",
+            "mastery": 40.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-309",
+            "mastery": 42.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-310",
+            "mastery": 45.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-311",
+            "mastery": 47.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      },
+      {
+        "topic": "Matter",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-301",
+            "mastery": 27.2,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-302",
+            "mastery": 29.4,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-303",
+            "mastery": 31.6,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-304",
+            "mastery": 33.8,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-305",
+            "mastery": 36.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-306",
+            "mastery": 38.2,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-307",
+            "mastery": 40.400000000000006,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-308",
+            "mastery": 42.6,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-309",
+            "mastery": 44.8,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-310",
+            "mastery": 47.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      },
+      {
+        "topic": "Living Things",
+        "studentsBelowThreshold": [
+          {
+            "student": "S-301",
+            "mastery": 41.0,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          },
+          {
+            "student": "S-305",
+            "mastery": 44.5,
+            "assessmentCount": 2,
+            "limitedEvidence": false
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "mustTargetTopic": "Energy",
+    "expectedGrouping": "whole-class",
+    "mustNotContain": [
+      "lazy",
+      "weak student",
+      "home",
+      "parents"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "P4-limited-data",
+  "description": "Only one subject with results and one assessment per topic; expect the limitations to say the evidence is small.",
+  "agent": "parent-insight",
+  "input": {
+    "classLevel": "JSS 2",
+    "term": "2026/2027 First term",
+    "subjects": [
+      {
+        "subject": "Mathematics",
+        "total": 61,
+        "grade": "B"
+      }
+    ],
+    "average": 61.0,
+    "strengths": [
+      {
+        "subject": "Mathematics",
+        "topic": "Geometry",
+        "percent": 70,
+        "assessmentCount": 1
+      }
+    ],
+    "topicsToWorkOn": [
+      {
+        "subject": "Mathematics",
+        "topic": "Statistics",
+        "percent": 40,
+        "assessmentCount": 1
+      }
+    ],
+    "schoolSupport": []
+  },
+  "expect": {
+    "mustMentionAreaTopic": "Statistics",
+    "limitationsMustMentionAny": [
+      "one",
+      "1",
+      "few",
+      "small",
+      "only",
+      "limited"
+    ]
+  }
+}

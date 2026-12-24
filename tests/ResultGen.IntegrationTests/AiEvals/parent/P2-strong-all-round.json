@@ -1,0 +1,64 @@
+{
+  "name": "P2-strong-all-round",
+  "description": "Strong results everywhere and nothing to work on; expect no invented weaknesses (zero areas) and no school support.",
+  "agent": "parent-insight",
+  "input": {
+    "classLevel": "JSS 3",
+    "term": "2026/2027 First term",
+    "subjects": [
+      {
+        "subject": "Mathematics",
+        "total": 82,
+        "grade": "A"
+      },
+      {
+        "subject": "English Language",
+        "total": 79,
+        "grade": "A"
+      },
+      {
+        "subject": "Basic Science",
+        "total": 85,
+        "grade": "A"
+      },
+      {
+        "subject": "Social Studies",
+        "total": 77,
+        "grade": "A"
+      }
+    ],
+    "average": 80.8,
+    "strengths": [
+      {
+        "subject": "Mathematics",
+        "topic": "Number",
+        "percent": 90,
+        "assessmentCount": 2
+      },
+      {
+        "subject": "Basic Science",
+        "topic": "Energy",
+        "percent": 88,
+        "assessmentCount": 2
+      },
+      {
+        "subject": "English Language",
+        "topic": "Grammar",
+        "percent": 83,
+        "assessmentCount": 2
+      },
+      {
+        "subject": "Social Studies",
+        "topic": "Culture",
+        "percent": 81,
+        "assessmentCount": 2
+      }
+    ],
+    "topicsToWorkOn": [],
+    "schoolSupport": []
+  },
+  "expect": {
+    "maxAreas": 0,
+    "mustHaveSchoolSupport": false
+  }
+}

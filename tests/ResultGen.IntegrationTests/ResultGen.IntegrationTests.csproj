@@ -23,5 +23,6 @@
   <ItemGroup>
     <!-- Saved evaluation cases for the Teacher Intervention agent (fictional pseudonyms; run in full on Day 6). -->
     <None Include="AiEvals\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="AiEvals\parent\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

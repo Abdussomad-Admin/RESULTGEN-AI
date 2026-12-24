@@ -161,9 +161,11 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             db.AIRecommendations.Add(recommendation);
         }
 
+        // Not student 001: an approved report for parent 1's child would change what the parent report tests see.
+        var reportStudent = await db.Students.FirstAsync(s => s.AdmissionNumber == "GFC/2026/002");
         var report = new ParentReport
         {
-            TermId = term.Id, StudentId = student.Id, SchoolClassId = schoolClass.Id, PromptVersion = PromptLibrary.ParentInsightV1,
+            TermId = term.Id, StudentId = reportStudent.Id, SchoolClassId = schoolClass.Id, PromptVersion = PromptLibrary.ParentInsightV1,
             Model = "sweep", Status = RecommendationStatus.Approved, OutputJson = "{}", EvidenceJson = "{}", CreatedAt = DateTimeOffset.UtcNow,
         };
         var job = new AiJob

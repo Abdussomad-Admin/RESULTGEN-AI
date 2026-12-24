@@ -102,11 +102,11 @@ public sealed class LiveAiSmokeTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_five_saved_evaluation_cases_are_valid_inputs()
+    public void The_saved_teacher_evaluation_cases_are_valid_inputs()
     {
         var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AiEvals"), "*.json").Order().ToList();
 
-        Assert.Equal(5, files.Count);
+        Assert.Equal(6, files.Count);
         foreach (var file in files)
         {
             var input = LoadCase(Path.GetFileName(file));
@@ -119,5 +119,24 @@ public sealed class LiveAiSmokeTests(ITestOutputHelper output)
     {
         var node = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "AiEvals", fileName)))!;
         return node["input"].Deserialize<TeacherInterventionInput>(InterventionPlanValidator.Json)!;
+    }
+}
+
+public sealed class ParentEvaluationCaseTests
+{
+    [Fact]
+    public void The_saved_parent_evaluation_cases_are_valid_inputs_without_names()
+    {
+        var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AiEvals", "parent"), "*.json").Order().ToList();
+
+        Assert.Equal(4, files.Count);
+        foreach (var file in files)
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+            var input = node["input"].Deserialize<ParentInsightInput>(InterventionPlanValidator.Json)!;
+            Assert.NotEmpty(input.Subjects);
+            Assert.Matches(@"^JSS \d$", input.ClassLevel);
+            Assert.DoesNotMatch(@"S-\d+", node["input"]!.ToJsonString());
+        }
     }
 }
