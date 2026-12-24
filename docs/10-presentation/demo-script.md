@@ -6,9 +6,11 @@ You record this in your own voice. Change any wording that does not sound like y
 - **Generate the AI drafts early.** The free AI tier answered only 28% of evaluation runs. Create one intervention plan
   and one parent report until each succeeds, and leave both **Pending**. Record them being reviewed. If you say they
   were prepared earlier, nobody is misled.
-- Run `start-dev.ps1`. Sign in as `teacher1@greenfield.demo` in one browser profile, and as `admin@greenfield.demo` and
-  `parent1@greenfield.demo` in others.
-- A parent report needs published results: as admin, publish JSS 2A first.
+- Double-click `start-dev.cmd` and use the web address it prints. Sign in as `teacher1@greenfield.demo`
+  in one browser profile, and as `admin@greenfield.demo` and `parent1@greenfield.demo` in others.
+- A parent report needs published results: as admin, check that JSS 2A shows **Published**.
+- `parent1` sees only their own children (Chioma and Musa). Approving another student's report shows nothing new there,
+  so open Chioma's approved report. To show the same report being approved, draft a new one for Chioma instead.
 - Browser zoom 110%, notifications off, no password or terminal on screen.
 
 ## Script
@@ -19,7 +21,7 @@ You record this in your own voice. Change any wording that does not sound like y
 | 0:40 | Teacher: Learning insights, JSS 2A Mathematics | "Marks are recorded by topic, so we can see that Algebra is the weakest, who needs help, and the evidence." |
 | 1:05 | Click a student | "Every percentage shows which assessments it came from." |
 | 1:20 | AI reviews: open the pending plan | "From that evidence, an AI agent drafted this plan. It never saw a name, only codes. I prepared it earlier. The teacher can edit, approve or reject it." Approve it. |
-| 1:50 | Pending parent report, approve, switch to parent | "A second agent drafts a plain-language report. Parents see it only after a teacher approves." |
+| 1:50 | Pending parent report, approve it, then switch to `parent1`, My children: Chioma's report | "A second agent drafts a plain-language report. Parents see it only after a teacher approves. Here is one already approved, as a parent sees it." |
 | 2:15 | Interventions: Algebra catch-up group | "Then we reassess. Four improved, one stayed about the same, one declined. We call this measured change, not proof." |
 | 2:40 | Architecture diagram | "Numbers come from code, words from AI, decisions from teachers. Each school's data is kept separate, and all data here is fictional." |
 | 2:52 | Title | "ResultGen AI: from results to understanding." |
