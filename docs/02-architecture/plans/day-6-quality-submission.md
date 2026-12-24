@@ -1,7 +1,7 @@
 # Day 6 Plan: Reliability, Evaluation, Security Checks and Submission Materials
 
 **Status:** Approved by Abdulqayyum ("just fix everything"), 23 December 2026
-**Deadline:** ForgeHacks, Saturday 27 December 2026, 12:00 PM ET (6:00 PM WAT). Target: submit by 12:00 noon WAT.
+**Deadline:** ForgeHacks, Sunday 27 December 2026, 12:00 PM ET (6:00 PM WAT). Target: submit by 12:00 noon WAT.
 
 ## 1. Goal
 Turn a working MVP into a **trustworthy, demo-ready** submission. No big new features: fix the known weak spots, measure real quality, and produce the materials judges will see.
@@ -34,5 +34,5 @@ Turn a working MVP into a **trustworthy, demo-ready** submission. No big new fea
 - README refresh: screenshots, how to run it, the architecture overview, and an AI-use disclosure.
 - **You record the demo video** (I'll give you the script and checklist). It's your voice and your submission.
 
-## 6. Day 7 (Saturday) buffer
+## 6. Day 7 (Sunday 27 December) buffer
 Only fixes, final checks and submission. Submit by noon WAT.

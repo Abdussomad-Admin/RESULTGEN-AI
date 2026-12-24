@@ -80,13 +80,13 @@ submission instead of faking it.
 ### Day-by-day plan (Nigerian time)
 | Day | Date | Goal |
 |---|---|---|
-| 1 | Sun 21 Dec | Approve this report. Short product brief + MVP requirements. Check installed tools, install PostgreSQL. Create git repo. Scaffold the solution (after approval). |
-| 2 | Mon 22 Dec | Database model + migrations, tenancy, sign-in and roles, academic setup screens, seed data |
-| 3 | Tue 23 Dec | Assessments with topics, CSV import, grading config, result calculation + unit tests, PDF report card |
-| 4 | Wed 24 Dec | Learning Analytics engine, AI foundation, Teacher Intervention agent + review screen |
-| 5 | Thu 25 Dec | Parent Insight agent, intervention loop with before/after, dashboards |
-| 6 | Fri 26 Dec | Tenant-isolation and AI tests, evaluation run, docs, diagram, demo video, Devpost draft |
-| Buffer | Sat 27 Dec | Fixes only. **Submit by noon Nigerian time**, 6 hours before the 6 PM deadline. |
+| 1 | Mon 21 Dec | Approve this report. Short product brief + MVP requirements. Check installed tools, install PostgreSQL. Create git repo. Scaffold the solution (after approval). |
+| 2 | Tue 22 Dec | Database model + migrations, tenancy, sign-in and roles, academic setup screens, seed data |
+| 3 | Wed 23 Dec | Assessments with topics, CSV import, grading config, result calculation + unit tests, PDF report card |
+| 4 | Thu 24 Dec | Learning Analytics engine, AI foundation, Teacher Intervention agent + review screen |
+| 5 | Fri 25 Dec | Parent Insight agent, intervention loop with before/after, dashboards |
+| 6 | Sat 26 Dec | Tenant-isolation and AI tests, evaluation run, docs, diagram, demo video, Devpost draft |
+| Buffer | Sun 27 Dec | Fixes only. **Submit by noon Nigerian time**, 6 hours before the 6 PM deadline. |
 
 ### Hackathon "new work" evidence
 All of ResultGen AI is built during the hackathon. A git history with dated commits plus
