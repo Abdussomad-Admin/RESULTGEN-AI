@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ResultGen.Infrastructure.Persistence;
 using ResultGen.Infrastructure.Seeding;
 
 namespace ResultGen.IntegrationTests.Infrastructure;
@@ -19,11 +17,9 @@ public sealed class PostgresApiFixture : IAsyncLifetime
     {
         if (!TestDatabase.IsConfigured) return;
 
+        await TestDatabase.RecreateAsync(TestDatabase.ConnectionString!);
         Factory = new ApiFactory(TestDatabase.ConnectionString);
         await using var scope = Factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ResultGenDbContext>();
-        await db.Database.EnsureDeletedAsync();
-        await db.Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
     }
 

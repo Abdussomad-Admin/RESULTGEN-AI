@@ -253,6 +253,35 @@ public sealed class InterventionAndParentReportTests(PostgresApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await teacher1.GetAsync("/api/v1/my-children")).StatusCode);
     }
 
+    /// <summary>The dashboard loads all classes in one batch; it must agree with each class's own insights page.</summary>
+    [PostgresFact]
+    public async Task Learning_dashboard_shows_the_same_numbers_as_the_insights_pages()
+    {
+        foreach (var email in new[] { Greenfield.AdminEmail, Greenfield.TeacherEmail(1), Greenfield.TeacherEmail(2) })
+        {
+            var client = await fixture.SignInAsync(email);
+            var term = await TermIdAsync(client);
+            var expected = new List<(string Class, string Subject, string Topic, decimal Mastery, int Below, int WithData)>();
+            foreach (var option in (await client.GetFromJsonAsync<JsonArray>($"/api/v1/insights/options?termId={term}"))!)
+            {
+                var page = (await client.GetFromJsonAsync<JsonNode>($"/api/v1/insights/classes/{term}/{option!["schoolClassId"]}/{option["subjectId"]}"))!;
+                if (!(bool)page["enoughData"]! || page["topicsWeakestFirst"]![0]!["averageMastery"] is not { } mastery) continue;
+                var top = page["topicsWeakestFirst"]![0]!;
+                expected.Add(((string)page["className"]!, (string)page["subjectName"]!, (string)top["name"]!, (decimal)mastery,
+                    (int)top["studentsBelowThreshold"]!, (int)top["studentsWithData"]!));
+            }
+
+            var shown = (await client.GetFromJsonAsync<JsonNode>("/api/v1/dashboard/learning"))!["weakestTopics"]!.AsArray()
+                .Select(w => ((string)w!["className"]!, (string)w["subjectName"]!, (string)w["topicName"]!, (decimal)w["averageMastery"]!,
+                    (int)w["studentsBelowThreshold"]!, (int)w["studentsWithData"]!)).ToList();
+
+            Assert.NotEmpty(shown);
+            Assert.Equal(Math.Min(6, expected.Count), shown.Count);
+            Assert.All(shown, s => Assert.Contains(s, expected));
+            Assert.Equal(expected.Select(e => e.Mastery).Order().Take(6), shown.Select(s => s.Item4));
+        }
+    }
+
     // ---- helpers ----
 
     /// <summary>A valid report for whatever evidence the API sent: a strength from the first subject, no areas, and

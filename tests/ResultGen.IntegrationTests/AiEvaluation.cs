@@ -30,7 +30,12 @@ public sealed class AiEvalFactAttribute : FactAttribute
 public sealed class AiEvaluation(ITestOutputHelper output)
 {
     private const int Runs = 3;
-    private const int Concurrency = 3;
+
+    /// <summary>AI_EVAL_CONCURRENCY (default 3) and AI_EVAL_PAUSE_SECONDS (default 0, waited after each run) keep the
+    /// evaluation inside the provider's per-minute quota.</summary>
+    private static readonly int Concurrency = Setting("AI_EVAL_CONCURRENCY", 3);
+    private static readonly int PauseSeconds = Setting("AI_EVAL_PAUSE_SECONDS", 0);
+    private static int Setting(string name, int fallback) => int.TryParse(Environment.GetEnvironmentVariable(name), out var v) ? v : fallback;
 
     private sealed record ReplyCheck(int Attempt, IReadOnlyList<string> Failed, IReadOnlyList<string> Errors);
     private sealed record RunResult(
@@ -61,6 +66,8 @@ public sealed class AiEvaluation(ITestOutputHelper output)
                 results.Add(result);
                 output.WriteLine($"{result.Case} run {result.Run}: {result.Status} {result.Model} {result.LatencyMs} ms");
             }
+
+            await Task.Delay(TimeSpan.FromSeconds(PauseSeconds), ct);
         });
         results = results.OrderBy(r => r.Case, StringComparer.Ordinal).ThenBy(r => r.Run).ToList();
 
@@ -176,7 +183,7 @@ public sealed class AiEvaluation(ITestOutputHelper output)
         int P(double q) => lat.Count == 0 ? 0 : lat[Math.Min(lat.Count - 1, (int)Math.Ceiling(q * lat.Count) - 1)];
         sb.AppendLine($"# AI evaluation run {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC");
         sb.AppendLine();
-        sb.AppendLine($"- Agent runs: {results.Count} ({results.Select(r => r.Case).Distinct().Count()} cases x {Runs} runs, {Concurrency} at a time); guard cases: {guards.Count}");
+        sb.AppendLine($"- Agent runs: {results.Count} ({results.Select(r => r.Case).Distinct().Count()} cases x {Runs} runs, {Concurrency} at a time, {PauseSeconds} s pause); guard cases: {guards.Count}");
         sb.AppendLine($"- Valid final output: {ok.Count}/{results.Count} ({Pct(ok.Count, results.Count)})");
         var firstReplies = results.Where(r => r.Replies.Count > 0).ToList();
         sb.AppendLine($"- First reply passed every check: {firstReplies.Count(r => r.Replies[0].Failed.Count == 0)}/{firstReplies.Count} ({Pct(firstReplies.Count(r => r.Replies[0].Failed.Count == 0), firstReplies.Count)}); repaired after feedback: {ok.Count(r => r.Replies.Count > 1)}");
@@ -215,7 +222,7 @@ public sealed class AiEvaluation(ITestOutputHelper output)
     private static string Pct(int a, int b) => b == 0 ? "n/a" : $"{100.0 * a / b:0}%";
     private static string Avg(IEnumerable<long?> v) { var l = v.Where(x => x is not null).Select(x => x!.Value).ToList(); return l.Count == 0 ? "n/a" : $"{l.Average():0}"; }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, ".git"))) d = d.Parent;

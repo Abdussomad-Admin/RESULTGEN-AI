@@ -41,10 +41,11 @@ public sealed class LearningDashboardService(
         if (termId is { } id)
         {
             var term = await insights.TermAsync(id, ct);
-            foreach (var option in await insights.OptionsAsync(id, ct))
+            var options = await insights.OptionsAsync(id, ct);
+            var inputs = await insights.LoadManyAsync(term, options.Select(o => (o.SchoolClassId, o.SubjectId)).ToList(), ct);
+            foreach (var option in options)
             {
-                var data = await insights.LoadAsync(term, option.SchoolClassId, option.SubjectId, ct);
-                var result = MasteryCalculator.Calculate(data.Input);
+                var result = MasteryCalculator.Calculate(inputs[(option.SchoolClassId, option.SubjectId)]);
                 var top = result.TopicsWeakestFirst.FirstOrDefault();
                 if (!result.EnoughData || top?.AverageMastery is null) continue;
                 weakest.Add(new WeakTopicDto(id, option.SchoolClassId, option.ClassName, option.SubjectId, option.SubjectName,

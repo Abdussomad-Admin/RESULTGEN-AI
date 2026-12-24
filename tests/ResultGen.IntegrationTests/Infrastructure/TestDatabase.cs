@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using ResultGen.Core.Tenancy;
+using ResultGen.Infrastructure.Persistence;
 using ResultGen.Infrastructure;
 
 namespace ResultGen.IntegrationTests.Infrastructure;
@@ -32,6 +35,17 @@ public static class TestDatabase
     public static string? ConnectionString => Value.Value;
 
     public static bool IsConfigured => ConnectionString is not null;
+
+    /// <summary>Drops and migrates a test database. Call it before the test API starts: the API's AiJobWorker opens
+    /// connections as soon as it runs, and dropping the database would kill them while the pool still offers them
+    /// ("connection was forcibly closed"), failing every test at random.</summary>
+    public static async Task RecreateAsync(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<ResultGenDbContext>().UseNpgsql(connectionString).Options;
+        await using var db = new ResultGenDbContext(options, new TenantContext());
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+    }
 }
 
 /// <summary>A [Fact] that is skipped, with a clear reason, when no PostgreSQL connection string is configured.</summary>
