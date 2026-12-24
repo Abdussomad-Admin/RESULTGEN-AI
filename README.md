@@ -1,20 +1,76 @@
 # ResultGen AI
 
-**An Agentic Learning Intelligence Platform. From Results to Understanding.**
+**From results to understanding.** ResultGen AI turns school results into evidence teachers and parents can act on:
+topic-level learning gaps, teacher-approved AI support plans, plain-language parent reports, and an honest look at
+what changed afterwards.
 
-ResultGen AI turns academic results and assessment records into actionable educational
-intelligence: topic-level learning gaps, personalised learning paths, teacher intervention
-recommendations, parent-friendly reports, and tracking of whether interventions actually help.
+Built for ForgeHacks, December 2026. All schools, people and scores in this project are fictional.
 
-## Current status
+![Learning insights: weakest topics and the students who need support](docs/images/learning-insights.jpg)
 
-**Phase 1 (Product definition) and Day 1 setup, 21 December 2026.** Discovery report approved. Building toward the ForgeHacks submission on 27 December 2026.
+## What it does
+- **Results:** score entry, CSV import with preview, configurable grading, positions, publishing and PDF report cards
+- **Learning insights:** topic mastery and gaps per student and class, with the assessments behind every number
+- **Two AI agents:** one drafts intervention plans for teachers, one drafts reports for parents; staff review every draft
+- **Intervention tracking:** a frozen baseline, a reassessment and the measured change, with its limits stated
+- **Separate schools and roles:** administrators, teachers and parents see only what they should
 
-- Discovery report: [docs/00-discovery/01-greenfield-discovery-report.md](docs/00-discovery/01-greenfield-discovery-report.md)
-- Product requirements (MVP): [docs/01-product/product-requirements.md](docs/01-product/product-requirements.md)
-- Documentation plan: [docs/README.md](docs/README.md)
+| Admin dashboard | Measured change after support |
+|---|---|
+| ![Admin dashboard](docs/images/admin-dashboard.jpg) | ![Measured change with its caveats](docs/images/intervention-measured-change.jpg) |
 
-## Working rules
+## How it works
+**Numbers come from code. Words come from AI. Decisions come from teachers.**
 
-Inspect before changing. Plan before implementing. Build in small, verified stages. Explain every
-major decision. Never claim something works without testing it. Keep `/docs` in step with the code.
+```mermaid
+flowchart LR
+    UI[React web app] --> API[ASP.NET Core API]
+    API --> CALC[Tested calculators]
+    CALC --> DB[(PostgreSQL)]
+    API --> JOB[Background AI job]
+    JOB -->|evidence, no names| AI[Gemma 4, Gemini Flash as backup]
+    AI --> VAL[Validator]
+    VAL -->|Pending draft| STAFF[Staff review]
+```
+
+More: [presentation](docs/10-presentation/hackathon-presentation.md) ·
+[agents](docs/03-ai/multi-agent-architecture.md) · [decisions (ADRs)](docs/02-architecture/adr/)
+
+## Measured, not claimed (24 December 2026)
+| | Result |
+|---|---|
+| Tests | 216 unit and 68 integration tests pass; 4 opt-in tests are skipped by default |
+| AI quality | 17 of 17 completed evaluation runs were valid |
+| AI availability | Only 17 of 60 runs on the free tier got an answer; real use needs paid or self-hosted capacity |
+| Speed | Median 6 to 205 ms per request, 1,000 students, one laptop, one request at a time |
+
+Details: [AI evaluation](docs/03-ai/ai-evaluation.md) · [performance](docs/08-quality/performance.md) ·
+[security and privacy](docs/06-security/security-and-privacy.md)
+
+**Not ready for real schools yet:** it is not deployed, has had no outside security review, and needs a data-protection review first.
+
+## Run it
+You need Windows, the .NET 10 SDK, Node.js and PostgreSQL 18. Set your database password and demo password once, as described in
+the [setup guide](docs/09-guides/developer-setup.md), then:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
+```
+
+The app opens at http://localhost:5173, and the script prints the demo accounts. The AI features need a free Gemini API key;
+everything else works without one. Stop it with `stop-dev.ps1`.
+
+Run the tests with:
+
+```powershell
+dotnet test
+```
+
+## AI-use disclosure
+- **Building it:** AI coding tools (Claude Code) wrote most of the code, tests and documentation, directed and approved by
+  Abdulqayyum. The [work log](docs/10-presentation/hackathon-work-log.md) lists the commits by day.
+- **Inside the product:** Gemma 4 and Gemini 3 Flash draft plans and reports. They never calculate marks, and receive no
+  student names.
+
+## Documentation
+Start with the [documentation index](docs/README.md).
