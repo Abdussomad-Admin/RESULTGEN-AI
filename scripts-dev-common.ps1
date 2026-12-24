@@ -35,3 +35,11 @@ function Stop-ResultGenServers([int[]]$ports, [string]$root) {
     }
     return $others
 }
+
+# The web app normally uses 5173. If another program has it (for example another project's Vite), use the next free one.
+$ResultGenWebPorts = 5173..5178
+
+function Get-FreeWebPort([int[]]$ports) {
+    foreach ($port in $ports) { if (@(Get-PortOwner $port).Count -eq 0) { return $port } }
+    return $null
+}

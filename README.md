@@ -51,14 +51,14 @@ Details: [AI evaluation](docs/03-ai/ai-evaluation.md) · [performance](docs/08-q
 
 ## Run it
 You need Windows, the .NET 10 SDK, Node.js and PostgreSQL 18. Set your database password and demo password once, as described in
-the [setup guide](docs/09-guides/developer-setup.md), then:
+the [setup guide](docs/09-guides/developer-setup.md), then double-click **`start-dev.cmd`**, or run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
 ```
 
-The app opens at http://localhost:5173, and the script prints the demo accounts. The AI features need a free Gemini API key;
-everything else works without one. Stop it with `stop-dev.ps1`.
+The app opens at http://localhost:5173 (or the next free port), and the script prints the demo accounts. The AI features need a free Gemini API key;
+everything else works without one. Stop it with `stop-dev.cmd`.
 
 Run the tests with:
 

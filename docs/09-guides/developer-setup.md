@@ -71,7 +71,7 @@ dotnet user-secrets list --project src/ResultGen.Api | ForEach-Object { ($_ -spl
 
 ## Quick start: one command
 
-From the repository root:
+Double-click **`start-dev.cmd`** in the repository folder (`stop-dev.cmd` stops it). Or, from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
@@ -87,6 +87,12 @@ To stop everything:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\stop-dev.ps1
 ```
+
+### The app does not open?
+- **"Running scripts is disabled on this system".** Windows blocks `.ps1` files by default, including `npm` itself, so
+  `npm run dev` and `.\start-dev.ps1` fail in a normal PowerShell window. Use `start-dev.cmd`, or type `npm.cmd`.
+- **Only the API is running.** `dotnet run` starts only half the app. The web app must run too.
+- **Another project opens instead.** It is using port 5173. `start-dev.cmd` then picks the next free port and prints it.
 
 ### One way at a time
 Run the API from **one** place: `start-dev.ps1`, **or** F5 in Visual Studio (profile `http`) plus
