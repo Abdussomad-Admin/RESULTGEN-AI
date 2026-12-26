@@ -11,6 +11,8 @@ namespace ResultGen.IntegrationTests.Infrastructure;
 public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
 {
     private readonly Queue<Func<CancellationToken, Task<ChatResponse>>> _replies = new();
+    private readonly Dictionary<string, Func<string, CancellationToken, Task<string>>> _agents = [];
+    private readonly Lock _lock = new();
 
     public bool Configured { get; set; } = true;
     public int TimeoutSeconds { get; set; } = 30;
@@ -40,8 +42,17 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
         return this;
     }
 
+    /// <summary>Always answers one agent, recognised by its prompt, from the user message. For workflows, whose agents
+    /// call at the same time, so that a queue of replies would have no fixed order.</summary>
+    public FakeAiModelProvider Agent(string promptVersion, Func<string, CancellationToken, Task<string>> reply)
+    {
+        _agents[PromptLibrary.Load(promptVersion)] = reply;
+        return this;
+    }
+
     public void Reset()
     {
+        _agents.Clear();
         _replies.Clear();
         Calls.Clear();
         Configured = true;
@@ -80,11 +91,18 @@ public sealed class FakeAiModelProvider : IAiModelProvider, IChatClient
 
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken ct = default)
     {
-        Calls.Add(messages.ToList());
+        var list = messages.ToList();
+        lock (_lock) Calls.Add(list);
+        if (_agents.TryGetValue(list[0].Text, out var agent)) return AnswerAsync(agent(list[1].Text, ct));
         return _replies.Count == 0
             ? throw new InvalidOperationException("The fake AI has no scripted reply left.")
             : _replies.Dequeue()(ct);
     }
+
+    private static async Task<ChatResponse> AnswerAsync(Task<string> reply) => new(new ChatMessage(ChatRole.Assistant, await reply))
+    {
+        Usage = new UsageDetails { InputTokenCount = 700, OutputTokenCount = 200 },
+    };
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken ct = default) =>
         throw new NotSupportedException();

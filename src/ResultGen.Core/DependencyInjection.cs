@@ -44,6 +44,10 @@ public static class DependencyInjection
         services.AddScoped<ResultGen.Core.Ai.InterventionService>();
         services.AddScoped<ResultGen.Core.Ai.ParentReportService>();
         services.AddSingleton<ResultGen.Core.Ai.AiJobSignal>();
+        services.AddScoped<ResultGen.Core.Ai.AgentCaller>();
+        services.AddScoped<ResultGen.Core.Ai.LearningPathService>();
+        services.AddScoped<ResultGen.Core.Ai.Orchestration.ClassReviewAgents>();
+        services.AddScoped<ResultGen.Core.Ai.Orchestration.OrchestrationService>();
         services.AddScoped<ResultGen.Core.Ai.AiJobService>();
         services.AddScoped<ResultGen.Core.Interventions.InterventionTrackingService>();
         services.AddScoped<ResultGen.Core.Dashboard.LearningDashboardService>();

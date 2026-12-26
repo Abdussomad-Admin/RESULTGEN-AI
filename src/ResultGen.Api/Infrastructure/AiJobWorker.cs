@@ -3,7 +3,7 @@ using ResultGen.Core.Ai;
 namespace ResultGen.Api.Infrastructure;
 
 /// <summary>
-/// Runs queued AI jobs one at a time (ADR-0013). Built-in ASP.NET Core BackgroundService: no Hangfire or message
+/// Runs queued AI jobs, two at a time so that a long class review does not hold up everyone else (ADR-0013, ADR-0015). Built-in ASP.NET Core BackgroundService: no Hangfire or message
 /// broker. Wakes when a job is queued, and otherwise checks the database every few seconds (which also picks up
 /// jobs left over from before a restart). Each job runs in its own DI scope, with the tenant set from the job.
 /// </summary>
@@ -11,7 +11,12 @@ public sealed class AiJobWorker(IServiceScopeFactory scopes, AiJobSignal signal,
 {
     private static readonly TimeSpan Poll = TimeSpan.FromSeconds(5);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private const int Workers = 2;
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.WhenAll(Enumerable.Range(0, Workers).Select(_ => WorkAsync(stoppingToken)));
+
+    private async Task WorkAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {

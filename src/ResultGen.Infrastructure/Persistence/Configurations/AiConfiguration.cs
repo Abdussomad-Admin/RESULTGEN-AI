@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ResultGen.Core.Academic;
 using ResultGen.Core.Ai;
+using ResultGen.Core.Ai.Orchestration;
 using ResultGen.Core.Interventions;
 using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
@@ -112,6 +113,79 @@ public sealed class AiJobConfiguration : IEntityTypeConfiguration<AiJob>
         // The worker's queue scan; small because finished jobs are not Queued or Running.
         b.HasIndex(x => new { x.Status, x.CreatedAt });
         b.HasIndex(x => new { x.SchoolId, x.RequestedByUserId, x.CreatedAt });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class LearningPathConfiguration : IEntityTypeConfiguration<LearningPath>
+{
+    public void Configure(EntityTypeBuilder<LearningPath> b)
+    {
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Summary).HasMaxLength(600);
+        b.Property(x => x.Limitations).HasMaxLength(600);
+        b.Property(x => x.PromptVersion).HasMaxLength(50);
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.FallbackFromModel).HasMaxLength(100);
+        b.Property(x => x.OutputJson).HasColumnType("jsonb");
+        b.Property(x => x.EvidenceJson).HasColumnType("jsonb");
+        b.Property(x => x.ReviewNote).HasMaxLength(500);
+        b.HasIndex(x => new { x.SchoolId, x.Status, x.CreatedAt });
+        b.HasIndex(x => new { x.StudentId, x.TermId, x.SubjectId });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Term>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.SchoolClassId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Activities).WithOne().HasForeignKey(x => x.LearningPathId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class LearningPathActivityConfiguration : IEntityTypeConfiguration<LearningPathActivity>
+{
+    public void Configure(EntityTypeBuilder<LearningPathActivity> b)
+    {
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Difficulty).HasMaxLength(20);
+        b.Property(x => x.Text).HasMaxLength(300);
+        b.HasIndex(x => new { x.LearningPathId, x.Week, x.Order });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ResultGen.Core.Assessments.Topic>().WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class OrchestrationRunConfiguration : IEntityTypeConfiguration<OrchestrationRun>
+{
+    public void Configure(EntityTypeBuilder<OrchestrationRun> b)
+    {
+        b.Property(x => x.Workflow).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.SchoolId, x.CreatedAt });
+        b.HasIndex(x => new { x.Status, x.StartedAt });
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Term>().WithMany().HasForeignKey(x => x.TermId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.SchoolClassId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Steps).WithOne().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class OrchestrationStepConfiguration : IEntityTypeConfiguration<OrchestrationStep>
+{
+    public void Configure(EntityTypeBuilder<OrchestrationStep> b)
+    {
+        b.Property(x => x.Key).HasMaxLength(50);
+        b.Property(x => x.WaitsFor).HasMaxLength(300);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Message).HasMaxLength(1000);
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.FallbackFromModel).HasMaxLength(100);
+        b.Property(x => x.PromptVersion).HasMaxLength(50);
+        b.Property(x => x.EvidenceJson).HasColumnType("jsonb");
+        b.Property(x => x.OutputJson).HasColumnType("jsonb");
+        b.Property(x => x.ResultKind).HasMaxLength(30);
+        b.HasIndex(x => new { x.RunId, x.Key }).IsUnique();
         b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
     }
 }

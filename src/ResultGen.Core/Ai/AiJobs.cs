@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ResultGen.Core.Ai.Orchestration;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
 using ResultGen.Core.Tenancy;
@@ -18,7 +19,7 @@ public enum AiRunMode
     Background,
 }
 
-public enum AiJobKind { TeacherIntervention, ParentReport }
+public enum AiJobKind { TeacherIntervention, ParentReport, Orchestration }
 public enum AiJobStatus { Queued, Running, Succeeded, Failed }
 
 /// <summary>
@@ -42,7 +43,7 @@ public sealed class AiJob : Entity, ITenantOwned
     public DateTimeOffset? FinishedAt { get; set; }
     public int Runs { get; set; }
 
-    /// <summary>The AIRecommendation or ParentReport created.</summary>
+    /// <summary>The AIRecommendation or ParentReport created, or the OrchestrationRun (set when it is queued).</summary>
     public Guid? ResultId { get; set; }
 
     /// <summary>A message safe to show the person (never an exception's internals).</summary>
@@ -78,6 +79,7 @@ public sealed class AiJobService(
     TenantContext tenant,
     InterventionService interventions,
     ParentReportService parentReports,
+    OrchestrationService orchestration,
     AiJobSignal signal,
     TimeProvider clock,
     ILogger<AiJobService> logger)
@@ -85,6 +87,10 @@ public sealed class AiJobService(
     /// <summary>A job left Running this long (the API stopped mid-call) is queued again.</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(3);
     public const int MaxRuns = 2;
+
+    /// <summary>A workflow makes several calls, so it may run longer. It is never started twice: its finished steps
+    /// have already saved drafts.</summary>
+    public static readonly TimeSpan OrchestrationStaleAfter = TimeSpan.FromMinutes(12);
 
     public async Task<AiJobDto> QueueInterventionsAsync(SuggestInterventionsRequest request, CancellationToken ct)
     {
@@ -98,7 +104,15 @@ public sealed class AiJobService(
         return await QueueAsync(AiJobKind.ParentReport, JsonSerializer.Serialize(request), ct);
     }
 
-    private async Task<AiJobDto> QueueAsync(AiJobKind kind, string requestJson, CancellationToken ct)
+    /// <summary>Checks, saves the run with its waiting steps, and queues it. The page then polls the run itself.</summary>
+    public async Task<OrchestrationRunDto> QueueRunAsync(StartRunRequest request, CancellationToken ct)
+    {
+        var run = await orchestration.CreateAsync(request, ct);
+        await QueueAsync(AiJobKind.Orchestration, "{}", ct, run.Id);
+        return await orchestration.GetAsync(run.Id, ct);
+    }
+
+    private async Task<AiJobDto> QueueAsync(AiJobKind kind, string requestJson, CancellationToken ct, Guid? resultId = null)
     {
         var job = new AiJob
         {
@@ -108,6 +122,7 @@ public sealed class AiJobService(
             RequestedByUserId = tenant.UserId ?? throw new ForbiddenException("Sign in first."),
             RequestedByRole = tenant.Role ?? throw new ForbiddenException("No school role."),
             CreatedAt = clock.GetUtcNow(),
+            ResultId = resultId,
         };
         db.AiJobs.Add(job);
         await db.SaveChangesAsync(ct);
@@ -136,12 +151,13 @@ public sealed class AiJobService(
         var now = clock.GetUtcNow();
 
         // A job stuck in Running (API stopped during the call) goes back to the queue, at most MaxRuns times.
+        await orchestration.FailInterruptedAsync(now - OrchestrationStaleAfter, now, ct);
         var staleBefore = now - StaleAfter;
         await db.AiJobs.IgnoreQueryFilters()
-            .Where(j => j.Status == AiJobStatus.Running && j.StartedAt < staleBefore && j.Runs < MaxRuns)
+            .Where(j => j.Kind != AiJobKind.Orchestration && j.Status == AiJobStatus.Running && j.StartedAt < staleBefore && j.Runs < MaxRuns)
             .ExecuteUpdateAsync(u => u.SetProperty(j => j.Status, AiJobStatus.Queued), ct);
         await db.AiJobs.IgnoreQueryFilters()
-            .Where(j => j.Status == AiJobStatus.Running && j.StartedAt < staleBefore && j.Runs >= MaxRuns)
+            .Where(j => j.Kind != AiJobKind.Orchestration && j.Status == AiJobStatus.Running && j.StartedAt < staleBefore && j.Runs >= MaxRuns)
             .ExecuteUpdateAsync(u => u
                 .SetProperty(j => j.Status, AiJobStatus.Failed)
                 .SetProperty(j => j.Error, "The request was interrupted. Please try again.")
@@ -175,6 +191,7 @@ public sealed class AiJobService(
                     JsonSerializer.Deserialize<SuggestInterventionsRequest>(job.RequestJson)!, AiRunMode.Background, ct),
                 AiJobKind.ParentReport => await parentReports.RunAsync(
                     JsonSerializer.Deserialize<DraftParentReportRequest>(job.RequestJson)!, AiRunMode.Background, ct),
+                AiJobKind.Orchestration => await orchestration.ExecuteAsync(job.ResultId!.Value, ct),
                 _ => throw new InvalidOperationException($"Unknown job kind {job.Kind}."),
             };
             job.Status = AiJobStatus.Succeeded;

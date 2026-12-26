@@ -44,6 +44,10 @@ public interface IResultGenDbContext
     DbSet<ResultGen.Core.Interventions.Intervention> Interventions { get; }
     DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents { get; }
     DbSet<ResultGen.Core.Ai.AiJob> AiJobs { get; }
+    DbSet<ResultGen.Core.Ai.LearningPath> LearningPaths { get; }
+    DbSet<ResultGen.Core.Ai.LearningPathActivity> LearningPathActivities { get; }
+    DbSet<ResultGen.Core.Ai.Orchestration.OrchestrationRun> OrchestrationRuns { get; }
+    DbSet<ResultGen.Core.Ai.Orchestration.OrchestrationStep> OrchestrationSteps { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

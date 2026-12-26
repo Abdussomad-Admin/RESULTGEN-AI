@@ -48,6 +48,11 @@ public static class PromptLibrary
 {
     public const string TeacherInterventionV1 = "teacher-intervention.v1";
     public const string ParentInsightV1 = "parent-insight.v1";
+    public const string PerformanceAnalysisV1 = "performance-analysis.v1";
+    public const string LearningGapDetectionV1 = "learning-gap-detection.v1";
+    public const string ProgressMonitoringV1 = "progress-monitoring.v1";
+    public const string AssessmentIntelligenceV1 = "assessment-intelligence.v1";
+    public const string LearningPathV1 = "learning-path.v1";
 
     public static string Load(string version)
     {
@@ -201,15 +206,16 @@ public sealed class AiRateLimiter(TimeProvider clock)
     private readonly Dictionary<Guid, Queue<DateTimeOffset>> _calls = [];
     private readonly Lock _lock = new();
 
-    public bool TryAcquire(Guid schoolId, int perMinute)
+    /// <param name="calls">How many model calls the request may make (a class review makes several).</param>
+    public bool TryAcquire(Guid schoolId, int perMinute, int calls = 1)
     {
         var now = clock.GetUtcNow();
         lock (_lock)
         {
             if (!_calls.TryGetValue(schoolId, out var queue)) _calls[schoolId] = queue = new Queue<DateTimeOffset>();
             while (queue.Count > 0 && now - queue.Peek() >= TimeSpan.FromMinutes(1)) queue.Dequeue();
-            if (queue.Count >= perMinute) return false;
-            queue.Enqueue(now);
+            if (queue.Count + calls > perMinute) return false;
+            for (var i = 0; i < calls; i++) queue.Enqueue(now);
             return true;
         }
     }

@@ -44,6 +44,10 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     public DbSet<ResultGen.Core.Interventions.Intervention> Interventions => Set<ResultGen.Core.Interventions.Intervention>();
     public DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents => Set<ResultGen.Core.Interventions.InterventionStudent>();
     public DbSet<ResultGen.Core.Ai.AiJob> AiJobs => Set<ResultGen.Core.Ai.AiJob>();
+    public DbSet<ResultGen.Core.Ai.LearningPath> LearningPaths => Set<ResultGen.Core.Ai.LearningPath>();
+    public DbSet<ResultGen.Core.Ai.LearningPathActivity> LearningPathActivities => Set<ResultGen.Core.Ai.LearningPathActivity>();
+    public DbSet<ResultGen.Core.Ai.Orchestration.OrchestrationRun> OrchestrationRuns => Set<ResultGen.Core.Ai.Orchestration.OrchestrationRun>();
+    public DbSet<ResultGen.Core.Ai.Orchestration.OrchestrationStep> OrchestrationSteps => Set<ResultGen.Core.Ai.Orchestration.OrchestrationStep>();
 
     /// <summary>The keys behind the sign-in cookie (ADR-0014). They belong to the app, not to a school.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

@@ -193,13 +193,14 @@ public sealed class DevelopmentSeeder(
         await SeedInterventionAsync(seed, ct);
     }
 
-    /// <summary>Day 5: the fictional intervention, for Greenfield only (Riverside stays a plain second school).</summary>
+    /// <summary>The fictional intervention and AI workflow runs, for Greenfield only (Riverside stays a plain second school).</summary>
     private async Task SeedInterventionAsync(SchoolSeed seed, CancellationToken ct)
     {
         if (seed != Greenfield) return;
         var teacherEmail = seed.TeacherEmail(1).ToUpperInvariant();
         var teacherId = await db.Users.Where(u => u.NormalizedEmail == teacherEmail).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
         await InterventionSeed.SeedAsync(db, teacherId, logger, ct);
+        if (teacherId is { } teacher) await OrchestrationSeed.SeedAsync(db, tenant.SchoolId!.Value, teacher, configuration, logger, ct);
     }
 
     private static TeacherAssignment Assignment(AppUser teacher, SchoolClass schoolClass, Subject subject, AcademicSession session) =>

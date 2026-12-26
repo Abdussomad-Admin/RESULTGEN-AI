@@ -76,8 +76,12 @@ public sealed class ParentReportsController(ParentReportService service) : ApiCo
 
 /// <summary>The parent's own view (results.view, Linked scope only).</summary>
 [Route("api/v1/my-children")]
-public sealed class MyChildrenController(ParentReportService service) : ApiControllerBase
+public sealed class MyChildrenController(ParentReportService service, LearningPathService paths) : ApiControllerBase
 {
+    [HttpGet("learning-paths")]
+    [HasPermission(Permissions.ResultsView)]
+    public Task<IReadOnlyList<LearningPathViewDto>> LearningPaths(CancellationToken ct) => paths.ForMyChildrenAsync(ct);
+
     [HttpGet]
     [HasPermission(Permissions.ResultsView)]
     public Task<IReadOnlyList<ChildCardDto>> Cards(CancellationToken ct) => service.MyChildrenAsync(ct);
