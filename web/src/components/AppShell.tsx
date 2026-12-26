@@ -42,6 +42,8 @@ import { colors } from '../theme/theme'
 import { formatDate, initials } from './format'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { NotificationBell } from './NotificationBell'
+import { Backdrop } from './Backdrop'
+import { Logo } from './Logo'
 import { GlassPanel } from './GlassPanel'
 
 const sidebarWidth = 272
@@ -89,6 +91,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 2 }}>
+      <Box sx={{ px: 1, pt: 0.5 }}><Logo size={22} /></Box>
       <Box
         sx={{
           display: 'flex',
@@ -96,7 +99,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           gap: 1.5,
           p: 1.5,
           borderRadius: '18px',
-          bgcolor: 'rgba(255,255,255,0.05)',
+          bgcolor: colors.inset,
           border: `1px solid ${colors.border}`,
         }}
       >
@@ -132,7 +135,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </Box>
 
       {term && (
-        <Box sx={{ p: 2, borderRadius: '18px', bgcolor: 'rgba(79,107,255,0.14)', border: `1px solid rgba(79,107,255,0.35)` }}>
+        <Box sx={{ p: 2, borderRadius: '18px', bgcolor: 'rgba(124,92,255,0.16)', border: `1px solid rgba(124,92,255,0.4)` }}>
           <Typography variant="body2" color="text.secondary">
             Current term
           </Typography>
@@ -173,6 +176,7 @@ export function AppShell() {
 
   return (
     <Box sx={{ display: 'flex', gap: 2, p: { xs: 1, md: 2 }, minHeight: '100vh', alignItems: 'flex-start' }}>
+      <Backdrop dim />
       <GlassPanel
         component="aside"
         sx={{
@@ -202,7 +206,7 @@ export function AppShell() {
           <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)}>
             <MenuIcon />
           </IconButton>
-          <Typography sx={{ fontWeight: 700, flexGrow: 1 }}>ResultGen AI</Typography>
+          <Box sx={{ flexGrow: 1 }}><Logo size={20} /></Box>
           <NotificationBell />
         </Box>
         {isDashboard ? (

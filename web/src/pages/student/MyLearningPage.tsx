@@ -42,7 +42,7 @@ function TopicBars({ topics, color }: { topics: { label: string; percent: number
           </Stack>
           <LinearProgress
             variant="determinate" value={t.percent} aria-label={`${t.label}: ${formatScore(t.percent)}%`}
-            sx={{ height: 8, borderRadius: 4, bgcolor: 'rgba(255,255,255,0.08)', '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 4 } }}
+            sx={{ height: 8, borderRadius: 4, bgcolor: colors.track, '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 4 } }}
           />
         </Box>
       ))}

@@ -53,7 +53,7 @@ function CardTitle({ title, count, action }: { title: string; count?: number; ac
       <Typography variant="h6" component="h2">
         {title}
       </Typography>
-      {count !== undefined && <Chip size="small" label={count} sx={{ bgcolor: 'rgba(255,255,255,0.08)' }} />}
+      {count !== undefined && <Chip size="small" label={count} sx={{ bgcolor: colors.track }} />}
       <Box sx={{ flexGrow: 1 }} />
       {action}
     </Stack>

@@ -14,7 +14,7 @@ export function GlassPanel({ sx, children, ...rest }: BoxProps) {
         {
           backgroundColor: colors.surface,
           border: `1px solid ${colors.border}`,
-          borderRadius: '24px',
+          borderRadius: '28px',
           boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
           backdropFilter: 'blur(18px) saturate(140%)',
           WebkitBackdropFilter: 'blur(18px) saturate(140%)',
@@ -36,7 +36,7 @@ export function InsetCard({ sx, children, ...rest }: BoxProps) {
       {...rest}
       sx={[
         {
-          backgroundColor: 'rgba(255, 255, 255, 0.04)',
+          backgroundColor: colors.inset,
           border: `1px solid ${colors.border}`,
           borderRadius: '20px',
           p: 2.5,

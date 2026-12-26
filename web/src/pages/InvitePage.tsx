@@ -5,6 +5,8 @@ import { ApiError, api } from '../api/client'
 import type { InviteInfo } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { passwordHint } from '../components/ChangePasswordDialog'
+import { Backdrop } from '../components/Backdrop'
+import { Logo } from '../components/Logo'
 import { GlassPanel } from '../components/GlassPanel'
 
 /** Opened from an invite link. The secret is read from behind "#" and sent in the request body only. */
@@ -40,7 +42,9 @@ export function InvitePage() {
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
-      <GlassPanel sx={{ width: '100%', maxWidth: 480, p: { xs: 3, sm: 5 } }}>
+      <Backdrop />
+      <GlassPanel sx={{ width: '100%', maxWidth: 560, p: { xs: 3, sm: 5 } }}>
+        <Box sx={{ mb: 3 }}><Logo size={24} /></Box>
         <Typography variant="h4" component="h1" sx={{ mb: 1 }}>{info ? (info.isNewAccount ? `Welcome, ${info.fullName}` : 'Set a new password') : 'Your invitation'}</Typography>
         {!info && !error && <CircularProgress aria-label="Loading" />}
         {error && <Alert severity="error" sx={{ my: 2 }}>{error}</Alert>}

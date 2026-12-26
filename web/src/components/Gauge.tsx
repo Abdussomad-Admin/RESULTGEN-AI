@@ -15,7 +15,7 @@ export function Gauge({ percent, label }: { percent: number; label: string }) {
             <stop offset="100%" stopColor={colors.teal} />
           </linearGradient>
         </defs>
-        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="16" strokeLinecap="round" />
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke={colors.track} strokeWidth="16" strokeLinecap="round" />
         <path
           d="M 20 100 A 80 80 0 0 1 180 100"
           fill="none"

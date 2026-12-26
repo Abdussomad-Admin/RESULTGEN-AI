@@ -46,14 +46,14 @@ export function ProgressCard({ studentId, title }: { studentId?: string; title?:
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 24, left: -16, bottom: 0 }}>
             <CartesianGrid stroke={colors.border} vertical={false} />
-            <XAxis dataKey="index" tickFormatter={(i: number) => points[i]?.date ?? ''} stroke="#94A3B8" fontSize={12} />
-            <YAxis domain={[0, 100]} unit="%" stroke="#94A3B8" fontSize={12} />
-            {points.map((p, i) => i > 0 && p.term !== points[i - 1].term && <ReferenceLine key={p.index} x={p.index} stroke="#94A3B8" strokeDasharray="4 4" />)}
+            <XAxis dataKey="index" tickFormatter={(i: number) => points[i]?.date ?? ''} stroke={colors.textMuted} fontSize={12} />
+            <YAxis domain={[0, 100]} unit="%" stroke={colors.textMuted} fontSize={12} />
+            {points.map((p, i) => i > 0 && p.term !== points[i - 1].term && <ReferenceLine key={p.index} x={p.index} stroke={colors.textMuted} strokeDasharray="4 4" />)}
             <Tooltip
               labelFormatter={(i) => `${points[Number(i)]?.label ?? ''}, ${points[Number(i)]?.term ?? ''}`} formatter={(v) => [`${formatScore(Number(v))}%`, mine ? 'Your mark' : 'Mark']}
-              contentStyle={{ background: '#111a33', border: `1px solid ${colors.border}`, borderRadius: 12 }}
+              contentStyle={{ background: colors.popover, border: `1px solid ${colors.border}`, borderRadius: 12 }}
             />
-            <Line dataKey="percent" stroke={colors.primary} strokeWidth={3} dot={{ r: 5, fill: colors.primary }} isAnimationActive={false} />
+            <Line dataKey="percent" stroke={colors.violetText} strokeWidth={3} dot={{ r: 5, fill: colors.violetText }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </Box>
