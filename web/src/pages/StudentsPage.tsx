@@ -20,10 +20,11 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import UploadIcon from '@mui/icons-material/UploadFileOutlined'
 import { api, query } from '../api/client'
-import type { AcademicSession, Gender, Paged, SchoolClass, Student, StudentImportResult, StudentImportRow } from '../api/types'
+import type { InviteCreated, AcademicSession, Gender, Paged, SchoolClass, Student, StudentImportResult, StudentImportRow } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { FileImportDialog } from '../components/FileImportDialog'
 import { FormDialog } from '../components/FormDialog'
+import { OneTimeLinkDialog } from '../components/OneTimeLinkDialog'
 import { PageHeader } from '../components/PageHeader'
 import { QueryState } from '../components/QueryState'
 import { useFormMutation } from '../components/useFormMutation'
@@ -108,6 +109,8 @@ export function StudentsPage() {
     () => setLogin(null),
   )
   const [removing, setRemoving] = useState<Student | null>(null)
+  const [created, setCreated] = useState<InviteCreated | null>(null)
+  const reset = useFormMutation((id: string) => api<InviteCreated>(`/api/v1/students/${id}/login/password-link`, 'POST'), [], setCreated)
   const removeLogin = useFormMutation(() => api(`/api/v1/students/${removing?.id}/login`, 'DELETE'), [['students']], () => setRemoving(null))
 
   const queryClient = useQueryClient()
@@ -191,7 +194,10 @@ export function StudentsPage() {
                         {s.currentClass ? 'Change class' : 'Enrol'}
                       </Button>
                       {s.hasLogin ? (
-                        <Button size="small" color="warning" onClick={() => { removeLogin.reset(); setRemoving(s) }}>Remove login</Button>
+                        <>
+                          <Button size="small" disabled={reset.busy} aria-label={`Password link for ${s.firstName} ${s.lastName}`} onClick={() => reset.submit(s.id)}>Password link</Button>
+                          <Button size="small" color="warning" onClick={() => { removeLogin.reset(); setRemoving(s) }}>Remove login</Button>
+                        </>
                       ) : (
                         <Button size="small" onClick={() => { saveLogin.reset(); setLogin({ student: s, email: '', password: '' }) }}>Create login</Button>
                       )}
@@ -218,6 +224,8 @@ export function StudentsPage() {
         </TableContainer>
       )}
 
+      {reset.error && <Alert severity="error" sx={{ mt: 2 }}>{reset.error}</Alert>}
+      {created && <OneTimeLinkDialog created={created} warning="Send it only to this student: whoever opens it can set the password. Older links for them stop working." onClose={() => setCreated(null)} />}
       {importing && (
         <FileImportDialog<StudentImportRow, StudentImportResult>
           title="Import a student list"

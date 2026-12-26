@@ -63,6 +63,7 @@ public sealed class SchoolInviteConfiguration : IEntityTypeConfiguration<ResultG
         b.Property(x => x.UsedAt).IsConcurrencyToken();
         b.HasIndex(x => x.TokenHash).IsUnique();
         b.HasOne(x => x.School).WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

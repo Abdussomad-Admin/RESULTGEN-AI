@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material'
+import { Alert, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { api } from '../api/client'
-import type { SchoolRole, SchoolUser } from '../api/types'
+import type { InviteCreated, SchoolRole, SchoolUser } from '../api/types'
 import { FormDialog } from '../components/FormDialog'
+import { OneTimeLinkDialog } from '../components/OneTimeLinkDialog'
 import { PageHeader } from '../components/PageHeader'
 import { QueryState } from '../components/QueryState'
 import { useFormMutation } from '../components/useFormMutation'
@@ -15,6 +16,8 @@ export function PeoplePage() {
   const users = useQuery({ queryKey: ['users'], queryFn: () => api<SchoolUser[]>('/api/v1/users') })
   const [form, setForm] = useState<UserForm | null>(null)
   const create = useFormMutation(() => api('/api/v1/users', 'POST', form), [['users']], () => setForm(null))
+  const [created, setCreated] = useState<InviteCreated | null>(null)
+  const reset = useFormMutation((id: string) => api<InviteCreated>(`/api/v1/users/${id}/password-link`, 'POST'), [], setCreated)
 
   return (
     <>
@@ -31,6 +34,7 @@ export function PeoplePage() {
           </Button>
         }
       />
+      {reset.error && <Alert severity="error" sx={{ mb: 2 }}>{reset.error}</Alert>}
       <QueryState isLoading={users.isLoading} error={users.error} />
       {users.data && (
         <TableContainer component={Paper}>
@@ -41,6 +45,7 @@ export function PeoplePage() {
                 <TableCell>Email</TableCell>
                 <TableCell>Role</TableCell>
                 <TableCell>Status</TableCell>
+                <TableCell align="right">Forgot the password?</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -50,12 +55,17 @@ export function PeoplePage() {
                   <TableCell>{u.email}</TableCell>
                   <TableCell>{u.role === 'SchoolAdmin' ? 'School admin' : u.role}</TableCell>
                   <TableCell>{u.isLockedOut ? <Chip label="Locked" color="warning" size="small" /> : 'Active'}</TableCell>
+                  <TableCell align="right">
+                    {u.role === 'SchoolAdmin' ? 'Ask the platform owner'
+                      : <Button size="small" disabled={reset.busy} aria-label={`Password link for ${u.fullName}`} onClick={() => reset.submit(u.id)}>Password link</Button>}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
       )}
+      {created && <OneTimeLinkDialog created={created} warning="Send it only to this person: whoever opens it can set the password. Older links for them stop working." onClose={() => setCreated(null)} />}
       <FormDialog
         open={form !== null}
         title="Add teacher or parent"

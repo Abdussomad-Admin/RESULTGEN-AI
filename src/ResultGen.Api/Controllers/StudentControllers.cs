@@ -8,7 +8,7 @@ using ResultGen.Core.Students;
 namespace ResultGen.Api.Controllers;
 
 [Route("api/v1/students")]
-public sealed class StudentsController(StudentService service, UserService users, StudentImportService imports) : ApiControllerBase
+public sealed class StudentsController(StudentService service, UserService users, StudentImportService imports, ResultGen.Core.Platform.PlatformService links, IConfiguration configuration) : ApiControllerBase
 {
     /// <summary>Students the caller may see: whole school (admin), assigned classes (teacher), own children (parent).</summary>
     [HttpGet]
@@ -69,6 +69,15 @@ public sealed class StudentsController(StudentService service, UserService users
     {
         await users.CreateStudentLoginAsync(id, request, ct);
         return NoContent();
+    }
+
+    /// <summary>A one-time link, valid for 24 hours, with which the student sets a new password (ADR-0020).</summary>
+    [HttpPost("{id:guid}/login/password-link")]
+    [HasPermission(Permissions.StudentsManage)]
+    public async Task<ActionResult<ResultGen.Core.Platform.InviteCreatedDto>> PasswordLink(Guid id, CancellationToken ct)
+    {
+        if (configuration.GetValue("Demo:SharedAccounts", false)) throw new ConflictException("The demo accounts are shared, so their passwords cannot be reset.");
+        return StatusCode(StatusCodes.Status201Created, await links.CreateStudentResetLinkAsync(id, ct));
     }
 
     [HttpDelete("{id:guid}/login")]

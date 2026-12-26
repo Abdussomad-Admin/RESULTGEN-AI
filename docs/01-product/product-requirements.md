@@ -91,7 +91,7 @@
 Seven agents run by one orchestrator, learning paths, student logins, Excel import, marks per question, school setup with invite links,
 the activity log page, released tests with notifications and a deployable Docker image.
 
-**Still not built:** WAEC grading, OCR, email or SMS, self-service password reset, data export and deletion, and load testing with many users.
+**Still not built:** WAEC grading, OCR, email or SMS, password reset by email (admins give a one-time link instead), data export and deletion, and load testing with many users.
 
 ## 2. Non-functional requirements
 | ID | Requirement | How we verify |

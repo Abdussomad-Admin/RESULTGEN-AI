@@ -42,7 +42,7 @@ know published vulnerabilities on the day they run.
 
 ## Known gaps
 - No multi-factor sign-in, and no email delivery, so no self-service password reset. A school admin can get a
-  new link from the platform owner; teachers, parents and students cannot be reset in the app yet.
+  new link from the platform owner, and gives teachers, parents and students a one-time link (ADR-0020). Whoever opens it first sets the password.
 - Activity log entries made before 26 December may hold an email, an admission number or a review note. Changes made directly in
   the database are not logged.
 - The security headers cover the API. The web host must set its own CSP when the site is deployed.

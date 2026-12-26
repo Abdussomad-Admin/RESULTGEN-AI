@@ -137,6 +137,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             _ when route.Contains("parent-reports") || route.Contains("my-children") => ids["parentReportId"],
             _ when route.Contains("ai/jobs") => ids["jobId"],
             _ when route.Contains("students") => ids["studentId"],
+            _ when route.Contains("users/") => ids["teacherUserId"],
             _ when route.Contains("parent-links") => ids["parentLinkId"],
             _ => null,
         },

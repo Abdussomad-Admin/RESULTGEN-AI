@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { api } from '../api/client'
 import type { InviteCreated, PlatformSchool } from '../api/types'
 import { FormDialog } from '../components/FormDialog'
 import { GlassPanel } from '../components/GlassPanel'
+import { OneTimeLinkDialog } from '../components/OneTimeLinkDialog'
 import { PageHeader } from '../components/PageHeader'
 import { QueryState } from '../components/QueryState'
 import { formatDate } from '../components/format'
@@ -15,15 +16,12 @@ import { useFormMutation } from '../components/useFormMutation'
 export function PlatformPage() {
   const schools = useQuery({ queryKey: ['platform-schools'], queryFn: () => api<PlatformSchool[]>('/api/v1/platform/schools') })
   const [created, setCreated] = useState<InviteCreated | null>(null)
-  const [copied, setCopied] = useState(false)
   const [form, setForm] = useState<{ name: string; adminFullName: string; adminEmail: string } | null>(null)
   const [invite, setInvite] = useState<{ school: PlatformSchool; fullName: string; email: string } | null>(null)
-  const show = (result: InviteCreated) => { setForm(null); setInvite(null); setCopied(false); setCreated(result) }
+  const show = (result: InviteCreated) => { setForm(null); setInvite(null); setCreated(result) }
   const create = useFormMutation(() => api<InviteCreated>('/api/v1/platform/schools', 'POST', form), [['platform-schools']], show)
   const sendInvite = useFormMutation(
     () => api<InviteCreated>(`/api/v1/platform/schools/${invite?.school.id}/invites`, 'POST', { fullName: invite?.fullName, email: invite?.email }), [['platform-schools']], show)
-  // The secret sits behind "#", so browsers never send it to a server or write it in a log.
-  const link = created ? `${window.location.origin}/invite#${created.token}` : ''
 
   return (
     <GlassPanel sx={{ minHeight: { md: 'calc(100vh - 32px)' } }}>
@@ -76,20 +74,9 @@ export function PlatformPage() {
         )}
       </FormDialog>
 
-      <Dialog open={created !== null} fullWidth maxWidth="sm">
-        <DialogTitle>Link for {created?.email}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2}>
-            <Alert severity="warning">Copy this link now. It is shown only once. Send it only to this person: whoever opens it first becomes the admin of {created?.schoolName}.</Alert>
-            <TextField label="Invite link" value={link} multiline slotProps={{ input: { readOnly: true } }} onFocus={(e) => e.target.select()} />
-            <Typography variant="body2" color="text.secondary">It works once, until {created && new Date(created.expiresAt).toLocaleString()}.</Typography>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</Button>
-          <Button variant="contained" onClick={() => setCreated(null)}>Done</Button>
-        </DialogActions>
-      </Dialog>
+      {created && (
+        <OneTimeLinkDialog created={created} warning={`Send it only to this person: whoever opens it first becomes the admin of ${created.schoolName}.`} onClose={() => setCreated(null)} />
+      )}
     </GlassPanel>
   )
 }

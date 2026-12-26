@@ -30,4 +30,4 @@ Option 3.
 - The owner must send the link privately. Whoever opens it first becomes the admin.
 - The migration removes the platform right from every account and locks them: the demo seed used to create one with the shared password.
 - An owner who forgets the password sets a new `PlatformOwner:Password` and restarts the app.
-- Admins cannot yet reset a teacher's or parent's forgotten password. This needs email or a similar link, and is the next step.
+- Teachers, parents and students get a similar link from their school admin: see ADR-0020.

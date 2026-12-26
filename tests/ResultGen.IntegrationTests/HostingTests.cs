@@ -158,6 +158,9 @@ public sealed class ProductionStartupTests
             var twoFactor = await client.PostAsJsonAsync("/api/auth/manage/2fa", new { enable = true });
             Assert.Equal(HttpStatusCode.Forbidden, twoFactor.StatusCode);
 
+            var parents = await client.GetFromJsonAsync<System.Text.Json.Nodes.JsonArray>("/api/v1/users?role=Parent");
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/v1/users/{parents![0]!["id"]}/password-link", null)).StatusCode);
+
             // The API explorer and its description are for development only.
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/openapi/v1.json")).StatusCode);
 

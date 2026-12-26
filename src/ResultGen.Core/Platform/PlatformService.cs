@@ -61,6 +61,7 @@ public sealed partial class PlatformService(
     TimeProvider clock)
 {
     public static readonly TimeSpan InviteLifetime = TimeSpan.FromHours(72);
+    public static readonly TimeSpan ResetLifetime = TimeSpan.FromHours(24);
 
     public async Task<IReadOnlyList<PlatformSchoolDto>> ListAsync(CancellationToken ct)
     {
@@ -71,7 +72,7 @@ public sealed partial class PlatformService(
                 db.Students.IgnoreQueryFilters().Count(x => x.SchoolId == s.Id),
                 db.SchoolMemberships.IgnoreQueryFilters().Count(m => m.SchoolId == s.Id && (m.Role == SchoolRole.SchoolAdmin || m.Role == SchoolRole.Teacher)),
                 db.SchoolMemberships.IgnoreQueryFilters().Count(m => m.SchoolId == s.Id && m.Role == SchoolRole.SchoolAdmin),
-                db.SchoolInvites.IgnoreQueryFilters().Where(i => i.SchoolId == s.Id && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
+                db.SchoolInvites.IgnoreQueryFilters().Where(i => i.SchoolId == s.Id && i.UserId == null && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
                     .Max(i => (DateTimeOffset?)i.ExpiresAt)))
             .ToListAsync(ct);
     }
@@ -116,12 +117,37 @@ public sealed partial class PlatformService(
         if (await users.FindByEmailAsync(request.Email.Trim()) is { } existing && !await IsAdminHereAsync(existing.Id, ct))
             throw new ConflictException("This email already belongs to another account, so it cannot become this school's admin.");
 
-        var email = request.Email.Trim().ToLower();
-        var now = clock.GetUtcNow();
-        foreach (var old in await db.SchoolInvites.Where(i => i.Email.ToLower() == email && i.UsedAt == null && i.RevokedAt == null).ToListAsync(ct)) old.RevokedAt = now;
+        await RevokeOpenAsync(request.Email, ct);
         var invite = AddInvite(school, request.FullName, request.Email, ownerId);
         await db.SaveChangesAsync(ct);
         return invite;
+    }
+
+    /// <summary>For a school admin: a link with which one teacher, parent or student of this school sets a new password. The admin
+    /// never learns the password. Another admin's password is reset by the platform owner, so admins cannot take over each other.</summary>
+    public async Task<InviteCreatedDto> CreateResetLinkAsync(Guid userId, CancellationToken ct)
+    {
+        if (tenant.Role != SchoolRole.SchoolAdmin) throw new ForbiddenException("Only a school admin can create a password link.");
+        var adminId = tenant.RequireUserId();
+        var membership = await db.SchoolMemberships.Include(m => m.User).FirstOrDefaultAsync(m => m.UserId == userId, ct) ?? throw new NotFoundException(nameof(AppUser), userId);
+        tenant.RequireScope(membership.Role is SchoolRole.Teacher ? Permissions.TeachersManage : Permissions.StudentsManage);
+        if (!await CanResetAsync(membership.User!, membership.Role, ct))
+            throw new ConflictException("This account cannot be reset here. For an admin, ask the platform owner for a new link.");
+
+        var user = membership.User!;
+        var school = await db.Schools.FirstAsync(s => s.Id == membership.SchoolId, ct);
+        await RevokeOpenAsync(user.Email!, ct);
+        var link = AddInvite(school, user.FullName, user.Email!, adminId, user.Id);
+        await db.SaveChangesAsync(ct);
+        return link;
+    }
+
+    /// <summary>The same, starting from the student record.</summary>
+    public async Task<InviteCreatedDto> CreateStudentResetLinkAsync(Guid studentId, CancellationToken ct)
+    {
+        tenant.RequireScope(Permissions.StudentsManage);
+        var student = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Id == studentId, ct) ?? throw new NotFoundException(nameof(Students.Student), studentId);
+        return await CreateResetLinkAsync(student.UserId ?? throw new ConflictException("This student has no login yet. Create one first."), ct);
     }
 
     public async Task<InviteInfoDto> GetInviteAsync(InviteTokenRequest request, CancellationToken ct)
@@ -134,9 +160,16 @@ public sealed partial class PlatformService(
     public async Task AcceptAsync(AcceptInviteRequest request, CancellationToken ct)
     {
         var invite = await OpenInviteAsync(request.Token, ct);
-        var user = await users.FindByEmailAsync(invite.Email);
+        var isReset = invite.UserId is not null;
+        var user = isReset ? await users.FindByIdAsync(invite.UserId.ToString()!) : await users.FindByEmailAsync(invite.Email);
         tenant.Set(invite.SchoolId, user?.Id, null);
-        if (user is not null && !await IsAdminHereAsync(user.Id, ct)) throw new ConflictException("This email already belongs to another account.");
+        if (isReset)
+        {
+            // Checked again: since the link was made, the login may be gone or the person may have become an admin.
+            var role = user is null ? null : await db.SchoolMemberships.Where(m => m.UserId == user.Id).Select(m => (SchoolRole?)m.Role).FirstOrDefaultAsync(ct);
+            if (role is null || !await CanResetAsync(user!, role.Value, ct)) throw new ConflictException("This link is not valid any more. Ask for a new one.");
+        }
+        else if (user is not null && !await IsAdminHereAsync(user.Id, ct)) throw new ConflictException("This email already belongs to another account.");
 
         // UsedAt is tracked first, so the account and the used link are stored in the same SaveChanges: both or neither.
         invite.UsedAt = clock.GetUtcNow();
@@ -152,7 +185,7 @@ public sealed partial class PlatformService(
             }
             else
             {
-                db.AuditLogs.Add(AuditLog.Create(tenant, "admin-password.reset", nameof(AppUser), user.Id));
+                db.AuditLogs.Add(AuditLog.Create(tenant, isReset ? "password.reset" : "admin-password.reset", nameof(AppUser), user.Id));
                 user.LockoutEnd = null;
                 user.AccessFailedCount = 0;
                 result = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), request.Password ?? "");
@@ -171,16 +204,31 @@ public sealed partial class PlatformService(
     private Task<bool> IsAdminHereAsync(Guid userId, CancellationToken ct) =>
         db.SchoolMemberships.AnyAsync(m => m.UserId == userId && m.Role == SchoolRole.SchoolAdmin, ct);
 
-    private InviteCreatedDto AddInvite(School school, string fullName, string email, Guid ownerId)
+    /// <summary>Only people whose one account belongs to this school alone, and never someone with more rights than a teacher.</summary>
+    private async Task<bool> CanResetAsync(AppUser user, SchoolRole role, CancellationToken ct) =>
+        role != SchoolRole.SchoolAdmin && !user.IsPlatformAdmin
+        && await db.SchoolMemberships.IgnoreQueryFilters().CountAsync(m => m.UserId == user.Id, ct) == 1;
+
+    private async Task RevokeOpenAsync(string address, CancellationToken ct)
+    {
+        var email = address.Trim().ToLower();
+        var now = clock.GetUtcNow();
+        foreach (var old in await db.SchoolInvites.Where(i => i.Email.ToLower() == email && i.UsedAt == null && i.RevokedAt == null).ToListAsync(ct)) old.RevokedAt = now;
+    }
+
+    private InviteCreatedDto AddInvite(School school, string fullName, string email, Guid createdBy, Guid? resetUserId = null)
     {
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var now = clock.GetUtcNow();
         var invite = new SchoolInvite
         {
-            Email = email.Trim(), FullName = fullName.Trim(), TokenHash = Hash(token), CreatedAt = now, ExpiresAt = now + InviteLifetime, CreatedByUserId = ownerId,
+            Email = email.Trim(), FullName = fullName.Trim(), TokenHash = Hash(token), CreatedAt = now, CreatedByUserId = createdBy,
+            ExpiresAt = now + (resetUserId is null ? InviteLifetime : ResetLifetime), UserId = resetUserId,
         };
         db.SchoolInvites.Add(invite);
-        db.AuditLogs.Add(AuditLog.Create(tenant, "admin-invite.created", nameof(SchoolInvite), invite.Id));
+        db.AuditLogs.Add(resetUserId is { } id
+            ? AuditLog.Create(tenant, "password-link.created", nameof(AppUser), id)
+            : AuditLog.Create(tenant, "admin-invite.created", nameof(SchoolInvite), invite.Id));
         return new InviteCreatedDto(school.Id, school.Name, invite.Email, token, invite.ExpiresAt);
     }
 
@@ -192,7 +240,7 @@ public sealed partial class PlatformService(
         var invite = await db.SchoolInvites.IgnoreQueryFilters().Include(i => i.School).FirstOrDefaultAsync(i => i.TokenHash == hash, ct);
         return invite is not null && invite.IsOpen(clock.GetUtcNow())
             ? invite
-            : throw new ConflictException("This link is not valid any more. Links work once and for 72 hours. Ask for a new one.");
+            : throw new ConflictException("This link is not valid any more. Links work once and for a limited time. Ask for a new one.");
     }
 
     /// <summary>Checked in the database on every call, so the right ends at once when it is taken away.</summary>

@@ -14,6 +14,9 @@ public sealed class SchoolInvite : Entity, ITenantOwned
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset ExpiresAt { get; set; }
 
+    /// <summary>Null for an admin invite. Set for a password reset link: it works for exactly this teacher, parent or student.</summary>
+    public Guid? UserId { get; set; }
+
     /// <summary>Set once, when the password is chosen. A concurrency token, so two people cannot use one link at the same time.</summary>
     public DateTimeOffset? UsedAt { get; set; }
 

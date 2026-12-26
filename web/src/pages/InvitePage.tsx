@@ -47,7 +47,7 @@ export function InvitePage() {
         {info && (
           <form onSubmit={(e) => void submit(e)}>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-              {info.isNewAccount ? `You will be an admin of ${info.schoolName}. Choose your password. ` : `For your admin account at ${info.schoolName}. `}You sign in with {info.email}.
+              {info.isNewAccount ? `You will be an admin of ${info.schoolName}. Choose your password. ` : `For your account at ${info.schoolName}. `}You sign in with {info.email}.
             </Typography>
             <Stack spacing={2.5}>
               <input type="hidden" autoComplete="username" value={info.email} readOnly />

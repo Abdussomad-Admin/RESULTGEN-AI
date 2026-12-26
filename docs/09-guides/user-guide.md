@@ -59,8 +59,8 @@ done it. You never see a class position or another student.
 ## Common questions
 | Question | Answer |
 |---|---|
-| I forgot my password | Admins ask the platform owner for a new link. Teachers, parents and students cannot be reset in the app yet |
-| "This link is not valid any more" | It was used, replaced or is older than 72 hours. Ask for a new one |
+| I forgot my password | Teachers and parents: the school admin opens **Teachers & parents** and clicks **Password link**. Students: the same on **Students**. The link works once, for 24 hours; send it privately. Admins ask the platform owner |
+| "This link is not valid any more" | It was used, replaced or is too old (72 hours for an admin invite, 24 hours for a password link). Ask for a new one |
 | I got no notification | The teacher has not released that test, or you have no mark in it, or a parent is not linked to the student. Ask the school |
 | A result is incomplete | A CA or exam mark is missing for that subject |
 | "Not enough data" for a topic | No marks were recorded for that topic. The app does not guess |

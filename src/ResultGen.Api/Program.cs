@@ -31,6 +31,9 @@ builder.Services
     .AddEntityFrameworkStores<ResultGenDbContext>()
     .AddClaimsPrincipalFactory<ResultGenClaimsPrincipalFactory>();
 
+// A changed or reset password ends the sessions opened with the old one within 5 minutes (the default is 30).
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "rg.auth";
