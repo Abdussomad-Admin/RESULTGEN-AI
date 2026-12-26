@@ -29,9 +29,9 @@ export function NotificationList({ items, onOpen }: { items: AppNotification[]; 
     <List disablePadding>
       {items.map((n) => (
         <ListItemButton key={n.id} onClick={() => onOpen(n)} sx={{ borderRadius: '12px', alignItems: 'flex-start', gap: 1.5 }}>
-          <Box aria-hidden sx={{ width: 10, height: 10, mt: 1, borderRadius: '50%', flexShrink: 0, bgcolor: n.isRead ? 'transparent' : colors.primary }} />
+          <Box aria-hidden sx={{ width: 10, height: 10, mt: 1, borderRadius: '50%', flexShrink: 0, bgcolor: n.isRead ? 'transparent' : colors.violetText }} />
           <ListItemText
-            primary={<Typography sx={{ fontWeight: n.isRead ? 400 : 700 }}>{n.title}{!n.isRead && <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}> (new)</Box>}</Typography>}
+            primary={<Typography sx={{ fontWeight: n.isRead ? 400 : 700 }}>{n.title}{!n.isRead && <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' }}> (new)</Box>}</Typography>}
             secondary={`${n.message} ${new Date(n.createdAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
           />
         </ListItemButton>
@@ -40,21 +40,27 @@ export function NotificationList({ items, onOpen }: { items: AppNotification[]; 
   )
 }
 
-/** Asks for the unread count every 45 seconds while the tab is visible; the list loads only when opened. */
+/** Asked again every 45 seconds while the tab is visible. The menu and the bell share one request. */
+export function useUnreadCount() {
+  const { me } = useAuth()
+  const count = useQuery({
+    queryKey: ['notifications', 'count'], queryFn: () => api<{ count: number }>('/api/v1/notifications/unread-count'),
+    enabled: Boolean(me?.school), refetchInterval: 45_000,
+  })
+  return count.data?.count ?? 0
+}
+
+/** The list loads only when opened. */
 export function NotificationBell() {
   const { me } = useAuth()
   const navigate = useNavigate()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { open, readAll } = useNotificationActions()
-  const count = useQuery({
-    queryKey: ['notifications', 'count'], queryFn: () => api<{ count: number }>('/api/v1/notifications/unread-count'),
-    enabled: Boolean(me?.school), refetchInterval: 45_000,
-  })
+  const unread = useUnreadCount()
   const latest = useQuery({
     queryKey: ['notifications', 'latest'], queryFn: () => api<Paged<AppNotification>>('/api/v1/notifications?pageSize=8'), enabled: anchor !== null, staleTime: 0,
   })
   if (!me?.school) return null
-  const unread = count.data?.count ?? 0
   return (
     <>
       <IconButton aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} onClick={(e) => setAnchor(e.currentTarget)}>

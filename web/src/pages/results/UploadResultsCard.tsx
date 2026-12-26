@@ -6,6 +6,7 @@ import UploadIcon from '@mui/icons-material/UploadFileOutlined'
 import { api } from '../../api/client'
 import type { AssessmentSummary, TeacherAssignment } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
+import { rise } from '../../components/motion'
 import { InsetCard } from '../../components/GlassPanel'
 
 const maxGroups = 6
@@ -31,7 +32,7 @@ export function UploadResultsCard({ termId }: { termId: string | null }) {
   const error = assessments.error ?? mine.error
 
   return (
-    <InsetCard sx={{ mt: 3 }}>
+    <InsetCard sx={{ ...rise(3), mt: 2 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', mb: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" component="h2">Enter or upload results</Typography>

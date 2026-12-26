@@ -9,6 +9,7 @@ import { ApiError, api, upload } from '../../api/client'
 import type { CsvRow, ImportResult, Scan, ScoreGrid } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { FileImportDialog } from '../../components/FileImportDialog'
+import { colors } from '../../theme/theme'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
 import { formatScore } from '../../components/Pickers'
@@ -215,7 +216,7 @@ export function ScoreEntryPage() {
               density="compact"
               hideFooter={rows.length <= 100}
               aria-label="Scores"
-              sx={{ border: 0, '& .MuiDataGrid-cell--editing .Mui-error': { color: 'error.main' } }}
+              sx={{ border: 0, '--DataGrid-rowBorderColor': colors.border, '--DataGrid-t-color-border-base': colors.border, '--DataGrid-t-header-background-base': colors.popover, '& .MuiDataGrid-cell--editing .Mui-error': { color: 'error.main' } }}
             />
           </Paper>
         </>

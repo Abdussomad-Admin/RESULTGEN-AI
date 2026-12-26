@@ -1,4 +1,4 @@
-import { alpha, createTheme } from '@mui/material'
+import { alpha, createTheme, type Theme } from '@mui/material'
 
 /**
  * ResultGen theme: navy glass with violet, after the picture the product owner chose. Text colours keep at least 4.5:1 contrast on
@@ -18,10 +18,10 @@ export const colors = {
   primary: '#7656FF', // a touch deeper than the brand violet, so that white text on it keeps 4.5:1
   violet: '#7C5CFF',
   violetText: '#B3A5FF',
-  blue: '#5B9BFF',
+  blue: '#74ABFF',
   teal: '#2DD4BF',
   amber: '#F5B544',
-  coral: '#FF7A7A',
+  coral: '#FF8C8C',
   // Opaque surfaces for things that float above glass (dialogs, menus): blur behind them is not needed.
   popover: '#111A4D',
 } as const
@@ -64,9 +64,14 @@ export const theme = createTheme({
           outline: '2px solid #C9BCFF',
           outlineOffset: 2,
         },
+        '@keyframes rg-rise': { from: { opacity: 0, transform: 'translateY(12px)' } },
+        '@keyframes rg-grow': { from: { transform: 'translateX(-100%)' } },
+        '@keyframes rg-draw': { from: { strokeDasharray: '0 999' } },
+        '.MuiLinearProgress-determinate .MuiLinearProgress-bar': { animation: 'rg-grow 600ms ease-out backwards' },
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',
+            animationDelay: '0s !important',
             transitionDuration: '0.01ms !important',
             scrollBehavior: 'auto !important',
           },
@@ -160,7 +165,8 @@ export const theme = createTheme({
         root: {
           borderRadius: 12,
           marginInline: 8,
-          marginBlock: 2,
+          marginBlock: 1,
+          paddingBlock: 6,
           '&.active, &.Mui-selected': { backgroundColor: colors.surfaceStrong, color: colors.text },
           '&.active .MuiListItemIcon-root': { color: colors.text },
         },
@@ -190,7 +196,17 @@ export const theme = createTheme({
       },
     },
     MuiAlert: {
-      styleOverrides: { root: { borderRadius: 14 } },
+      styleOverrides: { root: { borderRadius: 14, color: colors.text } },
+      variants: (['success', 'info', 'warning', 'error'] as const).map((severity) => ({
+        props: { severity },
+        style: ({ theme: t }: { theme: Theme }) => ({
+          backgroundColor: alpha(t.palette[severity].main, 0.14), border: `1px solid ${alpha(t.palette[severity].main, 0.45)}`,
+          '& .MuiAlert-icon': { color: t.palette[severity].main },
+        }),
+      })),
+    },
+    MuiAccordion: {
+      styleOverrides: { root: { borderRadius: 14, '&::before': { display: 'none' }, '&:first-of-type, &:last-of-type': { borderRadius: 14 } } },
     },
   },
 })

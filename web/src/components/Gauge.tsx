@@ -1,9 +1,11 @@
 import { Box, Typography } from '@mui/material'
+import { useCountUp } from './motion'
 import { colors } from '../theme/theme'
 
 /** Semicircle gauge drawn with two SVG arcs; the value arc uses stroke-dasharray. */
 export function Gauge({ percent, label }: { percent: number; label: string }) {
   const clamped = Math.max(0, Math.min(100, percent))
+  const shown = useCountUp(clamped)
   const radius = 80
   const length = Math.PI * radius // half circumference
   return (
@@ -22,12 +24,13 @@ export function Gauge({ percent, label }: { percent: number; label: string }) {
           stroke="url(#gauge-gradient)"
           strokeWidth="16"
           strokeLinecap="round"
+          style={{ animation: 'rg-draw 700ms ease-out backwards' }}
           strokeDasharray={`${(clamped / 100) * length} ${length}`}
         />
       </svg>
       <Box sx={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', pb: 0.5 }}>
         <Typography variant="h4" component="p" sx={{ fontWeight: 750, lineHeight: 1 }}>
-          {clamped}%
+          {shown}%
         </Typography>
       </Box>
     </Box>

@@ -105,7 +105,7 @@ export function GradingPage() {
       )}
       <QueryState isLoading={components.isLoading || schemes.isLoading} error={components.error ?? schemes.error} />
 
-      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
         <Paper sx={{ p: 2.5 }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="h6" component="h2">Components</Typography>
@@ -151,7 +151,7 @@ export function GradingPage() {
             {sortedBands.map((row, position) => {
               const upper = position === 0 ? 100 : Number(sortedBands[position - 1].minScore) - 0.01
               return (
-                <Stack key={row.index} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Stack key={row.index} direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
                   <TextField size="small" label="From" type="number" value={row.minScore} sx={{ width: 90 }}
                     onChange={(e) => setBandRows(bandRows.map((r, j) => (j === row.index ? { ...r, minScore: e.target.value } : r)))} />
                   <Typography variant="body2" color="text.secondary" sx={{ width: 64 }}>

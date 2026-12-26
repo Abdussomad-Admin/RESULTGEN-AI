@@ -5,7 +5,6 @@ import AddIcon from '@mui/icons-material/Add'
 import { api } from '../api/client'
 import type { InviteCreated, PlatformSchool } from '../api/types'
 import { FormDialog } from '../components/FormDialog'
-import { GlassPanel } from '../components/GlassPanel'
 import { OneTimeLinkDialog } from '../components/OneTimeLinkDialog'
 import { PageHeader } from '../components/PageHeader'
 import { QueryState } from '../components/QueryState'
@@ -24,7 +23,7 @@ export function PlatformPage() {
     () => api<InviteCreated>(`/api/v1/platform/schools/${invite?.school.id}/invites`, 'POST', { fullName: invite?.fullName, email: invite?.email }), [['platform-schools']], show)
 
   return (
-    <GlassPanel sx={{ minHeight: { md: 'calc(100vh - 32px)' } }}>
+    <>
       <PageHeader title="Schools" subtitle="Create a school and invite its first admin. You see counts only: each school's students and results stay private to that school."
         action={<Button variant="contained" startIcon={<AddIcon />} onClick={() => { create.reset(); setForm({ name: '', adminFullName: '', adminEmail: '' }) }}>Add school</Button>} />
       <QueryState isLoading={schools.isLoading} error={schools.error} />
@@ -77,6 +76,6 @@ export function PlatformPage() {
       {created && (
         <OneTimeLinkDialog created={created} warning={`Send it only to this person: whoever opens it first becomes the admin of ${created.schoolName}.`} onClose={() => setCreated(null)} />
       )}
-    </GlassPanel>
+    </>
   )
 }

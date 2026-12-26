@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   Avatar,
+  Chip,
   Box,
   Drawer,
   IconButton,
@@ -30,6 +31,7 @@ import type { PermissionScope } from '../api/types'
 import InsightsIcon from '@mui/icons-material/InsightsOutlined'
 import RateReviewIcon from '@mui/icons-material/RateReviewOutlined'
 import VolunteerIcon from '@mui/icons-material/VolunteerActivismOutlined'
+import BellIcon from '@mui/icons-material/NotificationsOutlined'
 import HistoryIcon from '@mui/icons-material/HistoryOutlined'
 import KeyIcon from '@mui/icons-material/KeyOutlined'
 import HubIcon from '@mui/icons-material/HubOutlined'
@@ -41,18 +43,22 @@ import { useAuth } from '../auth/AuthContext'
 import { colors } from '../theme/theme'
 import { formatDate, initials } from './format'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
-import { NotificationBell } from './NotificationBell'
+import { NotificationBell, useUnreadCount } from './NotificationBell'
+import { useRecommendations } from '../pages/insights/AiReviewPages'
+import { useParentReports } from '../pages/insights/ParentReportPages'
+import { risingChildren } from './motion'
 import { Backdrop } from './Backdrop'
 import { Logo } from './Logo'
 import { GlassPanel } from './GlassPanel'
 
 const sidebarWidth = 272
 
-type MenuItem = { to: string; label: string; icon: ReactNode; permission?: string; scopes?: PermissionScope[] }
+type MenuItem = { to: string; label: string; icon: ReactNode; count?: 'reviews' | 'unread'; permission?: string; scopes?: PermissionScope[] }
 
 /** Menu entries are shown only when the user's role has the permission (the API checks again). */
 const menu: MenuItem[] = [
   { to: '/', label: 'Dashboard', icon: <DashboardIcon /> },
+  { to: '/notifications', label: 'Notifications', icon: <BellIcon />, count: 'unread' },
   { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
   { to: '/assessments', label: 'Upload results', icon: <EditNoteIcon />, permission: 'scores.enter' },
   { to: '/results', label: 'Results', icon: <ResultsIcon />, permission: 'results.view', scopes: ['School', 'Assigned'] },
@@ -61,7 +67,7 @@ const menu: MenuItem[] = [
   { to: '/insights', label: 'Learning insights', icon: <InsightsIcon />, permission: 'insights.view', scopes: ['School', 'Assigned'] },
   { to: '/my-learning-paths', label: 'Learning paths', icon: <RouteIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/orchestration', label: 'AI orchestration', icon: <HubIcon />, permission: 'ai.review' },
-  { to: '/ai-reviews', label: 'AI reviews', icon: <RateReviewIcon />, permission: 'ai.review' },
+  { to: '/ai-reviews', label: 'AI reviews', icon: <RateReviewIcon />, count: 'reviews', permission: 'ai.review' },
   { to: '/learning-paths', label: 'Learning paths', icon: <RouteIcon />, permission: 'ai.review' },
   { to: '/interventions', label: 'Interventions', icon: <VolunteerIcon />, permission: 'interventions.manage' },
   { to: '/sessions', label: 'Sessions & terms', icon: <EventIcon />, permission: 'school.manage' },
@@ -74,6 +80,22 @@ const menu: MenuItem[] = [
   { to: '/parent-links', label: 'Parent links', icon: <FamilyRestroomIcon />, permission: 'students.manage' },
   { to: '/activity', label: 'Activity log', icon: <HistoryIcon />, permission: 'audit.view' },
 ]
+
+/** AI drafts waiting for this person. Its own component, so that only people who review AI ask for it. */
+function PendingReviewsBadge() {
+  const plans = useRecommendations('Pending')
+  const reports = useParentReports('Pending')
+  return <CountBadge value={(plans.data?.length ?? 0) + (reports.data?.length ?? 0)} label="waiting for review" />
+}
+
+function UnreadBadge() {
+  return <CountBadge value={useUnreadCount()} label="unread" />
+}
+
+function CountBadge({ value, label }: { value: number; label: string }) {
+  if (value === 0) return null
+  return <Chip size="small" color="primary" label={value > 99 ? '99+' : value} aria-label={`${value} ${label}`} sx={{ height: 22, minWidth: 26 }} />
+}
 
 const roleLabels: Record<string, string> = { SchoolAdmin: 'School admin', Teacher: 'Teacher', Parent: 'Parent', Student: 'Student' }
 
@@ -121,6 +143,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <List disablePadding>
           {menu
             .filter((item) => {
+              if (item.count === 'unread') return Boolean(me?.school)
               if (!item.permission) return true // the start page
               const scope = me?.permissions[item.permission]
               return can(item.permission) && (!item.scopes || (scope !== undefined && item.scopes.includes(scope)))
@@ -129,6 +152,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <ListItemButton key={item.to} component={NavLink} to={item.to} end={item.to === '/'} onClick={onNavigate}>
                 <ListItemIcon>{item.icon}</ListItemIcon>
                 <ListItemText primary={item.to === '/' && !me?.school ? 'Schools' : item.label} />
+                {item.count === 'reviews' && <PendingReviewsBadge />}
+                {item.count === 'unread' && <UnreadBadge />}
               </ListItemButton>
             ))}
         </List>
@@ -169,54 +194,53 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+/** One floating glass panel: the menu on the left, the page in the middle, and, on the dashboards, a column of cards on the right. */
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
   const isDashboard = pathname === '/'
 
   return (
-    <Box sx={{ display: 'flex', gap: 2, p: { xs: 1, md: 2 }, minHeight: '100vh', alignItems: 'flex-start' }}>
+    <Box sx={{ minHeight: '100vh', p: { xs: 1, md: 2, xl: 3 } }}>
       <Backdrop dim />
-      <GlassPanel
-        component="aside"
-        sx={{
-          display: { xs: 'none', md: 'block' },
-          width: sidebarWidth,
-          flexShrink: 0,
-          position: 'sticky',
-          top: 16,
-          height: 'calc(100vh - 32px)',
-          p: 2,
-        }}
-      >
-        <SidebarContent />
-      </GlassPanel>
-
-      <Drawer
-        variant="temporary"
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: sidebarWidth, p: 2 } }}
-      >
-        <SidebarContent onNavigate={() => setMobileOpen(false)} />
-      </Drawer>
-
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1, mb: 1 }}>
-          <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)}>
-            <MenuIcon />
-          </IconButton>
-          <Box sx={{ flexGrow: 1 }}><Logo size={20} /></Box>
-          <NotificationBell />
+      <GlassPanel sx={{ display: 'flex', alignItems: 'flex-start', p: { xs: 0, md: 0 }, minHeight: { xs: 'calc(100vh - 16px)', md: 'calc(100vh - 32px)', xl: 'calc(100vh - 48px)' } }}>
+        <Box
+          component="aside"
+          sx={{
+            display: { xs: 'none', md: 'block' }, width: sidebarWidth, flexShrink: 0, p: 2, position: 'sticky', top: { md: 16, xl: 24 },
+            height: { md: 'calc(100vh - 34px)', xl: 'calc(100vh - 50px)' }, borderRight: `1px solid ${colors.border}`,
+          }}
+        >
+          <SidebarContent />
         </Box>
-        {isDashboard ? (
-          <Outlet />
-        ) : (
-          <GlassPanel sx={{ minHeight: { md: 'calc(100vh - 32px)' } }}>
+
+        <Drawer
+          variant="temporary"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: sidebarWidth, p: 2 } }}
+        >
+          <SidebarContent onNavigate={() => setMobileOpen(false)} />
+        </Drawer>
+
+        <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 1.5, sm: 2, md: 3 } }}>
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1, mb: 2 }}>
+            <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)}>
+              <MenuIcon />
+            </IconButton>
+            <Box sx={{ flexGrow: 1 }}><Logo size={20} /></Box>
+            <NotificationBell />
+          </Box>
+          {isDashboard ? (
             <Outlet />
-          </GlassPanel>
-        )}
-      </Box>
+          ) : (
+            // The parts of a page follow one another in. Tables and score grids stay still.
+            <Box sx={risingChildren({ skipTables: true })}>
+              <Outlet />
+            </Box>
+          )}
+        </Box>
+      </GlassPanel>
     </Box>
   )
 }

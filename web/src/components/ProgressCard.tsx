@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { StudentProgress } from '../api/types'
 import { colors } from '../theme/theme'
 import { formatDate } from './format'
+import { useChartIntro } from './motion'
 import { formatScore } from './Pickers'
 
 /** One student's marks over every term and session. Without a studentId it is the signed-in student's own. */
@@ -14,6 +15,7 @@ export function ProgressCard({ studentId, title }: { studentId?: string; title?:
     queryKey: ['student-progress', studentId ?? 'me'],
     queryFn: () => api<StudentProgress>(studentId ? `/api/v1/students/${studentId}/progress` : '/api/v1/my-learning/progress'),
   })
+  const intro = useChartIntro(Boolean(progress.data))
   const [chosen, setChosen] = useState('')
   const subjects = progress.data?.subjects ?? []
   const count = (s: StudentProgress['subjects'][number]) => s.terms.reduce((n, t) => n + t.points.length, 0)
@@ -53,7 +55,7 @@ export function ProgressCard({ studentId, title }: { studentId?: string; title?:
               labelFormatter={(i) => `${points[Number(i)]?.label ?? ''}, ${points[Number(i)]?.term ?? ''}`} formatter={(v) => [`${formatScore(Number(v))}%`, mine ? 'Your mark' : 'Mark']}
               contentStyle={{ background: colors.popover, border: `1px solid ${colors.border}`, borderRadius: 12 }}
             />
-            <Line dataKey="percent" stroke={colors.violetText} strokeWidth={3} dot={{ r: 5, fill: colors.violetText }} isAnimationActive={false} />
+            <Line dataKey="percent" stroke={colors.violetText} strokeWidth={3} dot={{ r: 5, fill: colors.violetText }} isAnimationActive={intro} animationDuration={600} />
           </LineChart>
         </ResponsiveContainer>
       </Box>

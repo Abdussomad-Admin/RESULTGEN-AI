@@ -58,7 +58,8 @@ export function SelectField({
   minWidth?: number
 }) {
   return (
-    <TextField select size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ minWidth }}>
+    <TextField select size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ minWidth }}
+      slotProps={{ select: { displayEmpty: allLabel !== undefined } }}>
       {allLabel !== undefined && <MenuItem value="">{allLabel}</MenuItem>}
       {options.map((o) => (
         <MenuItem key={o.id} value={o.id}>

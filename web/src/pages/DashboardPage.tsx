@@ -3,7 +3,6 @@ import { Link as RouterLink, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
-  Badge,
   Box,
   Button,
   ButtonBase,
@@ -30,11 +29,13 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
-import type { DashboardSummary, LearningDashboard } from '../api/types'
+import type { AppNotification, DashboardSummary, LearningDashboard, Paged } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { formatDate, greeting, initials } from '../components/format'
 import { Gauge } from '../components/Gauge'
-import { GlassPanel, InsetCard } from '../components/GlassPanel'
+import { InsetCard } from '../components/GlassPanel'
+import { rise, risingChildren, useChartIntro, useCountUp } from '../components/motion'
+import { NotificationList, useNotificationActions } from '../components/NotificationBell'
 import { colors } from '../theme/theme'
 import { UploadResultsCard } from './results/UploadResultsCard'
 import { ReleasedResultsCard } from './results/ReleasedResults'
@@ -43,7 +44,9 @@ import { ChildCardView, useMyChildren, useParentReports } from './insights/Paren
 import { ChangeLine } from './interventions/InterventionPages'
 import { formatScore } from '../components/Pickers'
 
-const tilePalette = [colors.primary, colors.teal, colors.violet, colors.amber, colors.coral, '#38BDF8']
+const tilePalette = [colors.violetText, colors.blue, colors.teal, colors.amber, colors.coral, '#67E8F9']
+
+const sideMotion = risingChildren({ from: 3 }) as object
 
 type Tile = { key: string; label: string; value: number; sub: string; icon: ReactNode; to?: string }
 
@@ -60,72 +63,40 @@ function CardTitle({ title, count, action }: { title: string; count?: number; ac
   )
 }
 
-function KeyFigure({ label, value }: { label: string; value: number | null | undefined }) {
-  if (value === null || value === undefined) return null
+function StatCard({ tile, color, order }: { tile: Tile; color: string; order: number }) {
+  const navigate = useNavigate()
+  const shown = useCountUp(tile.value)
   return (
-    <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h4" component="p" sx={{ fontWeight: 750 }}>
-        {value}
-      </Typography>
-    </Box>
+    <ButtonBase
+      onClick={() => tile.to && navigate(tile.to)}
+      disabled={!tile.to}
+      aria-label={`${tile.label}: ${tile.value} ${tile.sub}`}
+      sx={{
+        ...rise(order), justifyContent: 'flex-start', gap: { xs: 1, sm: 1.5 }, textAlign: 'left', p: { xs: 1.25, sm: 1.75 }, borderRadius: '20px', bgcolor: colors.inset, border: `1px solid ${colors.border}`,
+        transition: 'background-color 150ms, border-color 150ms', '&:hover': { bgcolor: colors.surfaceStrong, borderColor: `${color}88` },
+      }}
+    >
+      <Box sx={{ width: { xs: 36, sm: 44 }, height: { xs: 36, sm: 44 }, flexShrink: 0, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: `${color}26`, color }}>{tile.icon}</Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.25 }}>{tile.label}</Typography>
+        <Typography variant="h5" component="p" sx={{ fontWeight: 800, lineHeight: 1.2 }}>{shown}</Typography>
+        <Typography variant="caption" color="text.secondary" component="p" sx={{ lineHeight: 1.25 }}>{tile.sub}</Typography>
+      </Box>
+    </ButtonBase>
   )
 }
 
-function TileRow({ tiles }: { tiles: Tile[] }) {
-  const navigate = useNavigate()
+function StatRow({ tiles }: { tiles: Tile[] }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 2, my: 3 }}>
-      {tiles.map((tile, index) => {
-        const color = tilePalette[index % tilePalette.length]
-        const highlighted = index === 0
-        return (
-          <ButtonBase
-            key={tile.key}
-            onClick={() => tile.to && navigate(tile.to)}
-            disabled={!tile.to}
-            aria-label={`${tile.label}: ${tile.value}`}
-            sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '18px', p: 0.5 }}
-          >
-            <Badge
-              badgeContent={tile.value}
-              max={999}
-              showZero
-              color="error"
-              sx={{ '& .MuiBadge-badge': { fontWeight: 700, top: 6, right: 6 } }}
-            >
-              <Box
-                sx={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: '20px',
-                  display: 'grid',
-                  placeItems: 'center',
-                  bgcolor: index === 1 ? `${color}33` : 'rgba(255,255,255,0.06)',
-                  color: index === 1 ? color : colors.text,
-                  border: `1px solid ${highlighted ? colors.primary : colors.border}`,
-                  boxShadow: highlighted ? `0 0 0 3px ${colors.primary}55` : 'none',
-                  '& svg': { fontSize: 30 },
-                }}
-              >
-                {tile.icon}
-              </Box>
-            </Badge>
-            <Typography sx={{ mt: 1, fontWeight: 600 }}>{tile.label}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {tile.sub}
-            </Typography>
-          </ButtonBase>
-        )
-      })}
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fit, minmax(150px, 1fr))' }, gap: 1.5, mt: 3 }}>
+      {tiles.map((tile, i) => <StatCard key={tile.key} tile={tile} color={tilePalette[i % tilePalette.length]} order={i} />)}
     </Box>
   )
 }
 
 function StudentsPerClassCard({ data }: { data: DashboardSummary['studentsPerClass'] }) {
   const [mode, setMode] = useState<'count' | 'share'>('count')
+  const intro = useChartIntro()
   const total = data.reduce((sum, c) => sum + c.students, 0)
   const rows = data.map((c) => ({
     name: c.className,
@@ -164,9 +135,9 @@ function StudentsPerClassCard({ data }: { data: DashboardSummary['studentsPerCla
                 contentStyle={{ background: colors.popover, border: `1px solid ${colors.border}`, borderRadius: 12, color: colors.text }}
                 formatter={(value) => [mode === 'count' ? `${value} students` : `${value}%`, '']}
               />
-              <Bar dataKey="value" radius={[10, 10, 4, 4]} maxBarSize={56} isAnimationActive={false}>
+              <Bar dataKey="value" radius={[10, 10, 4, 4]} maxBarSize={56} isAnimationActive={intro} animationDuration={600}>
                 {rows.map((row, i) => (
-                  <Cell key={row.name} fill={i % 2 === 0 ? colors.primary : colors.teal} />
+                  <Cell key={row.name} fill={i % 2 === 0 ? '#9A82FF' : colors.teal} />
                 ))}
               </Bar>
             </BarChart>
@@ -275,14 +246,14 @@ function TermProgressCard({ summary, canManage }: { summary: DashboardSummary; c
   const term = summary.currentTerm
   const progress = summary.termProgress
   const legend = [
-    { label: 'Classes', value: summary.counts.classes, color: colors.primary },
+    { label: 'Classes', value: summary.counts.classes, color: colors.violetText },
     { label: 'Subjects', value: summary.counts.subjects, color: colors.teal },
     ...(summary.counts.teacherAssignments !== null
       ? [{ label: 'Teacher assignments', value: summary.counts.teacherAssignments, color: colors.amber }]
       : []),
   ]
   return (
-    <GlassPanel>
+    <InsetCard>
       <CardTitle title="Term progress" />
       {term && progress ? (
         <>
@@ -313,7 +284,7 @@ function TermProgressCard({ summary, canManage }: { summary: DashboardSummary; c
           Manage terms
         </Button>
       )}
-    </GlassPanel>
+    </InsetCard>
   )
 }
 
@@ -327,7 +298,7 @@ function SetupChecklistCard({ setup }: { setup: NonNullable<DashboardSummary['se
     { label: 'Students with a parent linked', value: setup.parentLinkPercent, detail: `${setup.parentLinkPercent}%`, to: '/parent-links' },
   ]
   return (
-    <GlassPanel>
+    <InsetCard>
       <CardTitle title="Setup checklist" />
       <Stack spacing={2}>
         {rows.map((row) => {
@@ -364,7 +335,7 @@ function SetupChecklistCard({ setup }: { setup: NonNullable<DashboardSummary['se
       <Link component={RouterLink} to="/sessions" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
         Show all setup <ChevronRightIcon fontSize="small" />
       </Link>
-    </GlassPanel>
+    </InsetCard>
   )
 }
 
@@ -375,7 +346,7 @@ function PendingAiReviewsCard() {
   const items = pending.data ?? []
   const reportItems = reports.data ?? []
   return (
-    <GlassPanel>
+    <InsetCard>
       <CardTitle title="Pending AI reviews" count={pending.data && reports.data ? items.length + reportItems.length : undefined} />
       {pending.isLoading && <Skeleton variant="rounded" height={60} />}
       {pending.data && reports.data && items.length + reportItems.length === 0 && (
@@ -386,7 +357,7 @@ function PendingAiReviewsCard() {
       <Stack spacing={1.25}>
         {items.slice(0, 4).map((r) => (
           <Box key={r.id} component={RouterLink} to={`/ai-reviews/${r.id}`}
-            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.field, '&:hover': { bgcolor: colors.surfaceStrong } }}>
             <Typography variant="subtitle2">{r.className} · {r.subjectName}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {r.summary}
@@ -395,7 +366,7 @@ function PendingAiReviewsCard() {
         ))}
         {reportItems.slice(0, 3).map((r) => (
           <Box key={r.id} component={RouterLink} to={`/ai-reviews/parent-reports/${r.id}`}
-            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1.25, borderRadius: 2, bgcolor: colors.field, '&:hover': { bgcolor: colors.surfaceStrong } }}>
             <Typography variant="subtitle2">Parent report · {r.studentName}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {r.headline}
@@ -406,7 +377,22 @@ function PendingAiReviewsCard() {
       <Link component={RouterLink} to="/ai-reviews" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 2 }}>
         All AI reviews <ChevronRightIcon fontSize="small" />
       </Link>
-    </GlassPanel>
+    </InsetCard>
+  )
+}
+
+function LatestNotificationsCard() {
+  const { open } = useNotificationActions()
+  const latest = useQuery({ queryKey: ['notifications', 'latest'], queryFn: () => api<Paged<AppNotification>>('/api/v1/notifications?pageSize=8') })
+  if (!latest.data) return null
+  return (
+    <InsetCard>
+      <CardTitle title="Notifications" />
+      <Box sx={{ mx: -1 }}><NotificationList items={latest.data.items.slice(0, 3)} onOpen={open} /></Box>
+      <Link component={RouterLink} to="/notifications" underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', mt: 1 }}>
+        All notifications <ChevronRightIcon fontSize="small" />
+      </Link>
+    </InsetCard>
   )
 }
 
@@ -422,7 +408,7 @@ function LearningCard() {
       <Stack spacing={1}>
         {data?.weakestTopics.map((w) => (
           <Box key={`${w.schoolClassId}-${w.subjectId}`} component={RouterLink} to="/insights"
-            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.field, '&:hover': { bgcolor: colors.surfaceStrong } }}>
             <Box>
               <Typography variant="subtitle2">{w.topicName}</Typography>
               <Typography variant="caption" color="text.secondary">{w.className} · {w.subjectName} · {w.studentsBelowThreshold} of {w.studentsWithData} below {formatScore(data.threshold)}%</Typography>
@@ -436,7 +422,7 @@ function LearningCard() {
       <Stack spacing={1}>
         {data?.activeInterventions.map((i) => (
           <Box key={i.id} component={RouterLink} to={`/interventions/${i.id}`}
-            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.surface, '&:hover': { bgcolor: colors.surfaceStrong } }}>
+            sx={{ display: 'block', textDecoration: 'none', color: 'inherit', p: 1, borderRadius: 2, bgcolor: colors.field, '&:hover': { bgcolor: colors.surfaceStrong } }}>
             <Typography variant="subtitle2">{i.title}</Typography>
             <Typography variant="caption" color="text.secondary"><ChangeLine s={i} /></Typography>
           </Box>
@@ -485,8 +471,8 @@ export function DashboardPage() {
     : 'No current session set'
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 360px' }, alignItems: 'start' }}>
-      <GlassPanel sx={{ minHeight: { lg: 'calc(100vh - 32px)' } }}>
+    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)', '@media (min-width: 1280px)': { gridTemplateColumns: 'minmax(0, 1fr) 320px' }, alignItems: 'start' }}>
+      <Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ justifyContent: 'space-between' }}>
           <Box>
             <Typography variant="h4" component="h1">
@@ -497,10 +483,6 @@ export function DashboardPage() {
             </Typography>
             <Typography color="text.secondary">{statusLine}</Typography>
           </Box>
-          <Stack direction="row" spacing={4}>
-            <KeyFigure label={studentLabel} value={data?.counts.students} />
-            <KeyFigure label={data?.counts.teachers !== null ? 'Teachers' : 'Classes'} value={data?.counts.teachers ?? data?.counts.classes} />
-          </Stack>
         </Stack>
 
         {summary.isLoading && <Skeleton variant="rounded" height={320} sx={{ mt: 3 }} />}
@@ -512,10 +494,10 @@ export function DashboardPage() {
 
         {data && (
           <>
-            {can('scores.enter') && <UploadResultsCard termId={data.currentTerm?.id ?? null} />}
-            <TileRow tiles={tiles} />
+            <StatRow tiles={tiles} />
+            {can('scores.enter') ? <UploadResultsCard termId={data.currentTerm?.id ?? null} /> : <Box sx={{ mt: 3 }} />}
             {isParent && <ReleasedResultsCard showStudent />}
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
+            <Box sx={{ ...rise(4), mt: 2, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
               <StudentsPerClassCard data={data.studentsPerClass} />
               {data.counts.teacherAssignments !== null ? (
                 <AssignmentsPerSubjectCard data={data.assignmentsPerSubject} classes={data.counts.classes} />
@@ -535,13 +517,14 @@ export function DashboardPage() {
             </Box>
           </>
         )}
-      </GlassPanel>
+      </Box>
 
-      <Stack spacing={2}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', alignItems: 'start', ...sideMotion }}>
         {data && <TermProgressCard summary={data} canManage={can('school.manage')} />}
         {can('ai.review') && <PendingAiReviewsCard />}
+        <LatestNotificationsCard />
         {data?.setup && <SetupChecklistCard setup={data.setup} />}
-      </Stack>
+      </Box>
     </Box>
   )
 }
