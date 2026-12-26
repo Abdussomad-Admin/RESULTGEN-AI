@@ -23,5 +23,6 @@ gets a new ADR that supersedes the old one.
 | [0011](0011-ai-model-fallback.md) | Fall back to a second model when the primary is busy | Accepted (default pending owner review) |
 | [0012](0012-measured-change-not-proof-of-cause.md) | Show an intervention's measured change, never claim it caused it | Accepted |
 | [0013](0013-background-ai-jobs.md) | Run AI requests as background jobs (table + BackgroundService) | Accepted |
+| [0014](0014-deployment-render-neon.md) | Deploy one Docker image to Render, with PostgreSQL on Neon | Accepted |
 
 Decisions still to be recorded when they are made: background processing for long AI jobs (see ADR-0010).

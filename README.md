@@ -66,6 +66,10 @@ Run the tests with:
 dotnet test
 ```
 
+### Put it online
+One Docker image holds the API and the web app. The [deployment guide](docs/07-operations/deployment-guide.md) sets up the
+fictional-data demo on Render and Neon, step by step.
+
 ## AI-use disclosure
 - **Building it:** AI coding tools (Claude Code) wrote most of the code, tests and documentation, directed and approved by
   Abdulqayyum. The [work log](docs/10-presentation/hackathon-work-log.md) lists the commits by day.
