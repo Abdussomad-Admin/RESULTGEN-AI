@@ -126,11 +126,11 @@ Studies and Civic Education in JSS 2A only. Parent 1 has two children, parent 2 
 To try the platform owner pages (create a school, invite its admin), set your own owner account. Do not reuse the demo password:
 
 ```powershell
-dotnet user-secrets set "Platform:OwnerEmail" "<your email>" --project src/ResultGen.Api
+dotnet user-secrets set "PlatformOwner:Email" "<your email>" --project src/ResultGen.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Platform:OwnerPassword" "<a new password>" --project src/ResultGen.Api
+dotnet user-secrets set "PlatformOwner:Password" "<a new password>" --project src/ResultGen.Api
 ```
 
 The account is created the next time the API starts.

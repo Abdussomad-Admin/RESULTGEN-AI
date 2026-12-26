@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -168,6 +170,60 @@ public sealed class PlatformAndAuditTests(PostgresApiFixture fixture)
     }
 
     [PostgresFact]
+    public async Task An_owner_account_that_is_not_configured_is_locked_and_the_configured_one_works()
+    {
+        const string legacy = "legacy-owner@platform.test";
+        const string next = "next-owner@platform.test";
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PostgresApiFixture.TryLoginAsync(fixture.Factory.CreateHttpsClient(), "platform@resultgen.demo", ApiFactory.SeedPassword)).StatusCode);
+
+        // As the old seed left it: an owner with the shared demo password, and a session that is still open.
+        Assert.True((await users.CreateAsync(new AppUser { UserName = legacy, Email = legacy, FullName = "Old", IsPlatformAdmin = true }, ApiFactory.SeedPassword)).Succeeded);
+        var session = await fixture.SignInAsync(legacy, ApiFactory.SeedPassword);
+        Assert.Equal(HttpStatusCode.OK, (await session.GetAsync(Schools)).StatusCode);
+
+        await RestartAsync(next, OwnerPassword);
+        Assert.Equal(HttpStatusCode.Forbidden, (await session.GetAsync(Schools)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PostgresApiFixture.TryLoginAsync(fixture.Factory.CreateHttpsClient(), legacy, ApiFactory.SeedPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await fixture.SignInAsync(next, OwnerPassword)).GetAsync(Schools)).StatusCode);
+
+        // A new configured password replaces the old one; without any configured owner, the account is locked too.
+        await RestartAsync(next, "Changed-" + OwnerPassword);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PostgresApiFixture.TryLoginAsync(fixture.Factory.CreateHttpsClient(), next, OwnerPassword)).StatusCode);
+        await fixture.SignInAsync(next, "Changed-" + OwnerPassword);
+        await RestartAsync("", "");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PostgresApiFixture.TryLoginAsync(fixture.Factory.CreateHttpsClient(), next, "Changed-" + OwnerPassword)).StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Updating_an_older_database_locks_the_owner_account_the_demo_seed_used_to_create()
+    {
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!) { Database = "resultgen_test_upgrade" }.ConnectionString;
+        await using var db = new ResultGenDbContext(new DbContextOptionsBuilder<ResultGenDbContext>().UseNpgsql(connection).Options, new ResultGen.Core.Tenancy.TenantContext());
+        await db.Database.EnsureDeletedAsync();
+        try
+        {
+            await db.GetService<IMigrator>().MigrateAsync("QuestionAssessments"); // the version before this change
+            db.Users.AddRange(
+                new AppUser { UserName = "old", Email = "platform@resultgen.demo", FullName = "Old owner", IsPlatformAdmin = true, SecurityStamp = "before" },
+                new AppUser { UserName = "teacher", Email = "teacher@school.test", FullName = "Teacher", SecurityStamp = "before" });
+            await db.SaveChangesAsync();
+            await db.Database.MigrateAsync();
+
+            var after = await db.Users.AsNoTracking().OrderBy(u => u.UserName).ToListAsync();
+            Assert.False(after[0].IsPlatformAdmin);
+            Assert.True(after[0].LockoutEnabled && after[0].LockoutEnd > DateTimeOffset.UtcNow.AddYears(100));
+            Assert.NotEqual("before", after[0].SecurityStamp);
+            Assert.Equal((null, "before"), (after[1].LockoutEnd, after[1].SecurityStamp)); // nobody else is touched
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [PostgresFact]
     public async Task The_log_names_changed_fields_but_never_their_values_and_can_be_filtered()
     {
         var admin = await fixture.SignInAsync(DevelopmentSeeder.Riverside.AdminEmail);
@@ -262,6 +318,13 @@ public sealed class PlatformAndAuditTests(PostgresApiFixture fixture)
     {
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         await SetupAsync(scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(), OwnerEmail, OwnerPassword);
+    }
+
+    /// <summary>What a start of the app does: a fresh scope, so nothing is remembered from before.</summary>
+    private async Task RestartAsync(string email, string password)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        await SetupAsync(scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(), email, password);
     }
 
     private static Task SetupAsync(UserManager<AppUser> users, string email, string password) => new PlatformOwnerSetup(users,

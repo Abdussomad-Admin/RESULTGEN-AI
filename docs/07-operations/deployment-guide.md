@@ -16,7 +16,7 @@ About 20 minutes. You need a GitHub account (you have one) and an email address.
 ## 2. Create the web service (Render)
 1. Open <https://render.com>, choose **Get started**, and sign in with GitHub.
 2. Choose **New**, then **Blueprint**. Give Render access to the `RESULTGEN-AI` repository and select it.
-3. Render reads `render.yaml` and asks for three values:
+3. Render reads `render.yaml` and asks for these values (leave `PlatformOwner__Email` and `PlatformOwner__Password` empty for the demo):
 
    | Name | What to paste |
    |---|---|
@@ -49,8 +49,9 @@ from the table below yourself under **Environment**, set the health check path t
 Never put real students in the demo. Before any real data, work through
 ["Before real data"](../06-security/security-and-privacy.md). Then use a **separate** service and an **empty** database:
 1. Leave out `Seed__Enabled`, `Seed__DemoPassword` and `Demo__SharedAccounts`. Keep the other settings.
-2. Add `Platform__OwnerEmail` and `Platform__OwnerPassword` (new, 10 or more characters, all four kinds).
-3. Deploy, sign in as the owner, then remove `Platform__OwnerPassword`. The account stays.
+2. Add `PlatformOwner__Email` and `PlatformOwner__Password` (new, 10 or more characters, all four kinds).
+3. Deploy, sign in as the owner, then remove `PlatformOwner__Password` and keep `PlatformOwner__Email`. While the password stays in
+   the settings, every restart sets it again. Removing the email locks the owner at the next restart.
 4. Choose **Add school** and send the link privately to the school's admin. The [user guide](../09-guides/user-guide.md) covers the rest.
 5. Use paid plans with backups, and test restoring one. The free plans sleep and can stop.
 
@@ -65,7 +66,7 @@ Never put real students in the demo. Before any real data, work through
 | `Database__MigrateOnStartup` | `true` | apply database updates when the app starts |
 | `Seed__Enabled` | `true` | add the two **fictional** schools. Never on for a real installation |
 | `Demo__SharedAccounts` | `true` | nobody can change the demo accounts' password or two-factor sign-in |
-| `Platform__OwnerEmail`, `Platform__OwnerPassword` | (none) | create the platform owner, who adds schools. Never the demo password |
+| `PlatformOwner__Email`, `PlatformOwner__Password` | (none) | optional for the public demo. The platform owner, who adds schools. Never the demo password. Any other owner account is locked at start-up |
 | `ReverseProxy__Enabled` | `true` | trust the proxy's headers. Only when the app cannot be reached any other way |
 | `ReverseProxy__ClientIpHeader` | `CF-Connecting-IP` | where the visitor's real address is |
 | `RateLimiting__AuthPermitLimit` | `20` | sign-in requests per minute for one address |

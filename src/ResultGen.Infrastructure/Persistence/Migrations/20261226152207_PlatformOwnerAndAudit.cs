@@ -56,8 +56,8 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                 unique: true);
 
             // Until now this flag did nothing and only the demo seed set it, on an account with the shared demo password.
-            // From here it lets someone create schools, so nobody keeps it: the owner comes from configuration at start-up.
-            migrationBuilder.Sql("""UPDATE "AspNetUsers" SET "IsPlatformAdmin" = FALSE WHERE "IsPlatformAdmin";""");
+            // From here it lets someone create schools, so nobody keeps it: the owner comes from configuration at start-up. The old account is also locked for good.
+            migrationBuilder.Sql("""UPDATE "AspNetUsers" SET "IsPlatformAdmin" = FALSE, "LockoutEnabled" = TRUE, "LockoutEnd" = '9999-12-31T00:00:00Z', "SecurityStamp" = upper(replace(gen_random_uuid()::text, '-', '')) WHERE "IsPlatformAdmin";""");
         }
 
         /// <inheritdoc />

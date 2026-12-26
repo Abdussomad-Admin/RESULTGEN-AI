@@ -13,7 +13,7 @@ public static class DatabaseStartup
 
     /// <summary>
     /// Applies pending migrations (Database:MigrateOnStartup) and adds the fictional demo schools (Seed:Enabled).
-    /// Creates the platform owner when Platform:OwnerEmail and Platform:OwnerPassword are set.
+    /// Creates the platform owner when PlatformOwner:Email and PlatformOwner:Password are set, and locks any other owner account.
     /// Migrations and seed are on by default in Development only. A real installation must never switch the seed on.
     /// </summary>
     public static async Task PrepareDatabaseAsync(this WebApplication app)
@@ -40,6 +40,6 @@ public static class DatabaseStartup
         await using var scope = app.Services.CreateAsyncScope();
         if (migrate) await scope.ServiceProvider.GetRequiredService<ResultGenDbContext>().Database.MigrateAsync();
         if (seed) await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
-        if (owner) await scope.ServiceProvider.GetRequiredService<PlatformOwnerSetup>().RunAsync();
+        await scope.ServiceProvider.GetRequiredService<PlatformOwnerSetup>().RunAsync();
     }
 }

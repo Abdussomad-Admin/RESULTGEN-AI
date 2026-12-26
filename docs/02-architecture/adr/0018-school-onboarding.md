@@ -15,8 +15,9 @@ password chosen by someone else for its admin, and no way for one school to reac
 
 ## Decision
 Option 3.
-- The **platform owner** account comes only from configuration (`Platform:OwnerEmail`, `Platform:OwnerPassword`), never from the
+- The **platform owner** account comes only from configuration (`PlatformOwner:Email`, `PlatformOwner:Password`), never from the
   demo seed. The shared demo password is refused, and an existing account is never promoted. A wrong value is logged and skipped.
+- At every start, any owner account other than the configured one is locked and its sessions end.
 - The owner belongs to no school. They see school names and counts, and every school page refuses them.
 - A new school starts with CA 40 + Exam 60 and grades A to F. Its admin can change these.
 - A link holds 32 random bytes, works **once** and for **72 hours**. Only its SHA-256 hash is stored. The secret sits after `#`,
@@ -27,6 +28,6 @@ Option 3.
 
 ## Consequences
 - The owner must send the link privately. Whoever opens it first becomes the admin.
-- The migration removes the old platform flag from every account, including the one the demo seed used to create.
-- An owner who forgets the password cannot reset it in the app. Set a different `Platform:OwnerEmail` to create a new owner.
+- The migration removes the platform right from every account and locks them: the demo seed used to create one with the shared password.
+- An owner who forgets the password sets a new `PlatformOwner:Password` and restarts the app.
 - Admins cannot yet reset a teacher's or parent's forgotten password. This needs email or a similar link, and is the next step.

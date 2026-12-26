@@ -199,7 +199,8 @@ public sealed partial class PlatformService(
     private async Task<Guid> RequireOwnerAsync(CancellationToken ct)
     {
         var userId = tenant.RequireUserId();
-        return await db.Users.AnyAsync(u => u.Id == userId && u.IsPlatformAdmin, ct) ? userId : throw new ForbiddenException("Only the platform owner can do this.");
+        var tomorrow = clock.GetUtcNow().AddDays(1); // locked for good at start-up, not for 15 minutes after wrong passwords
+        return await db.Users.AnyAsync(u => u.Id == userId && u.IsPlatformAdmin && (u.LockoutEnd == null || u.LockoutEnd < tomorrow), ct) ? userId : throw new ForbiddenException("Only the platform owner can do this.");
     }
 
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
