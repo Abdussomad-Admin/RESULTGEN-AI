@@ -32,7 +32,7 @@ export function UploadResultsCard({ termId }: { termId: string | null }) {
 
   return (
     <InsetCard sx={{ mt: 3 }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', mb: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" component="h2">Enter or upload results</Typography>
           <Typography variant="body2" color="text.secondary">Type the marks, or upload an Excel or CSV file. Then release them to students and parents.</Typography>
