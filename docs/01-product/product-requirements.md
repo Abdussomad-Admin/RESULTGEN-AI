@@ -36,6 +36,7 @@
 | FR-3.5 | CSV import of scores with a preview, row-level errors, and nothing saved until the whole file is valid or the user confirms. | M |
 | FR-3.6 | Excel (.xlsx) import of scores and student lists. | S (built 26 Dec) |
 | FR-3.7 | Question-level scores mapped to topics. | L (built 26 Dec) |
+| FR-3.8 | AI reads a photo or PDF of a printed score sheet; a teacher checks every mark beside the picture before anything is saved. | L (built 26 Dec) |
 
 ### FR-4 Grading and results
 | ID | Requirement | P |
@@ -89,9 +90,9 @@
 
 ## 1a. Built after the original scope (26 December 2026)
 Seven agents run by one orchestrator, learning paths, student logins, Excel import, marks per question, school setup with invite links,
-the activity log page, released tests with notifications and a deployable Docker image.
+the activity log page, released tests with notifications, reading printed score sheets with AI (a teacher approves every mark) and a deployable Docker image.
 
-**Still not built:** WAEC grading, OCR, email or SMS, password reset by email (admins give a one-time link instead), data export and deletion, and load testing with many users.
+**Still not built:** WAEC grading, reading handwriting, email or SMS, password reset by email (admins give a one-time link instead), data export and deletion, and load testing with many users.
 
 ## 2. Non-functional requirements
 | ID | Requirement | How we verify |

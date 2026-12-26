@@ -101,6 +101,20 @@ public sealed class InterventionStudentConfiguration : IEntityTypeConfiguration<
     }
 }
 
+public sealed class ScannedSheetConfiguration : IEntityTypeConfiguration<ResultGen.Core.Scans.ScannedSheet>
+{
+    public void Configure(EntityTypeBuilder<ResultGen.Core.Scans.ScannedSheet> b)
+    {
+        b.Property(x => x.FileName).HasMaxLength(200);
+        b.Property(x => x.ContentType).HasMaxLength(30);
+        b.Property(x => x.ReadingJson).HasColumnType("jsonb");
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Assessment).WithMany().HasForeignKey(x => x.AssessmentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class AiJobConfiguration : IEntityTypeConfiguration<AiJob>
 {
     public void Configure(EntityTypeBuilder<AiJob> b)

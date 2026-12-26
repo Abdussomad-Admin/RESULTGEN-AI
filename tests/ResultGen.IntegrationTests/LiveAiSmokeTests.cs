@@ -101,6 +101,23 @@ public sealed class LiveAiSmokeTests(ITestOutputHelper output)
         output.WriteLine(JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(InterventionPlanValidator.Json) { WriteIndented = true }));
     }
 
+    /// <summary>One real call with the fictional printed sheet of the demo.</summary>
+    [LiveAiFact]
+    public async Task The_real_model_reads_the_fictional_printed_sheet()
+    {
+        var file = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "AiEvals", "jss2b-maths-ca.pdf"));
+        using var provider = new GeminiModelProvider(LiveAi.Configuration);
+        var result = await new AgentRunner(provider).RunWithPictureAsync(
+            PromptLibrary.Load(PromptLibrary.SheetReaderV1), "Score columns, in order:\n1. Number (10)\n2. Algebra (10)\n3. Geometry (10)\n4. Statistics (10)",
+            new Microsoft.Extensions.AI.DataContent(file, "application/pdf"), raw => Core.Scans.SheetReader.Validate(raw, 4), CancellationToken.None, provider.Settings.Background);
+
+        output.WriteLine($"answeredBy={result.Model} status={result.Status} latencyMs={result.LatencyMs} error={result.Error}");
+        Assert.Equal(AiExecutionStatus.Succeeded, result.Status);
+        Assert.Equal(15, result.Value!.Rows!.Count);
+        Assert.Equal(("GFC/2026/036", "1.5", "4", "6.5", "9"),
+            (result.Value.Rows[0].AdmissionNumber, result.Value.Rows[0].Cells![0].Text, result.Value.Rows[0].Cells![1].Text, result.Value.Rows[0].Cells![2].Text, result.Value.Rows[0].Cells![3].Text));
+    }
+
     [Fact]
     public void The_saved_teacher_evaluation_cases_are_valid_inputs()
     {

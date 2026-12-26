@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using ResultGen.Core.Common;
 using ResultGen.Core.Tenancy;
 
@@ -7,10 +8,12 @@ namespace ResultGen.Core.Ai;
 public sealed class AgentCaller(IResultGenDbContext db, ITenantContext tenant, IAiModelProvider ai, AgentRunner runner, TimeProvider clock)
 {
     internal async Task<AgentCallResult<T>> CallAsync<T>(
-        string agent, string promptVersion, string userPrompt, Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate, CancellationToken ct) where T : class
+        string agent, string promptVersion, string userPrompt, Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate, CancellationToken ct, DataContent? picture = null) where T : class
     {
         if (!ai.IsConfigured) throw new ServiceUnavailableException("AI is not configured. Ask the administrator to set the Gemini API key.");
-        var call = await runner.RunAsync(PromptLibrary.Load(promptVersion), userPrompt, validate, ct, ai.Settings.Background);
+        var call = picture is null
+            ? await runner.RunAsync(PromptLibrary.Load(promptVersion), userPrompt, validate, ct, ai.Settings.Background)
+            : await runner.RunWithPictureAsync(PromptLibrary.Load(promptVersion), userPrompt, picture, validate, ct, ai.Settings.Background);
         db.AIExecutions.Add(new AIExecution
         {
             Agent = agent, PromptVersion = promptVersion, Model = call.Model, FallbackFromModel = call.FallbackFromModel,

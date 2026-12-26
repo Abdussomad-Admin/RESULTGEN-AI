@@ -24,5 +24,6 @@
     <!-- Saved evaluation cases for the Teacher Intervention agent (fictional pseudonyms; run in full on Day 6). -->
     <None Include="AiEvals\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="AiEvals\parent\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\10-presentation\sample-sheet\*.pdf" Link="AiEvals\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

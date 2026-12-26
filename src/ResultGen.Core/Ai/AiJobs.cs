@@ -20,7 +20,7 @@ public enum AiRunMode
     Background,
 }
 
-public enum AiJobKind { TeacherIntervention, ParentReport, Orchestration }
+public enum AiJobKind { TeacherIntervention, ParentReport, Orchestration, SheetReading }
 public enum AiJobStatus { Queued, Running, Succeeded, Failed }
 
 /// <summary>
@@ -81,6 +81,7 @@ public sealed class AiJobService(
     InterventionService interventions,
     ParentReportService parentReports,
     OrchestrationService orchestration,
+    ResultGen.Core.Scans.ScanService scans,
     AiJobSignal signal,
     NotificationWriter notifications, TimeProvider clock,
     ILogger<AiJobService> logger)
@@ -111,6 +112,20 @@ public sealed class AiJobService(
         var run = await orchestration.CreateAsync(request, ct);
         await QueueAsync(AiJobKind.Orchestration, "{}", ct, run.Id);
         return await orchestration.GetAsync(run.Id, ct);
+    }
+
+    /// <summary>Stores a photo of a printed score sheet and queues its reading, in one SaveChanges.</summary>
+    public async Task<Guid> QueueSheetAsync(Guid assessmentId, ResultGen.Core.Imports.ImportFile file, CancellationToken ct)
+    {
+        var scanId = await scans.AddAsync(assessmentId, file, ct);
+        await QueueAsync(AiJobKind.SheetReading, "{}", ct, scanId);
+        return scanId;
+    }
+
+    public async Task RetrySheetAsync(Guid scanId, CancellationToken ct)
+    {
+        await scans.CheckRetryAsync(scanId, ct);
+        await QueueAsync(AiJobKind.SheetReading, "{}", ct, scanId);
     }
 
     private async Task<AiJobDto> QueueAsync(AiJobKind kind, string requestJson, CancellationToken ct, Guid? resultId = null)
@@ -192,6 +207,7 @@ public sealed class AiJobService(
                     JsonSerializer.Deserialize<SuggestInterventionsRequest>(job.RequestJson)!, AiRunMode.Background, ct),
                 AiJobKind.ParentReport => await parentReports.RunAsync(
                     JsonSerializer.Deserialize<DraftParentReportRequest>(job.RequestJson)!, AiRunMode.Background, ct),
+                AiJobKind.SheetReading => await scans.ReadAsync(job.ResultId!.Value, ct),
                 AiJobKind.Orchestration => await orchestration.ExecuteAsync(job.ResultId!.Value, ct),
                 _ => throw new InvalidOperationException($"Unknown job kind {job.Kind}."),
             };
@@ -227,8 +243,10 @@ public sealed class AiJobService(
         {
             AiJobKind.TeacherIntervention => ("An AI support plan is ready for your review", $"/ai-reviews/{job.ResultId}"),
             AiJobKind.ParentReport => ("An AI parent report is ready for your review", $"/ai-reviews/parent-reports/{job.ResultId}"),
+            AiJobKind.SheetReading => ("A score sheet is ready for you to check", $"/scans/{job.ResultId}"),
             _ => ("Your AI review is ready", $"/orchestration/{job.ResultId}"),
         };
-        notifications.Add(NotificationType.AiDraftReady, job.Id, job.RequestedByUserId, title, "Nobody else sees a draft until you approve it.", link);
+        notifications.Add(NotificationType.AiDraftReady, job.Id, job.RequestedByUserId, title,
+            job.Kind == AiJobKind.SheetReading ? "No mark is saved until you approve it." : "Nobody else sees a draft until you approve it.", link);
     }
 }

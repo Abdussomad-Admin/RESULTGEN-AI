@@ -155,6 +155,26 @@ export type AssessmentSummary = {
 
 export type AppNotification = { id: string; type: string; title: string; message: string; link: string; createdAt: string; isRead: boolean }
 
+export type Scan = {
+  id: string
+  assessmentId: string
+  assessmentName: string
+  fileName: string
+  contentType: string
+  status: 'Reading' | 'NeedsReview' | 'Imported' | 'Discarded'
+  problem: string | null
+  columns: { sectionId: string; header: string; maxScore: number }[]
+  students: { studentId: string; admissionNumber: string; name: string }[]
+  rows: {
+    rowNumber: number
+    readAdmissionNumber: string
+    readName: string
+    studentId: string | null
+    issue: string | null
+    cells: { text: string; score: number | null; confidence: number; issue: string | null }[]
+  }[]
+}
+
 export type ReleasedResult = {
   assessmentId: string
   studentId: string

@@ -84,7 +84,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             }))));
 
             using var request = new HttpRequestMessage(new HttpMethod(method), url);
-            if (hasBody && key.Contains("/import/", StringComparison.Ordinal))
+            if (hasBody && (key.Contains("/import/", StringComparison.Ordinal) || key.EndsWith("/scans", StringComparison.Ordinal)))
             {
                 var form = new MultipartFormDataContent();
                 form.Add(new StringContent("AdmissionNumber,Score\nGFC/2026/001,5\n"), "file", "scores.csv");
@@ -119,6 +119,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "assessmentId" => ids["assessmentId"],
         "id" => route switch
         {
+            _ when route.Contains("v1/scans/") => ids["scanId"],
             _ when route.Contains("notifications") => ids["notificationId"],
             _ when route.Contains("platform/schools") => ids["schoolId"],
             _ when route.Contains("orchestration/runs") => ids["runId"],
@@ -194,6 +195,11 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             RecipientUserId = teacher.Id, Type = NotificationType.AiDraftReady, Title = "Sweep", Message = "Sweep", Link = "/", SourceId = job.Id, CreatedAt = DateTimeOffset.UtcNow,
         };
         db.Notifications.Add(notification);
+        var scan = new ResultGen.Core.Scans.ScannedSheet
+        {
+            AssessmentId = (await db.Assessments.FirstAsync()).Id, FileName = "sweep.png", ContentType = "image/png", Content = [1], UploadedByUserId = teacher.Id,
+        };
+        db.ScannedSheets.Add(scan);
         await db.SaveChangesAsync();
 
         return new Dictionary<string, Guid>
@@ -212,6 +218,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             ["interventionId"] = (await db.Interventions.FirstAsync()).Id,
             ["parentReportId"] = report.Id,
             ["jobId"] = job.Id,
+            ["scanId"] = scan.Id,
             ["notificationId"] = notification.Id,
             ["runId"] = (await db.OrchestrationRuns.FirstAsync()).Id,
             ["learningPathId"] = (await db.LearningPaths.FirstAsync()).Id,

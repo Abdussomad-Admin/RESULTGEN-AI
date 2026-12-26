@@ -10,6 +10,7 @@ import { ActivityLogPage } from './pages/ActivityLogPage'
 import { InvitePage } from './pages/InvitePage'
 import { PlatformPage } from './pages/PlatformPage'
 import { NotificationsPage } from './pages/NotificationsPage'
+import { ScanReviewPage } from './pages/results/ScanReviewPage'
 import { ReleasedResultPage } from './pages/results/ReleasedResults'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
@@ -59,6 +60,7 @@ function App() {
         {me ? (
           <Route element={<AppShell />}>
             <Route index element={me.isPlatformOwner && !me.school ? <PlatformPage /> : me.role === 'Student' ? <MyLearningPage /> : <DashboardPage />} />
+            <Route path="scans/:id" element={<Guard permission="scores.import"><ScanReviewPage /></Guard>} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="released/:assessmentId/:studentId" element={<ReleasedResultPage />} />
             <Route path="sessions" element={<Guard permission="school.manage"><SessionsPage /></Guard>} />

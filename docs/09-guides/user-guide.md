@@ -36,6 +36,8 @@ You see only your own classes and subjects.
   1. **Create assessment**, for example "First term CA". Skip this if it is already listed.
   2. **Enter scores** to type the marks, or **Upload Excel/CSV**. Download the template there first. The preview lists every mistake, and
      nothing is saved until you confirm. Leave a cell empty for a student who was absent: empty is not zero.
+     **Scan a printed sheet** lets AI read a photo or one-page PDF of a printed table. Compare every row with the picture, correct it and
+     approve; only then are marks saved. Not for handwriting, and only with fictional data until your school has approved it.
   3. **Release to students and parents**. Each student sees only their own marks and gets a notification, and so do their linked parents.
      After adding marks later, use **Notify newly added students**. **Take back** hides the marks again. The full term result is published separately, by an admin.
 - **View scores** instead of **Enter scores** means that the test is locked or its term results are published.

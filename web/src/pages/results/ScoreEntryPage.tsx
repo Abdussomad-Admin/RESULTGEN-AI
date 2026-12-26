@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router'
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Typography } from '@mui/material'
 import { DataGrid, type GridColDef, type GridPreProcessEditCellProps } from '@mui/x-data-grid'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import UploadIcon from '@mui/icons-material/UploadFileOutlined'
-import { ApiError, api } from '../../api/client'
-import type { CsvRow, ImportResult, ScoreGrid } from '../../api/types'
+import { ApiError, api, upload } from '../../api/client'
+import type { CsvRow, ImportResult, Scan, ScoreGrid } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { FileImportDialog } from '../../components/FileImportDialog'
 import { PageHeader } from '../../components/PageHeader'
@@ -37,6 +37,8 @@ export function ScoreEntryPage() {
   const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string } | null>(null)
   const [search] = useSearchParams()
   const [importOpen, setImportOpen] = useState(search.has('upload'))
+  const navigate = useNavigate()
+  const [scanOpen, setScanOpen] = useState(false)
   const [confirm, setConfirm] = useState<'release' | 'takeBack' | null>(null)
 
   const data = grid.data
@@ -125,6 +127,18 @@ export function ScoreEntryPage() {
     }
   }
 
+  async function scanSheet(file: File) {
+    setSaving(true)
+    setMessage(null)
+    try {
+      void navigate(`/scans/${(await upload<Scan>(`/api/v1/assessments/${id}/scans`, file)).body.id}`)
+    } catch (e) {
+      setMessage({ severity: 'error', text: e instanceof ApiError ? (Object.values(e.fieldErrors())[0] ?? e.message) : 'Could not upload the file.' })
+      setSaving(false)
+      setScanOpen(false)
+    }
+  }
+
   const pending = Object.keys(changes).length
   const released = Boolean(summary?.releasedAt)
 
@@ -161,6 +175,7 @@ export function ScoreEntryPage() {
                 Upload Excel/CSV
               </Button>
             )}
+            {can('scores.import') && data && !readOnly && <Button variant="outlined" onClick={() => setScanOpen(true)}>Scan a printed sheet</Button>}
             {data && released && (
               <Button variant="outlined" color="success" disabled={pending > 0 || saving} onClick={() => void setReleased(true)}>
                 Notify newly added students
@@ -205,6 +220,22 @@ export function ScoreEntryPage() {
           </Paper>
         </>
       )}
+      <Dialog open={scanOpen} onClose={() => setScanOpen(false)}>
+        <DialogTitle>Scan a printed sheet</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            <Typography>Take a sharp, straight photo of the whole table, or choose a one-page PDF. AI reads the marks, and you check them beside the picture before anything is saved. It is for printed sheets, not handwriting.</Typography>
+            <Alert severity="warning">The picture, with the names on it, is sent to Google's AI service. Use fictional data only, until your school has approved this.</Alert>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setScanOpen(false)}>Cancel</Button>
+          <Button variant="contained" component="label" disabled={saving}>
+            {saving ? 'Uploading' : 'Choose photo or PDF'}
+            <input hidden type="file" accept="image/png,image/jpeg,application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void scanSheet(f) }} />
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={confirm !== null} onClose={() => setConfirm(null)}>
         <DialogTitle>{confirm === 'takeBack' ? 'Take these marks back?' : 'Release these marks?'}</DialogTitle>
         <DialogContent>

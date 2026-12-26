@@ -109,7 +109,7 @@ export async function upload<T>(path: string, file: File, allowStatus: number[] 
   }
   if (!response.ok && !allowStatus.includes(response.status)) {
     const problem: ProblemDetails = (body as ProblemDetails | undefined) ?? { status: response.status }
-    if (response.status === 413) problem.detail = 'The file is larger than 2 MB.'
+    if (response.status === 413) problem.detail = 'The file is too large.'
     throw new ApiError(response.status, problem)
   }
   return { status: response.status, body: body as T }

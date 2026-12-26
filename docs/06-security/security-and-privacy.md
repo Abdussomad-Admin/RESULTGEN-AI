@@ -41,6 +41,7 @@ The secret scan used search patterns, not a dedicated scanner, so it can miss un
 know published vulnerabilities on the day they run.
 
 ## Known gaps
+- Photos of score sheets show names and are sent to Google (ADR-0021). The feature is off outside demo installations.
 - No multi-factor sign-in, and no email delivery, so no self-service password reset. A school admin can get a
   new link from the platform owner, and gives teachers, parents and students a one-time link (ADR-0020). Whoever opens it first sets the password.
 - Activity log entries made before 26 December may hold an email, an admission number or a review note. Changes made directly in

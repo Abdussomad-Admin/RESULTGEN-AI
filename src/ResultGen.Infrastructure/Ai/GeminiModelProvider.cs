@@ -31,7 +31,9 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
             FallbackModel: section["FallbackModel"] is { } fallback ? fallback.Trim() : DefaultFallbackModel,
             FallbackTimeoutSeconds: section.GetValue("FallbackTimeoutSeconds", 25),
             JobTimeoutSeconds: section.GetValue("JobTimeoutSeconds", 30),
-            JobFallbackTimeoutSeconds: section.GetValue("JobFallbackTimeoutSeconds", 60));
+            JobFallbackTimeoutSeconds: section.GetValue("JobFallbackTimeoutSeconds", 60),
+            // A photo of a sheet shows names, so it must hold fictional data until a school has approved this (ADR-0021).
+            SheetReading: section.GetValue("SheetReading", configuration.GetValue("Seed:Enabled", false)));
 
         var apiKey = section["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey)) return;
@@ -43,7 +45,7 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
         // Without one, one retry on a temporary network or 429/5xx error. The agent runner adds the time limits.
         // The SDK's network timeout must allow the longest budget (background jobs); AgentRunner enforces the
         // per-call limit with a cancellation token.
-        Client = Create(credential, endpoint, Settings.Model, Math.Max(Settings.TimeoutSeconds, Settings.JobTimeoutSeconds), retries: Settings.HasFallback ? 0 : 1);
+        Client = Create(credential, endpoint, Settings.Model, Math.Max(Settings.TimeoutSeconds, Settings.JobFallbackTimeoutSeconds), retries: Settings.HasFallback ? 0 : 1);
         if (Settings.HasFallback)
         {
             FallbackClient = Create(credential, endpoint, Settings.FallbackModel!, Math.Max(Settings.FallbackTimeoutSeconds, Settings.JobFallbackTimeoutSeconds), retries: 0);
@@ -51,12 +53,12 @@ public sealed class GeminiModelProvider : IAiModelProvider, IDisposable
     }
 
     private static IChatClient Create(ApiKeyCredential credential, Uri endpoint, string model, int timeoutSeconds, int retries) =>
-        new OpenAIClient(credential, new OpenAIClientOptions
+        new PdfAsImageClient(new OpenAIClient(credential, new OpenAIClientOptions
         {
             Endpoint = endpoint,
             RetryPolicy = new ClientRetryPolicy(maxRetries: retries),
             NetworkTimeout = TimeSpan.FromSeconds(timeoutSeconds),
-        }).GetChatClient(model).AsIChatClient();
+        }).GetChatClient(model).AsIChatClient());
 
     public bool IsConfigured => Client is not null;
     public AiSettings Settings { get; }

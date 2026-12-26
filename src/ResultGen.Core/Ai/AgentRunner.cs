@@ -15,7 +15,8 @@ public sealed record AiSettings(
     string? FallbackModel = null,
     int FallbackTimeoutSeconds = 25,
     int JobTimeoutSeconds = 30,
-    int JobFallbackTimeoutSeconds = 60)
+    int JobFallbackTimeoutSeconds = 60,
+    bool SheetReading = true)
 {
     public bool HasFallback => !string.IsNullOrWhiteSpace(FallbackModel);
 
@@ -54,6 +55,8 @@ public static class PromptLibrary
     public const string AssessmentIntelligenceV1 = "assessment-intelligence.v1";
     public const string AssessmentIntelligenceV2 = "assessment-intelligence.v2";
     public const string LearningPathV1 = "learning-path.v1";
+
+    public const string SheetReaderV1 = "sheet-reader.v1";
 
     public static string Load(string version)
     {
@@ -104,7 +107,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
         var watch = Stopwatch.StartNew();
 
         var primary = await RunOneAsync(client, settings.Model, budget.PrimarySeconds, settings.JsonMode,
-            systemPrompt, userPrompt, validate, watch, ct);
+            systemPrompt, new(ChatRole.User, userPrompt), validate, watch, ct);
         if (!ShouldFallBack(primary)) return primary;
 
         if (!settings.HasFallback || provider.FallbackClient is not { } fallbackClient)
@@ -113,7 +116,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
         }
 
         var fallback = await RunOneAsync(fallbackClient, settings.FallbackModel!, budget.FallbackSeconds, settings.JsonMode,
-            systemPrompt, userPrompt, validate, watch, ct);
+            systemPrompt, new(ChatRole.User, userPrompt), validate, watch, ct);
         return fallback with
         {
             FallbackFromModel = settings.Model,
@@ -124,6 +127,28 @@ public sealed class AgentRunner(IAiModelProvider provider)
         };
     }
 
+    /// <summary>The same with a photo or PDF. The backup model (Gemini Flash) reads pictures best, so it goes first here and the
+    /// usual model is the backup.</summary>
+    public async Task<AgentCallResult<T>> RunWithPictureAsync<T>(
+        string systemPrompt, string userPrompt, DataContent picture, Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate, CancellationToken ct, AiBudget budget) where T : class
+    {
+        var client = provider.Client ?? throw new InvalidOperationException("AI is not configured.");
+        var settings = provider.Settings;
+        var watch = Stopwatch.StartNew();
+        var message = new ChatMessage(ChatRole.User, [new TextContent(userPrompt), picture]);
+        if (!settings.HasFallback || provider.FallbackClient is not { } reader)
+            return await RunOneAsync(client, settings.Model, budget.FallbackSeconds, settings.JsonMode, systemPrompt, message, validate, watch, ct);
+
+        var first = await RunOneAsync(reader, settings.FallbackModel!, budget.FallbackSeconds, settings.JsonMode, systemPrompt, message, validate, watch, ct);
+        if (!ShouldFallBack(first)) return first;
+        var second = await RunOneAsync(client, settings.Model, budget.FallbackSeconds, settings.JsonMode, systemPrompt, message, validate, watch, ct);
+        return second with
+        {
+            FallbackFromModel = settings.FallbackModel, Attempts = first.Attempts + second.Attempts,
+            Error = second.Error is null ? null : Truncate($"{settings.FallbackModel}: {first.Error} {settings.Model}: {second.Error}"),
+        };
+    }
+
     /// <summary>Busy or slow: worth asking another model. Not for invalid output or client errors such as 400/401.</summary>
     private static bool ShouldFallBack<T>(AgentCallResult<T> result) where T : class =>
         result.Status == AiExecutionStatus.Timeout ||
@@ -131,7 +156,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
 
     private static async Task<AgentCallResult<T>> RunOneAsync<T>(
         IChatClient client, string model, int timeoutSeconds, bool jsonMode,
-        string systemPrompt, string userPrompt,
+        string systemPrompt, ChatMessage userMessage,
         Func<string?, (T? Value, IReadOnlyList<string> Errors)> validate,
         Stopwatch watch, CancellationToken ct) where T : class
     {
@@ -141,7 +166,7 @@ public sealed class AgentRunner(IAiModelProvider provider)
             Temperature = 0.2f,
             ResponseFormat = jsonMode ? ChatResponseFormat.Json : null,
         };
-        List<ChatMessage> messages = [new(ChatRole.System, systemPrompt), new(ChatRole.User, userPrompt)];
+        List<ChatMessage> messages = [new(ChatRole.System, systemPrompt), userMessage];
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));

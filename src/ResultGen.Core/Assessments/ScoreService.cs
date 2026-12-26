@@ -72,6 +72,9 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
         return await GetGridAsync(assessmentId, ct);
     }
 
+    /// <summary>The usual import right: this assessment's own teacher, or an admin.</summary>
+    internal Task EnsureCanImportAsync(Guid assessmentId, CancellationToken ct) => LoadAsync(assessmentId, Permissions.ScoresImport, ct);
+
     /// <summary>The class list with any scores already saved, ready to fill in.</summary>
     public async Task<TemplateFile> TemplateAsync(Guid assessmentId, TemplateFormat format, CancellationToken ct)
     {

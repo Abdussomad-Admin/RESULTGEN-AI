@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<ResultGen.Core.Ai.Orchestration.ClassReviewAgents>();
         services.AddScoped<ResultGen.Core.Ai.Orchestration.OrchestrationService>();
         services.AddScoped<ResultGen.Core.Ai.AiJobService>();
+        services.AddScoped<ResultGen.Core.Scans.ScanService>();
         services.AddScoped<ResultGen.Core.Interventions.InterventionTrackingService>();
         services.AddScoped<ResultGen.Core.Dashboard.LearningDashboardService>();
         return services;

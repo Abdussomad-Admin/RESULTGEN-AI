@@ -42,7 +42,7 @@ More: [presentation](docs/10-presentation/hackathon-presentation.md) ·
 ## Measured, not claimed (tests 26 December, the rest 24 December 2026)
 | | Result |
 |---|---|
-| Tests | 266 unit and 108 integration tests pass; 4 opt-in tests are skipped by default |
+| Tests | 281 unit and 111 integration tests pass; 5 opt-in tests are skipped by default |
 | AI quality | 17 of 17 completed evaluation runs were valid |
 | AI availability | Only 17 of 60 runs on the free tier got an answer; real use needs paid or self-hosted capacity |
 | Speed | Median 6 to 205 ms per request, 1,000 students, one laptop, one request at a time |
