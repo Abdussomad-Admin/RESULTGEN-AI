@@ -10,7 +10,25 @@ export type Me = {
   school: { id: string; name: string } | null
   role: SchoolRole | null
   permissions: Record<string, PermissionScope>
+  isPlatformOwner: boolean
 }
+
+export type PlatformSchool = { id: string; name: string; createdAt: string; students: number; staff: number; admins: number; openInviteUntil: string | null }
+export type InviteCreated = { schoolId: string; schoolName: string; email: string; token: string; expiresAt: string }
+export type InviteInfo = { schoolName: string; fullName: string; email: string; isNewAccount: boolean }
+
+export type AuditEntry = {
+  id: string
+  occurredAt: string
+  userId: string | null
+  userName: string | null
+  action: string
+  entityType: string
+  entityId: string | null
+  changedFields: string | null
+  details: string | null
+}
+export type AuditOptions = { entityTypes: string[]; people: { id: string; name: string }[] }
 
 export type Paged<T> = { items: T[]; page: number; pageSize: number; totalCount: number }
 

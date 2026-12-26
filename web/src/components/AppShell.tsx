@@ -30,6 +30,8 @@ import type { PermissionScope } from '../api/types'
 import InsightsIcon from '@mui/icons-material/InsightsOutlined'
 import RateReviewIcon from '@mui/icons-material/RateReviewOutlined'
 import VolunteerIcon from '@mui/icons-material/VolunteerActivismOutlined'
+import HistoryIcon from '@mui/icons-material/HistoryOutlined'
+import KeyIcon from '@mui/icons-material/KeyOutlined'
 import HubIcon from '@mui/icons-material/HubOutlined'
 import RouteIcon from '@mui/icons-material/RouteOutlined'
 import ChildIcon from '@mui/icons-material/ChildCareOutlined'
@@ -38,6 +40,7 @@ import type { DashboardSummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { colors } from '../theme/theme'
 import { formatDate, initials } from './format'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { GlassPanel } from './GlassPanel'
 
 const sidebarWidth = 272
@@ -66,6 +69,7 @@ const menu: MenuItem[] = [
   { to: '/people', label: 'Teachers & parents', icon: <PeopleIcon />, permission: 'teachers.manage' },
   { to: '/teacher-assignments', label: 'Teacher assignments', icon: <AssignmentIndIcon />, permission: 'teachers.manage' },
   { to: '/parent-links', label: 'Parent links', icon: <FamilyRestroomIcon />, permission: 'students.manage' },
+  { to: '/activity', label: 'Activity log', icon: <HistoryIcon />, permission: 'audit.view' },
 ]
 
 const roleLabels: Record<string, string> = { SchoolAdmin: 'School admin', Teacher: 'Teacher', Parent: 'Parent', Student: 'Student' }
@@ -77,6 +81,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     queryFn: () => api<DashboardSummary>('/api/v1/dashboard/summary'),
     enabled: Boolean(me?.school) && me?.role !== 'Student',
   })
+  const [changingPassword, setChangingPassword] = useState(false)
   const term = summary.data?.currentTerm
   const session = summary.data?.currentSession
   const schoolName = me?.school?.name ?? 'ResultGen AI'
@@ -102,7 +107,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             {schoolName}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {me?.role ? roleLabels[me.role] : 'Platform'} · {me?.fullName}
+            {me?.role ? roleLabels[me.role] : 'Platform owner'} · {me?.fullName}
           </Typography>
         </Box>
       </Box>
@@ -111,14 +116,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <List disablePadding>
           {menu
             .filter((item) => {
-              if (!item.permission) return true
+              if (!item.permission) return true // the start page
               const scope = me?.permissions[item.permission]
               return can(item.permission) && (!item.scopes || (scope !== undefined && item.scopes.includes(scope)))
             })
             .map((item) => (
               <ListItemButton key={item.to} component={NavLink} to={item.to} end={item.to === '/'} onClick={onNavigate}>
                 <ListItemIcon>{item.icon}</ListItemIcon>
-                <ListItemText primary={item.label} />
+                <ListItemText primary={item.to === '/' && !me?.school ? 'Schools' : item.label} />
               </ListItemButton>
             ))}
         </List>
@@ -141,6 +146,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       )}
 
       <Box sx={{ mx: -1 }}>
+        <ListItemButton onClick={() => setChangingPassword(true)}>
+          <ListItemIcon>
+            <KeyIcon />
+          </ListItemIcon>
+          <ListItemText primary="Change password" />
+        </ListItemButton>
+        {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
         <ListItemButton onClick={() => void logout()}>
           <ListItemIcon>
             <LogoutIcon />

@@ -85,7 +85,7 @@ public sealed class TeacherAssignmentService(
         db.AuditLogs.Add(AuditLog.Create(tenant, "teacher-assignment.created", nameof(TeacherAssignment), assignment.Id, request));
         await db.SaveChangesAsync(ct);
 
-        return await Query(null, null).FirstAsync(a => a.Id == assignment.Id, ct);
+        return await Query(null, null, assignment.Id).FirstAsync(ct);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct)
@@ -98,9 +98,11 @@ public sealed class TeacherAssignmentService(
         await db.SaveChangesAsync(ct);
     }
 
-    private IQueryable<TeacherAssignmentDto> Query(Guid? academicSessionId, Guid? teacherUserId)
+    private IQueryable<TeacherAssignmentDto> Query(Guid? academicSessionId, Guid? teacherUserId, Guid? id = null)
     {
+        // Filter here, not on the result: EF Core cannot translate a condition on the finished DTO.
         var query = db.TeacherAssignments.AsNoTracking();
+        if (id is { } assignmentId) query = query.Where(a => a.Id == assignmentId);
         if (academicSessionId is { } sessionId) query = query.Where(a => a.AcademicSessionId == sessionId);
         if (teacherUserId is { } teacherId) query = query.Where(a => a.TeacherUserId == teacherId);
 

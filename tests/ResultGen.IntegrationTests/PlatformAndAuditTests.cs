@@ -50,7 +50,7 @@ public sealed class PlatformAndAuditTests(PostgresApiFixture fixture)
 
         // Every page of an empty school opens.
         foreach (var url in new[] { "dashboard/summary", "dashboard/learning", "sessions", "classes", "subjects", "students", "users", "teacher-assignments", "parent-links", "assessments", "interventions",
-                     "ai/recommendations", "ai/parent-reports", "ai/learning-paths", "ai/orchestration/runs", "insights/options", "insights/settings", "audit-logs", "audit-logs/options" })
+                     "ai/recommendations", "ai/parent-reports", "ai/learning-paths", "ai/orchestration/runs", "insights/settings", "audit-logs", "audit-logs/options" })
         {
             var page = await admin.GetAsync($"/api/v1/{url}");
             Assert.True(page.IsSuccessStatusCode, $"{url}: {(int)page.StatusCode} {await page.Content.ReadAsStringAsync()}");

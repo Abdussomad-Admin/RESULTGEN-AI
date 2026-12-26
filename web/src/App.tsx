@@ -6,6 +6,9 @@ import { useAuth } from './auth/AuthContext'
 import { AppShell } from './components/AppShell'
 import * as AssignmentsAndLinks from './pages/AssignmentsAndLinksPages'
 import { ClassesPage, SubjectsPage } from './pages/SimpleListPages'
+import { ActivityLogPage } from './pages/ActivityLogPage'
+import { InvitePage } from './pages/InvitePage'
+import { PlatformPage } from './pages/PlatformPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { PeoplePage } from './pages/PeoplePage'
@@ -50,9 +53,10 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/invite" element={<InvitePage />} />
         {me ? (
           <Route element={<AppShell />}>
-            <Route index element={me.role === 'Student' ? <MyLearningPage /> : <DashboardPage />} />
+            <Route index element={me.isPlatformOwner && !me.school ? <PlatformPage /> : me.role === 'Student' ? <MyLearningPage /> : <DashboardPage />} />
             <Route path="sessions" element={<Guard permission="school.manage"><SessionsPage /></Guard>} />
             <Route path="classes" element={<Guard permission="school.manage"><ClassesPage /></Guard>} />
             <Route path="subjects" element={<Guard permission="school.manage"><SubjectsPage /></Guard>} />
@@ -60,6 +64,7 @@ function App() {
             <Route path="people" element={<Guard permission="teachers.manage"><PeoplePage /></Guard>} />
             <Route path="teacher-assignments" element={<Guard permission="teachers.manage"><AssignmentsAndLinks.TeacherAssignmentsPage /></Guard>} />
             <Route path="parent-links" element={<Guard permission="students.manage"><AssignmentsAndLinks.ParentLinksPage /></Guard>} />
+            <Route path="activity" element={<Guard permission="audit.view"><ActivityLogPage /></Guard>} />
             <Route path="topics" element={<Guard permission="school.manage"><TopicsPage /></Guard>} />
             <Route path="grading" element={<Guard permission="school.manage"><GradingPage /></Guard>} />
             <Route path="assessments" element={<Guard permission="scores.enter"><AssessmentsPage /></Guard>} />
