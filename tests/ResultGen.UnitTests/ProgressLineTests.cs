@@ -22,4 +22,27 @@ public sealed class ProgressLineTests
         Assert.Equal([("CA", 50m), ("Exam", 75m)], line.Select(p => (p.Title, p.Percent)));
         Assert.Equal(["Algebra", "Number"], line[0].Topics);
     }
+
+    [Theory]
+    [InlineData(true, 30, 40)]
+    [InlineData(true, 30, 60, 45)]
+    [InlineData(false, 30, 40, 50)] // recovered in the latest test (50 is the threshold, not under it)
+    [InlineData(false, 30)]         // once is not repeated
+    [InlineData(false, 80, 30)]
+    public void A_weakness_is_repeated_only_when_it_happened_twice_and_is_still_there(bool flagged, params int[] percents)
+    {
+        Guid me = Guid.NewGuid(), algebra = Guid.NewGuid();
+        // One term per test: the same rule has to hold over terms and sessions, in date order whatever order they are loaded in.
+        var terms = percents.Select((p, i) =>
+        {
+            MasteryAssessment test = new(Guid.NewGuid(), $"Test {i}", AssessmentKind.TermComponent, new DateOnly(2026, 1 + i, 1));
+            MasterySection part = new(Guid.NewGuid(), test.Id, algebra, 100);
+            return new MasteryInput([new(algebra, "Algebra", 0)], [me], [test], [part], [new(part.Id, me, p)], 50);
+        }).Reverse().ToList();
+
+        var found = RepeatedWeaknesses.For(terms, me);
+
+        if (!flagged) Assert.Empty(found);
+        else Assert.Equal(percents.Select(p => (decimal)p), Assert.Single(found).Percents);
+    }
 }

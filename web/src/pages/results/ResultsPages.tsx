@@ -32,6 +32,7 @@ import { api } from '../../api/client'
 import type { Broadsheet, ChildResults, ResultSheetSummary } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
+import { ProgressCard } from '../../components/ProgressCard'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
 import { ReleasedResultsCard } from './ReleasedResults'
@@ -272,6 +273,9 @@ export function MyChildrenResultsPage() {
             </CardContent>
           </Card>
         ))}
+      </Box>
+      <Box sx={{ mt: 3 }}>
+        {children.data?.filter((c) => c.results.length > 0).map((c) => <ProgressCard key={c.studentId} studentId={c.studentId} title={`${c.name}: progress over time`} />)}
       </Box>
     </>
   )

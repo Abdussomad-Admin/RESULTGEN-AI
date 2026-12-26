@@ -49,9 +49,99 @@ public sealed class PerformanceMeasurement(ITestOutputHelper output)
         try
         {
             var seedWatch = Stopwatch.StartNew();
-            await SeedAsync(factory);
+            await SeedAsync(factory, DevelopmentSeeder.Greenfield);
             var seedSeconds = seedWatch.Elapsed.TotalSeconds;
             await MeasureAsync(factory, seedSeconds);
+        }
+        finally
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ResultGenDbContext>().Database.EnsureDeletedAsync();
+        }
+    }
+
+    /// <summary>Three schools with 1,000 students each, first with 50 and then 100 people using the app at once. Each person opens a
+    /// random page, waits about a second and opens the next, like a k6 virtual user with sleep(1). The load generator, the API and
+    /// PostgreSQL share one laptop.</summary>
+    [PerfFact]
+    public async Task Measure_three_schools_with_many_users()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!) { Database = PerfDatabase }.ConnectionString;
+        await TestDatabase.RecreateAsync(connection);
+        await using var factory = new ApiFactory(connection);
+        try
+        {
+            DevelopmentSeeder.SchoolSeed[] schools = [DevelopmentSeeder.Greenfield, DevelopmentSeeder.Riverside, new("Hilltop School", "hilltop-school", "hilltop.demo", "HTS", 911)];
+            foreach (var school in schools) await SeedAsync(factory, school);
+
+            var people = new List<(HttpClient Client, List<(string Name, string Url)> Pages)>();
+            foreach (var school in schools)
+            {
+                var admin = await SignInAsync(factory, school.AdminEmail);
+                var term = (Guid)(await admin.GetFromJsonAsync<JsonNode>("/api/v1/dashboard/summary"))!["currentTerm"]!["id"]!;
+                var classes = (await admin.GetFromJsonAsync<JsonArray>("/api/v1/classes"))!.Select(c => (Guid)c!["id"]!).Take(10).ToList();
+                var students = (await admin.GetFromJsonAsync<JsonNode>("/api/v1/students?page=1&pageSize=50"))!["items"]!.AsArray().Select(s => (Guid)s!["id"]!).ToList();
+                foreach (var schoolClass in classes) (await admin.PostAsync($"/api/v1/results/{term}/{schoolClass}/publish", null)).EnsureSuccessStatusCode();
+                var shared = classes.Select(c => ("Results page of a class", $"/api/v1/results/{term}/{c}"))
+                    .Concat(students.Take(20).Select(s => ("One student's progress", $"/api/v1/students/{s}/progress"))).ToList();
+                people.Add((admin, [.. shared, .. Enumerable.Repeat(("Dashboard summary", "/api/v1/dashboard/summary"), 10),
+                    .. Enumerable.Repeat(("Student list", "/api/v1/students?page=1&pageSize=25"), 10)]));
+                var card = (await admin.GetFromJsonAsync<JsonNode>($"/api/v1/results/{term}/{classes[0]}"))!["students"]!.AsArray().Select(r => (Guid)r!["studentId"]!).Take(10);
+                people.Add((admin, card.Select(s => ("Report card PDF", $"/api/v1/report-cards/{term}/{s}.pdf")).ToList()));
+                var teacher = await SignInAsync(factory, school.TeacherEmail(1));
+                people.Add((teacher, [.. Enumerable.Repeat(("Teacher learning cards", "/api/v1/dashboard/learning"), 3), ("Dashboard summary", "/api/v1/dashboard/summary")]));
+            }
+
+            foreach (var page in people.SelectMany(p => p.Pages.DistinctBy(x => x.Name).Select(x => (p.Client, x.Url)))) (await page.Client.GetAsync(page.Url)).EnsureSuccessStatusCode();
+
+            var report = new StringBuilder($"# Load run {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC\n\n- Data: 3 schools, 3,000 students, 75 classes, 5 subjects each\n- {Environment.ProcessorCount} logical processors; load generator, API (in memory, no network) and PostgreSQL on the same laptop\n\n");
+            foreach (var users in new[] { 50, 100 })
+            {
+                var times = new System.Collections.Concurrent.ConcurrentBag<(string Name, double Ms, bool Ok)>();
+                var end = Stopwatch.StartNew();
+                await Task.WhenAll(Enumerable.Range(0, users).Select(n => Task.Run(async () =>
+                {
+                    var random = new Random(n);
+                    var (client, pages) = people[n % people.Count];
+                    await Task.Delay(random.Next(1000)); // not everybody in the same instant
+                    while (end.Elapsed < TimeSpan.FromSeconds(20))
+                    {
+                        var (name, url) = pages[random.Next(pages.Count)];
+                        var watch = Stopwatch.StartNew();
+                        using var response = await client.GetAsync(url);
+                        await response.Content.ReadAsByteArrayAsync();
+                        times.Add((name, watch.Elapsed.TotalMilliseconds, response.IsSuccessStatusCode));
+                        await Task.Delay(500 + random.Next(1000));
+                    }
+                })));
+                var seconds = end.Elapsed.TotalSeconds;
+                report.Append($"## {users} users at once: {times.Count} requests in {seconds:0} s ({times.Count / seconds:0} per second), {times.Count(t => !t.Ok)} failed\n\n| Request | Samples | p50 | p95 | Max |\n|---|---|---|---|---|\n");
+                foreach (var group in times.GroupBy(t => t.Name).OrderBy(g => g.Key, StringComparer.Ordinal))
+                {
+                    var sorted = group.Select(t => t.Ms).Order().ToList();
+                    double P(double q) => sorted[(int)Math.Ceiling(q * sorted.Count) - 1];
+                    report.Append($"| {group.Key} | {sorted.Count} | {P(0.5):0} ms | {P(0.95):0} ms | {sorted[^1]:0} ms |\n");
+                }
+
+                report.Append('\n');
+                Assert.All(times, t => Assert.True(t.Ok, t.Name));
+            }
+
+            // One student file with 2,000 rows, the most a file may have: check it, then save it.
+            var csv = new StringBuilder((await (await people[^3].Client.GetAsync("/api/v1/students/import/template?format=Csv")).Content.ReadAsStringAsync()).Split('\n')[0].Trim('\uFEFF', '\r')).AppendLine();
+            for (var i = 0; i < 2000; i++) csv.AppendLine($"NEW/{i + 1:0000},Pupil{i},Fictional,{(i % 2 == 0 ? "Female" : "Male")},2014-01-01,JSS 1A");
+            foreach (var step in new[] { "preview", "commit" })
+            {
+                using var form = new MultipartFormDataContent { { new ByteArrayContent(Encoding.UTF8.GetBytes(csv.ToString())), "file", "students.csv" } };
+                var watch = Stopwatch.StartNew();
+                using var response = await people[^3].Client.PostAsync($"/api/v1/students/import/{step}", form);
+                var body = await response.Content.ReadAsStringAsync();
+                Assert.True(response.IsSuccessStatusCode, body[..Math.Min(500, body.Length)]);
+                report.Append($"- Import of 2,000 students, {step}: {watch.Elapsed.TotalSeconds:0.0} s\n");
+            }
+
+            output.WriteLine(report.ToString());
+            await File.WriteAllTextAsync(Path.Combine(AiEvaluation.RepoRoot(), "docs", "08-quality", "perf-results", $"{DateTime.UtcNow:yyyy-MM-dd-HHmm}-load.md"), report.ToString());
         }
         finally
         {
@@ -138,14 +228,13 @@ public sealed class PerformanceMeasurement(ITestOutputHelper output)
 
     /// <summary>Creates the big school under Greenfield's slug first, so the normal seeder then adds topics,
     /// assessments and scores to it with the same rules as the demo data.</summary>
-    private static async Task SeedAsync(ApiFactory factory)
+    private static async Task SeedAsync(ApiFactory factory, DevelopmentSeeder.SchoolSeed seed)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ResultGenDbContext>();
         var tenant = scope.ServiceProvider.GetRequiredService<TenantContext>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
 
-        var seed = DevelopmentSeeder.Greenfield;
         var school = new School { Name = seed.Name, Slug = seed.Slug };
         db.Schools.Add(school);
         await db.SaveChangesAsync();
@@ -163,7 +252,7 @@ public sealed class PerformanceMeasurement(ITestOutputHelper output)
         {
             var student = new Student
             {
-                AdmissionNumber = $"GFC/2026/{n + 1:0000}", FirstName = $"Student{n + 1}", LastName = $"Fictional{n % 97}",
+                AdmissionNumber = $"{seed.AdmissionPrefix}/2026/{n + 1:0000}", FirstName = $"Student{n + 1}", LastName = $"Fictional{n % 97}",
                 Gender = n % 2 == 0 ? Gender.Female : Gender.Male, PseudonymCode = PseudonymCodes.Format(100 + n),
             };
             db.Students.Add(student);
@@ -178,7 +267,7 @@ public sealed class PerformanceMeasurement(ITestOutputHelper output)
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
-        await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
+        await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync([seed]);
         await db.Database.ExecuteSqlRawAsync("ANALYZE");
     }
 

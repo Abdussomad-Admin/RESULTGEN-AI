@@ -155,6 +155,18 @@ export type AssessmentSummary = {
 
 export type AppNotification = { id: string; type: string; title: string; message: string; link: string; createdAt: string; isRead: boolean }
 
+export type StudentProgress = {
+  studentId: string
+  firstName: string
+  threshold: number
+  subjects: {
+    subjectId: string
+    subjectName: string
+    terms: { termLabel: string; className: string; points: { title: string; date: string | null; kind: AssessmentKind; percent: number; topics: string[] }[] }[]
+    repeated: { topic: string; percents: number[] }[]
+  }[]
+}
+
 export type Scan = {
   id: string
   assessmentId: string
@@ -743,7 +755,6 @@ export type MySubjectTopics = {
   subjectId: string
   subjectName: string
   topics: { topic: string; percent: number; level: MasteryLevel; limitedEvidence: boolean }[]
-  progress: { title: string; date: string | null; kind: AssessmentKind; percent: number; topics: string[] }[]
 }
 
 /** A student's own page: never a position or anyone else's data. */

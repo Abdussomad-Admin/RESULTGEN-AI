@@ -35,6 +35,7 @@ import { ApiError, api } from '../../api/client'
 import type { AiStatus, ClassInsights, InsightOption, MasteryLevel, StudentInsights, TopicMastery } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
+import { ProgressCard } from '../../components/ProgressCard'
 import { PageHeader } from '../../components/PageHeader'
 import { DraftLearningPathButton } from '../orchestration/LearningPathPages'
 import { DraftParentReportButton } from './ParentReportPages'
@@ -295,6 +296,7 @@ export function StudentInsightPage() {
       {data && (
         <Stack spacing={2}>
           <Legend threshold={data.threshold} />
+          <ProgressCard studentId={studentId} />
           {data.subjects.length === 0 && <Alert severity="info">No subjects with assessments this term.</Alert>}
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' } }}>
             {data.subjects.map((subject) => (

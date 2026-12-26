@@ -20,7 +20,7 @@ public sealed record MyTermResultDto(
 
 public sealed record MyTopicDto(string Topic, decimal Percent, MasteryLevel Level, bool LimitedEvidence);
 
-public sealed record MySubjectTopicsDto(Guid SubjectId, string SubjectName, IReadOnlyList<MyTopicDto> Topics, IReadOnlyList<ProgressPoint> Progress);
+public sealed record MySubjectTopicsDto(Guid SubjectId, string SubjectName, IReadOnlyList<MyTopicDto> Topics);
 
 public sealed record MyPathItemDto(Guid Id, PathItemKind Kind, string Text, bool Done);
 
@@ -82,23 +82,14 @@ public sealed class MyLearningService(IResultGenDbContext db, ITenantContext ten
         var subjects = new List<MySubjectTopicsDto>();
         if (sheets.Count > 0)
         {
-            // Topics come from the latest published term; the progress line runs over every published term.
+            // Topics come from the latest published term. The progress over all terms is StudentProgressService's.
             var headers = JsonSerializer.Deserialize<List<SubjectHeader>>(sheets[0].SubjectsJson!, Json)!;
             foreach (var subject in headers)
             {
-                var progress = new List<ProgressPoint>();
-                IReadOnlyList<MyTopicDto> topics = [];
-                foreach (var sheet in sheets)
-                {
-                    var data = await insights.LoadAsync(await insights.TermAsync(sheet.TermId, ct), sheet.SchoolClassId, subject.Id, ct, onlyStudent: me);
-                    progress.AddRange(ProgressLine.For(data.Input, me));
-                    if (sheet != sheets[0]) continue;
-                    var names = data.Input.Topics.ToDictionary(t => t.Id, t => t.Name);
-                    topics = MasteryCalculator.Calculate(data.Input).Students.SingleOrDefault()?.Topics.Where(t => t.Percent is not null)
-                        .OrderByDescending(t => t.Percent).Select(t => new MyTopicDto(names[t.TopicId], t.Percent!.Value, t.Level, t.LimitedEvidence)).ToList() ?? [];
-                }
-
-                subjects.Add(new MySubjectTopicsDto(subject.Id, subject.Name, topics, progress.OrderBy(p => p.Date ?? DateOnly.MaxValue).ToList()));
+                var data = await insights.LoadAsync(await insights.TermAsync(sheets[0].TermId, ct), sheets[0].SchoolClassId, subject.Id, ct, onlyStudent: me);
+                var names = data.Input.Topics.ToDictionary(t => t.Id, t => t.Name);
+                subjects.Add(new MySubjectTopicsDto(subject.Id, subject.Name, MasteryCalculator.Calculate(data.Input).Students.SingleOrDefault()?.Topics.Where(t => t.Percent is not null)
+                    .OrderByDescending(t => t.Percent).Select(t => new MyTopicDto(names[t.TopicId], t.Percent!.Value, t.Level, t.LimitedEvidence)).ToList() ?? []));
             }
         }
 

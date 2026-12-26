@@ -54,7 +54,8 @@ public sealed class StudentLoginTests(PostgresApiFixture fixture)
             var maths = page["subjects"]!.AsArray().Single(s => (string?)s!["subjectName"] == "Mathematics")!;
             Assert.Equal(4, maths["topics"]!.AsArray().Count);
             Assert.Equal("Algebra", (string?)maths["topics"]!.AsArray().Last()!["topic"]); // strongest first
-            Assert.True(maths["progress"]!.AsArray().Count >= 2);
+            var line = (await chioma.GetFromJsonAsync<JsonNode>($"{Mine}/progress"))!["subjects"]!.AsArray().Single(s => (string?)s!["subjectName"] == "Mathematics")!;
+            Assert.True(line["terms"]![0]!["points"]!.AsArray().Count >= 2);
 
             // No rank, no class size, nobody else.
             Assert.DoesNotContain("position", text, StringComparison.OrdinalIgnoreCase);
@@ -123,7 +124,7 @@ public sealed class StudentLoginTests(PostgresApiFixture fixture)
     {
         string[] allowed =
         [
-            "api/health", "api/v1/me", "api/v1/me/assignments", "api/v1/my-learning", "api/v1/sessions", "api/v1/classes", "api/v1/subjects",
+            "api/health", "api/v1/me", "api/v1/me/assignments", "api/v1/my-learning", "api/v1/my-learning/progress", "api/v1/sessions", "api/v1/classes", "api/v1/subjects",
             "api/v1/subjects/{subjectId:guid}/topics", "api/v1/assessment-components", "api/v1/grading-schemes",
             // Own rows only: NotificationTests proves it.
             "api/v1/notifications", "api/v1/notifications/unread-count", "api/v1/released-results", "api/v1/released-results/{assessmentId:guid}/{studentId:guid}",

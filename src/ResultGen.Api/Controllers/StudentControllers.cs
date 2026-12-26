@@ -8,7 +8,7 @@ using ResultGen.Core.Students;
 namespace ResultGen.Api.Controllers;
 
 [Route("api/v1/students")]
-public sealed class StudentsController(StudentService service, UserService users, StudentImportService imports, ResultGen.Core.Platform.PlatformService links, IConfiguration configuration) : ApiControllerBase
+public sealed class StudentsController(StudentService service, UserService users, StudentImportService imports, ResultGen.Core.Platform.PlatformService links, ResultGen.Core.Insights.StudentProgressService progress, IConfiguration configuration) : ApiControllerBase
 {
     /// <summary>Students the caller may see: whole school (admin), assigned classes (teacher), own children (parent).</summary>
     [HttpGet]
@@ -21,6 +21,11 @@ public sealed class StudentsController(StudentService service, UserService users
     [HttpGet("{id:guid}")]
     [HasPermission(Permissions.StudentsView)]
     public Task<StudentDto> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
+
+    /// <summary>Marks over every term and session. Teachers: subjects they teach the student. Parents: their own child, published terms only.</summary>
+    [HttpGet("{id:guid}/progress")]
+    [HasPermission(Permissions.ResultsView)]
+    public Task<ResultGen.Core.Insights.StudentProgressDto> Progress(Guid id, CancellationToken ct) => progress.StudentAsync(id, ct);
 
     [HttpPost]
     [HasPermission(Permissions.StudentsManage)]

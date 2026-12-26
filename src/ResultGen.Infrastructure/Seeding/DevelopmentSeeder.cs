@@ -66,7 +66,9 @@ public sealed class DevelopmentSeeder(
         "Akinola", "Ezeani", "Garba", "Olatunji", "Onyeka",
     ];
 
-    public async Task SeedAsync(CancellationToken ct = default)
+    public Task SeedAsync(CancellationToken ct = default) => SeedAsync([Greenfield, Riverside], ct);
+
+    public async Task SeedAsync(IEnumerable<SchoolSeed> schools, CancellationToken ct = default)
     {
         var password = configuration[PasswordConfigKey];
         if (string.IsNullOrWhiteSpace(password))
@@ -75,8 +77,7 @@ public sealed class DevelopmentSeeder(
                 "{Key} is not set, so demo users are not seeded. Set it with dotnet user-secrets.", PasswordConfigKey);
         }
 
-        await SeedSchoolAsync(Greenfield, password, ct);
-        await SeedSchoolAsync(Riverside, password, ct);
+        foreach (var school in schools) await SeedSchoolAsync(school, password, ct);
     }
 
     private async Task SeedSchoolAsync(SchoolSeed seed, string? password, CancellationToken ct)
