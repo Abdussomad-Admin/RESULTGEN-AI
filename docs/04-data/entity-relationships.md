@@ -27,6 +27,7 @@ erDiagram
     AspNetUsers ||--o{ ParentStudentLinks : "parent of"
     Students ||--o{ ParentStudentLinks : ""
     Schools ||--o{ AuditLogs : records
+    Schools ||--o{ SchoolInvites : "admin links"
 
     Schools {
         uuid Id PK
@@ -117,7 +118,18 @@ erDiagram
         varchar EntityType
         uuid EntityId
         timestamptz OccurredAt
+        varchar ChangedFields "names only, never values"
         jsonb Details
+    }
+    SchoolInvites {
+        uuid Id PK
+        uuid SchoolId FK
+        varchar Email
+        varchar FullName
+        varchar TokenHash UK
+        timestamptz ExpiresAt
+        timestamptz UsedAt
+        timestamptz RevokedAt
     }
 ```
 

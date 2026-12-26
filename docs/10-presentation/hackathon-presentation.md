@@ -92,7 +92,7 @@ Details: [AI evaluation](../03-ai/ai-evaluation.md), [performance](../08-quality
 ## Limitations
 - The free AI tier was unavailable for most evaluation runs. Real use needs a paid tier or a self-hosted Gemma.
 - Only fictional data; no school has used it yet, so we make no claim about better learning.
-- Not load-tested with many users at once, and not deployed.
+- Not load-tested with many users at once, and online only as a demo with fictional data.
 - Topic insight needs marks entered per topic, which is extra work for teachers.
 
 ## What's next

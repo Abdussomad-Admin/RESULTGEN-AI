@@ -1,6 +1,6 @@
 # Product Requirements: Hackathon MVP
 
-**Status:** Approved scope, 21 December 2026. Deadline: ForgeHacks, 27 December 2026, 12:00 PM ET (6:00 PM WAT).
+**Status:** Approved scope, 21 December 2026; section 1a lists what was added on 26 December. Deadline: ForgeHacks, 27 December 2026, 12:00 PM ET (6:00 PM WAT).
 **Priority key:** **M** = must have for the demo, **S** = should have if time allows, **L** = later (after the hackathon).
 
 ## 1. Functional requirements
@@ -10,10 +10,11 @@
 |---|---|---|
 | FR-1.1 | Multiple schools in one system. Every school-owned record belongs to exactly one school. | M |
 | FR-1.2 | Users sign in with email and password. Passwords are hashed and accounts lock after repeated failures. | M |
-| FR-1.3 | A user belongs to a school with a role: SchoolAdmin, Teacher or Parent. | M |
+| FR-1.3 | A user belongs to a school with a role: SchoolAdmin, Teacher, Parent or Student. | M |
 | FR-1.4 | A user can never see another school's data, whatever request they send. | M |
 | FR-1.5 | Teachers see only their assigned classes and subjects. Parents see only their linked children. | M |
-| FR-1.6 | Sensitive actions (publishing results, approving AI output, imports) are written to an audit log. | M |
+| FR-1.6 | Changes to key records are written to an activity log that admins can filter. It names the changed fields, never their values. | M |
+| FR-1.7 | A platform owner creates a school and invites its admin with a one-time link. | L (built 26 Dec) |
 
 ### FR-2 Academic structure
 | ID | Requirement | P |
@@ -33,8 +34,8 @@
 | FR-3.3 | Scores can be recorded per topic within a component (e.g. Exam: Algebra 12/20, Geometry 16/20). The component total is the sum. | M |
 | FR-3.4 | Teacher enters scores in a grid. Validation: never below 0 or above the maximum. | M |
 | FR-3.5 | CSV import of scores with a preview, row-level errors, and nothing saved until the whole file is valid or the user confirms. | M |
-| FR-3.6 | Excel (.xlsx) import. | S |
-| FR-3.7 | Question-level scores mapped to topics. | L |
+| FR-3.6 | Excel (.xlsx) import of scores and student lists. | S (built 26 Dec) |
+| FR-3.7 | Question-level scores mapped to topics. | L (built 26 Dec) |
 
 ### FR-4 Grading and results
 | ID | Requirement | P |
@@ -79,6 +80,12 @@
 | FR-8.2 | Parent view: published report card, approved parent report, progress. | M |
 | FR-8.3 | Admin dashboard: school-wide subject and topic overview. | S |
 
+## 1a. Built after the original scope (26 December 2026)
+Seven agents run by one orchestrator, learning paths, student logins, Excel import, marks per question, school setup with invite links,
+the activity log page and a deployable Docker image.
+
+**Still not built:** WAEC grading, OCR, email or SMS, self-service password reset, data export and deletion, and load testing with many users.
+
 ## 2. Non-functional requirements
 | ID | Requirement | How we verify |
 |---|---|---|
@@ -92,7 +99,7 @@
 | NFR-8 | **Privacy:** synthetic data only during the hackathon. Real-school use requires an NDPA review first. | Documented policy |
 | NFR-9 | **Accessibility:** readable contrast, keyboard navigation, labelled form fields. | Manual check |
 
-## 3. Out of scope for the hackathon
+## 3. Out of scope for the hackathon (as planned on 21 December; section 1a has the current list)
 Learning Path agent, WAEC grading, OCR, student accounts, notifications, Excel import (unless time
 allows), background job dashboard, large-scale load testing, production deployment hardening.
 These are listed as next steps in the submission.

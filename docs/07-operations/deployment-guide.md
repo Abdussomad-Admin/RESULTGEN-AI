@@ -42,6 +42,18 @@ About 20 minutes. You need a GitHub account (you have one) and an email address.
 ## Updating it
 Render deploys again when `main` changes on GitHub and the CI checks pass.
 
+If you created the service as a **Web Service** instead of a Blueprint, Render does not read `render.yaml`. Then add every setting
+from the table below yourself under **Environment**, set the health check path to `/api/health` and choose Auto-Deploy "After CI Checks Pass".
+
+## A real installation (not the demo)
+Never put real students in the demo. Before any real data, work through
+["Before real data"](../06-security/security-and-privacy.md). Then use a **separate** service and an **empty** database:
+1. Leave out `Seed__Enabled`, `Seed__DemoPassword` and `Demo__SharedAccounts`. Keep the other settings.
+2. Add `Platform__OwnerEmail` and `Platform__OwnerPassword` (new, 10 or more characters, all four kinds).
+3. Deploy, sign in as the owner, then remove `Platform__OwnerPassword`. The account stays.
+4. Choose **Add school** and send the link privately to the school's admin. The [user guide](../09-guides/user-guide.md) covers the rest.
+5. Use paid plans with backups, and test restoring one. The free plans sleep and can stop.
+
 ## Limits of the free plans (checked December 2026)
 - Render: 750 hours a month for all free services together; sleeps after 15 idle minutes.
 - Neon: 1 GB of storage and 100 compute-hours a month per project; sleeps after 5 idle minutes. When the hours run out,
@@ -53,6 +65,7 @@ Render deploys again when `main` changes on GitHub and the CI checks pass.
 | `Database__MigrateOnStartup` | `true` | apply database updates when the app starts |
 | `Seed__Enabled` | `true` | add the two **fictional** schools. Never on for a real installation |
 | `Demo__SharedAccounts` | `true` | nobody can change the demo accounts' password or two-factor sign-in |
+| `Platform__OwnerEmail`, `Platform__OwnerPassword` | (none) | create the platform owner, who adds schools. Never the demo password |
 | `ReverseProxy__Enabled` | `true` | trust the proxy's headers. Only when the app cannot be reached any other way |
 | `ReverseProxy__ClientIpHeader` | `CF-Connecting-IP` | where the visitor's real address is |
 | `RateLimiting__AuthPermitLimit` | `20` | sign-in requests per minute for one address |

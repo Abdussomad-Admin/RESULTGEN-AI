@@ -28,8 +28,8 @@ roles later (e.g. Principal, Form Teacher) without touching endpoint code.
 | audit.view | School | n/a | n/a | n/a |
 | self.view (own published results, topics, approved learning paths) | n/a | n/a | n/a | Own |
 
-A **PlatformAdmin** role (creates schools, cross-tenant support) exists only for seeding during the
-hackathon and is never exposed in the school UI.
+The **platform owner** ([ADR-0018](../02-architecture/adr/0018-school-onboarding.md)) belongs to no school and has none of the
+permissions above. They create schools, issue admin links and see counts only. The account comes from configuration.
 
 **Clarifications (Day 2 implementation):**
 - Reference data (sessions, terms, classes, subjects) can be *read* by any member of the school; changing

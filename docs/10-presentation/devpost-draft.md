@@ -15,7 +15,8 @@ ResultGen AI manages school results, then goes further. It finds the topics each
 shows the evidence. Seven AI agents, run by one central orchestrator, check the assessments, explain
 performance and gaps, draft support plans and learning paths, describe measured progress, and draft plain-language
 reports for parents. Staff approve, edit or reject every draft. After support, the teacher reassesses and sees the measured
-change, with its limits stated.
+change, with its limits stated. Marks can be entered per topic or per question, by hand or from Excel, and each student has a page of
+their own.
 
 ## How we built it
 ASP.NET Core on .NET 10, PostgreSQL and React with TypeScript. Every number comes from tested C# code. The agents use
@@ -28,7 +29,7 @@ quota. Background jobs, a backup model and clear messages keep the app usable, b
 
 ## Accomplishments
 - All 17 completed AI runs passed our checks, 16 on the first reply.
-- 284 automated tests pass, including one that tries one school's ids as another school across the API.
+- 366 automated tests pass, including one that tries one school's ids as another school across the API.
 - The admin learning cards for a 1,000-student school went from 1,161 ms to 205 ms after we measured them.
 
 ## What we learned

@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Status:** Describes what is built and checked on 24 December 2026. ResultGen AI holds **fictional data only**. It has
+**Status:** Describes what is built and checked on 24 December 2026, updated on 26 December for school setup and the activity log. ResultGen AI holds **fictional data only**. It has
 not had an outside security review or a penetration test and is not ready for a real school (see "Before real data").
 
 ## What protects the data today
@@ -12,7 +12,8 @@ not had an outside security review or a penetration test and is not ready for a 
 | Stolen or guessed passwords | ASP.NET Core Identity hashing, 10-character minimum, lockout for 15 minutes after 5 failures, 10 sign-in requests a minute per address, no public sign-up | Integration tests |
 | Cookie theft and cross-site requests | Cookie is HttpOnly, Secure and SameSite=Strict, 8-hour sliding expiry | Code review |
 | Browser attacks | `Content-Security-Policy` (nothing may load or frame the API), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; HTTPS redirect and HSTS outside Development | Header test, including error responses |
-| Undetected changes | Audit log for results published or unpublished, scores saved or imported, grading changes, users created, parent links, interventions and more | Integration tests for selected events |
+| Undetected changes | Activity log written with every save of key records (scores, results, accounts, roles, students, AI decisions, plans, reports, interventions), even if a service forgets it. It names changed fields and never stores scores, names or notes. Admins only | Integration tests, including that values are absent and other roles are refused |
+| Someone else opens a new school | Only the platform owner, whose account comes from configuration, can create schools. Admin links work once, for 72 hours, and only their hash is stored ([ADR-0018](../02-architecture/adr/0018-school-onboarding.md)) | Tests for used, replaced, expired and simultaneous use, and for the shared demo password being refused |
 | Secrets in the repository | Database password, AI key and demo password live in .NET user-secrets | Scan below |
 
 Sweep detail: list and create endpoints that take no ids are skipped, because they act only on the caller's own school.
@@ -40,7 +41,10 @@ The secret scan used search patterns, not a dedicated scanner, so it can miss un
 know published vulnerabilities on the day they run.
 
 ## Known gaps
-- No multi-factor sign-in, and no email delivery, so no self-service password reset.
+- No multi-factor sign-in, and no email delivery, so no self-service password reset. A school admin can get a
+  new link from the platform owner; teachers, parents and students cannot be reset in the app yet.
+- Activity log entries made before 26 December may hold an email, an admission number or a review note. Changes made directly in
+  the database are not logged.
 - The security headers cover the API. The web host must set its own CSP when the site is deployed.
 - `AllowedHosts` is `*`; set it to the real domain in production.
 - Rate limits are per API instance and in memory.

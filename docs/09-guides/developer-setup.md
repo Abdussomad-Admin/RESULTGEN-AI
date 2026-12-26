@@ -119,10 +119,21 @@ In Development, startup applies any pending EF Core migrations to `resultgen_dev
 |---|---|---|
 | Greenfield College | `admin@greenfield.demo`, `teacher1@greenfield.demo`, `teacher2@greenfield.demo`, `parent1@greenfield.demo`, `parent2@greenfield.demo`, `student1@greenfield.demo`, `student2@greenfield.demo` | 2026/2027 with 3 terms (First current), JSS 2A and JSS 2B, 5 subjects, 40 students |
 | Riverside Academy | same pattern with `@riverside.demo` | same shape, different students |
-| (platform) | `platform@resultgen.demo` | seeding only, no school |
 
 Teacher 1 teaches Mathematics and Basic Science in both classes; teacher 2 teaches English, Social
 Studies and Civic Education in JSS 2A only. Parent 1 has two children, parent 2 one. Everything is fictional.
+
+To try the platform owner pages (create a school, invite its admin), set your own owner account. Do not reuse the demo password:
+
+```powershell
+dotnet user-secrets set "Platform:OwnerEmail" "<your email>" --project src/ResultGen.Api
+```
+
+```powershell
+dotnet user-secrets set "Platform:OwnerPassword" "<a new password>" --project src/ResultGen.Api
+```
+
+The account is created the next time the API starts.
 
 - Health check: http://localhost:5033/api/health returns `{"status":"ok"}`
 - API explorer (Development only): http://localhost:5033/scalar

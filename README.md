@@ -9,12 +9,14 @@ Built for ForgeHacks, December 2026. All schools, people and scores in this proj
 ![Learning insights: weakest topics and the students who need support](docs/images/learning-insights.jpg)
 
 ## What it does
-- **Results:** score entry, CSV import with preview, configurable grading, positions, publishing and PDF report cards
+- **Results:** score entry per topic or per question, Excel and CSV import with preview, configurable grading, positions, publishing and PDF report cards
 - **Learning insights:** topic mastery and gaps per student and class, with the assessments behind every number
 - **Seven AI agents and one orchestrator:** a class review checks the assessments, explains performance and gaps, drafts a support
   plan and a learning path, and describes measured progress. Another agent drafts parent reports. Staff review every draft
 - **Intervention tracking:** a frozen baseline, a reassessment and the measured change, with its limits stated
-- **Separate schools and roles:** administrators, teachers and parents see only what they should
+- **Student page:** a student sees only their own published results, topics and approved learning path
+- **Separate schools and roles:** administrators, teachers, parents and students see only what they should
+- **School setup and activity log:** a platform owner invites a school's admin with a one-time link, and admins see who changed what
 
 | Admin dashboard | Measured change after support |
 |---|---|
@@ -37,10 +39,10 @@ flowchart LR
 More: [presentation](docs/10-presentation/hackathon-presentation.md) ·
 [agents](docs/03-ai/multi-agent-architecture.md) · [decisions (ADRs)](docs/02-architecture/adr/)
 
-## Measured, not claimed (24 December 2026)
+## Measured, not claimed (tests 26 December, the rest 24 December 2026)
 | | Result |
 |---|---|
-| Tests | 216 unit and 68 integration tests pass; 4 opt-in tests are skipped by default |
+| Tests | 266 unit and 100 integration tests pass; 4 opt-in tests are skipped by default |
 | AI quality | 17 of 17 completed evaluation runs were valid |
 | AI availability | Only 17 of 60 runs on the free tier got an answer; real use needs paid or self-hosted capacity |
 | Speed | Median 6 to 205 ms per request, 1,000 students, one laptop, one request at a time |
@@ -48,7 +50,8 @@ More: [presentation](docs/10-presentation/hackathon-presentation.md) ·
 Details: [AI evaluation](docs/03-ai/ai-evaluation.md) · [performance](docs/08-quality/performance.md) ·
 [security and privacy](docs/06-security/security-and-privacy.md)
 
-**Not ready for real schools yet:** it is not deployed, has had no outside security review, and needs a data-protection review first.
+**Not ready for real student data yet:** only a demo with fictional data is online. It has had no outside security review, and needs a
+data-protection review, paid hosting and tested backups first.
 
 ## Run it
 You need Windows, the .NET 10 SDK, Node.js and PostgreSQL 18. Set your database password and demo password once, as described in
@@ -78,4 +81,4 @@ fictional-data demo on Render and Neon, step by step.
   student names.
 
 ## Documentation
-Start with the [documentation index](docs/README.md).
+Using the app: [user guide](docs/09-guides/user-guide.md). For everything else, start with the [documentation index](docs/README.md).
