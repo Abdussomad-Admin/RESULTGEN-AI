@@ -176,7 +176,7 @@ The latest results are recorded in the Day 2 plan's status and in the commit his
 - New packages, restored automatically: `CsvHelper` (Core), `QuestPDF` (Infrastructure, Community licence,
   see ADR-0006) and `@mui/x-data-grid` (web).
 - Try it: as `admin@greenfield.demo` open **Results** and publish a class, then click a PDF icon; as
-  `teacher1@greenfield.demo` open **Scores**, open an assessment and edit cells or use **Import CSV**
+  `teacher1@greenfield.demo` open **Upload results**, open an assessment and edit cells or use **Upload Excel/CSV**
   (download the template first); as `parent1@greenfield.demo` open **My children's results**.
 
 Build the frontend for production (type-check + bundle):

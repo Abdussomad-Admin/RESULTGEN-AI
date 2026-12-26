@@ -32,8 +32,13 @@ You see counts only. Students, scores and reports of a school stay private to it
 
 ## Teacher
 You see only your own classes and subjects.
-- **Scores**: **New assessment**, then type the marks or use **Import file**. The preview lists every mistake, and nothing is saved until you
-  confirm. Leave a cell empty for a student who was absent: empty is not zero.
+- **Upload results** (also the first card on your home page):
+  1. **Create assessment**, for example "First term CA". Skip this if it is already listed.
+  2. **Enter scores** to type the marks, or **Upload Excel/CSV**. Download the template there first. The preview lists every mistake, and
+     nothing is saved until you confirm. Leave a cell empty for a student who was absent: empty is not zero.
+  3. **Release to students and parents**. Each student sees only their own marks and gets a notification, and so do their linked parents.
+     After adding marks later, use **Notify newly added students**. **Take back** hides the marks again. The full term result is published separately, by an admin.
+- **View scores** instead of **Enter scores** means that the test is locked or its term results are published.
 - **Marks per question**: use **Add questions** before any marks are entered. The question marks must add up to the assessment's maximum.
 - **Learning insights**: the weakest topics, the students who need support and the assessments behind each figure. "Limited evidence"
   or low confidence means: check again before you decide.
@@ -42,12 +47,13 @@ You see only your own classes and subjects.
 - **Interventions**: record a support group, reassess, and see the measured change. It does not prove that the support caused it.
 
 ## Parent
+- **The bell** shows what is new: a test result, term results, a report or a learning path. Click a line to open it.
 - **My children**: the reports a teacher has approved.
 - **My children's results**: published results and the PDF report card.
 - **Learning paths**: approved weekly practice plans.
 
 ## Student
-One page with your published results, what you do well, what to work on, and your approved learning path. Tick an activity when you have
+Click **the bell** to open a new result. Your page shows your test and term results, what you do well, what to work on, and your approved learning path. Tick an activity when you have
 done it. You never see a class position or another student.
 
 ## Common questions
@@ -55,5 +61,6 @@ done it. You never see a class position or another student.
 |---|---|
 | I forgot my password | Admins ask the platform owner for a new link. Teachers, parents and students cannot be reset in the app yet |
 | "This link is not valid any more" | It was used, replaced or is older than 72 hours. Ask for a new one |
+| I got no notification | The teacher has not released that test, or you have no mark in it, or a parent is not linked to the student. Ask the school |
 | A result is incomplete | A CA or exam mark is missing for that subject |
 | "Not enough data" for a topic | No marks were recorded for that topic. The app does not guess |

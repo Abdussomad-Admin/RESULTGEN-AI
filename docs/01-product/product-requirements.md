@@ -44,6 +44,7 @@
 | FR-4.2 | The system computes per subject the total (0-100), grade and remark, and per student the overall total and average, plus class position (ties share a position, e.g. 1, 2, 2, 4). | M |
 | FR-4.3 | Calculations are deterministic backend code, covered by unit tests including edge cases (missing scores, ties, boundaries). | M |
 | FR-4.4 | Results are a draft until an admin publishes them. Only published results are visible to parents. | M |
+| FR-4.7 | A teacher or admin can release one assessment before the term is published. Each student and linked parent then sees only their own marks. | M (built 26 Dec) |
 | FR-4.5 | PDF report card per student per term. | M |
 | FR-4.6 | WAEC A1-F9 grading as a separate configuration type, never mixed with term results. | L |
 
@@ -80,9 +81,15 @@
 | FR-8.2 | Parent view: published report card, approved parent report, progress. | M |
 | FR-8.3 | Admin dashboard: school-wide subject and topic overview. | S |
 
+### FR-9 Notifications
+| ID | Requirement | P |
+|---|---|---|
+| FR-9.1 | Students and linked parents are told in the app when a test or term result is out; one click opens it. | M (built 26 Dec) |
+| FR-9.2 | Parents are told about an approved report or learning path, students about their path, and staff when an AI draft is ready. | S (built 26 Dec) |
+
 ## 1a. Built after the original scope (26 December 2026)
 Seven agents run by one orchestrator, learning paths, student logins, Excel import, marks per question, school setup with invite links,
-the activity log page and a deployable Docker image.
+the activity log page, released tests with notifications and a deployable Docker image.
 
 **Still not built:** WAEC grading, OCR, email or SMS, self-service password reset, data export and deletion, and load testing with many users.
 

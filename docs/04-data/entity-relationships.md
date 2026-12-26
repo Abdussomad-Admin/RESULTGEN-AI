@@ -147,6 +147,9 @@ erDiagram
 | TeacherAssignments | (TeacherUserId, SchoolClassId, SubjectId, AcademicSessionId) | No duplicate assignments |
 | ParentStudentLinks | (ParentUserId, StudentId) | No duplicate links |
 
+`Notifications` (26 December): SchoolId, RecipientUserId, Type, Title, Message, Link, SourceId, StudentId, CreatedAt, ReadAt. Unique on
+(RecipientUserId, SourceId, StudentId), so nobody is told twice (ADR-0019). `Assessments` has ReleasedAt and ReleasedByUserId.
+
 `AuditLogs` has an index on (SchoolId, OccurredAt) for "latest activity in my school".
 
 ## Day 3: assessments, grading and results

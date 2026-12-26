@@ -9,6 +9,7 @@ using ResultGen.Core.Insights;
 using ResultGen.Core.Interventions;
 using ResultGen.Core.Results;
 using ResultGen.Core.Students;
+using ResultGen.Core.Notifications;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Ai;
@@ -48,7 +49,7 @@ public sealed class ParentReportService(
     IAiModelProvider ai,
     AgentRunner runner,
     AiRateLimiter rateLimiter,
-    TimeProvider clock)
+    NotificationWriter notifications, TimeProvider clock)
 {
     public const string Agent = "parent-insight";
     public const int MaxStrengthTopics = 4;
@@ -292,6 +293,12 @@ public sealed class ParentReportService(
         report.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.parent-report.{decision.ToString().ToLowerInvariant()}", nameof(ParentReport), id,
             new { hasNote = report.ReviewNote is not null }));
+        if (decision != RecommendationStatus.Rejected)
+        {
+            await notifications.AddForStudentsAsync(NotificationType.ParentReport, id, [report.StudentId], (child, _) =>
+                ($"A new report about {child} is ready", "Checked and approved by the teacher.", "/my-children"), ct, parentsOnly: true);
+        }
+
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

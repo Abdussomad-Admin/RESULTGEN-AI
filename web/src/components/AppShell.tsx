@@ -41,6 +41,7 @@ import { useAuth } from '../auth/AuthContext'
 import { colors } from '../theme/theme'
 import { formatDate, initials } from './format'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { NotificationBell } from './NotificationBell'
 import { GlassPanel } from './GlassPanel'
 
 const sidebarWidth = 272
@@ -51,7 +52,7 @@ type MenuItem = { to: string; label: string; icon: ReactNode; permission?: strin
 const menu: MenuItem[] = [
   { to: '/', label: 'Dashboard', icon: <DashboardIcon /> },
   { to: '/students', label: 'Students', icon: <SchoolIcon />, permission: 'students.view' },
-  { to: '/assessments', label: 'Scores', icon: <EditNoteIcon />, permission: 'scores.enter' },
+  { to: '/assessments', label: 'Upload results', icon: <EditNoteIcon />, permission: 'scores.enter' },
   { to: '/results', label: 'Results', icon: <ResultsIcon />, permission: 'results.view', scopes: ['School', 'Assigned'] },
   { to: '/my-children', label: 'My children', icon: <ChildIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/my-results', label: "My children's results", icon: <ResultsIcon />, permission: 'results.view', scopes: ['Linked'] },
@@ -102,7 +103,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Avatar variant="rounded" sx={{ bgcolor: colors.primary, color: '#fff', fontWeight: 700, borderRadius: '12px' }}>
           {initials(schoolName)}
         </Avatar>
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
           <Typography sx={{ fontWeight: 650 }} noWrap>
             {schoolName}
           </Typography>
@@ -110,6 +111,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             {me?.role ? roleLabels[me.role] : 'Platform owner'} · {me?.fullName}
           </Typography>
         </Box>
+        <Box sx={{ display: { xs: 'none', md: 'block' } }}><NotificationBell /></Box>
       </Box>
 
       <Box component="nav" aria-label="Main menu" sx={{ flexGrow: 1, overflowY: 'auto', mx: -1 }}>
@@ -200,7 +202,8 @@ export function AppShell() {
           <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)}>
             <MenuIcon />
           </IconButton>
-          <Typography sx={{ fontWeight: 700 }}>ResultGen AI</Typography>
+          <Typography sx={{ fontWeight: 700, flexGrow: 1 }}>ResultGen AI</Typography>
+          <NotificationBell />
         </Box>
         {isDashboard ? (
           <Outlet />

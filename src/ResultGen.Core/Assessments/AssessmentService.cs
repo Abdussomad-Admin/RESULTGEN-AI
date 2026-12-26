@@ -30,7 +30,9 @@ public sealed record AssessmentSummaryDto(
     AssessmentStatus Status,
     int SectionCount,
     int ScoreCount,
-    int QuestionCount);
+    int QuestionCount,
+    DateTimeOffset? ReleasedAt,
+    bool IsReadOnly);
 
 public sealed record AssessmentDetailDto(AssessmentSummaryDto Assessment, IReadOnlyList<SectionDto> Sections);
 
@@ -283,7 +285,7 @@ public sealed class AssessmentService(
     private sealed record SummaryRow(
         Guid Id, Guid TermId, string SessionName, TermName TermName, Guid SchoolClassId, string ClassName,
         Guid SubjectId, string SubjectName, Guid? ComponentId, string? ComponentCode, AssessmentKind Kind,
-        string Title, DateOnly? Date, decimal MaxScore, AssessmentStatus Status, int SectionCount, int ScoreCount, int QuestionCount);
+        string Title, DateOnly? Date, decimal MaxScore, AssessmentStatus Status, int SectionCount, int ScoreCount, int QuestionCount, DateTimeOffset? ReleasedAt, bool IsReadOnly);
 
     private IQueryable<SummaryRow> Summaries(IQueryable<Assessment> query) =>
         query.Select(a => new SummaryRow(
@@ -292,11 +294,14 @@ public sealed class AssessmentService(
             a.Title, a.Date, a.MaxScore, a.Status,
             db.AssessmentSections.Count(s => s.AssessmentId == a.Id),
             db.SectionScores.Count(s => s.Section!.AssessmentId == a.Id),
-            db.AssessmentQuestions.Count(q => q.AssessmentId == a.Id)));
+            db.AssessmentQuestions.Count(q => q.AssessmentId == a.Id), a.ReleasedAt,
+            // Locked, or it counts towards term results that are already published.
+            a.Status == AssessmentStatus.Locked || (a.Kind == AssessmentKind.TermComponent && db.ResultSheets.Any(r =>
+                r.TermId == a.TermId && r.SchoolClassId == a.SchoolClassId && r.Status == ResultSheetStatus.Published))));
 
     private static AssessmentSummaryDto ToDto(SummaryRow r) => new(
         r.Id, r.TermId, TermLabels.Full(r.SessionName, r.TermName), r.SchoolClassId, r.ClassName, r.SubjectId, r.SubjectName,
-        r.ComponentId, r.ComponentCode, r.Kind, r.Title, r.Date, r.MaxScore, r.Status, r.SectionCount, r.ScoreCount, r.QuestionCount);
+        r.ComponentId, r.ComponentCode, r.Kind, r.Title, r.Date, r.MaxScore, r.Status, r.SectionCount, r.ScoreCount, r.QuestionCount, r.ReleasedAt, r.IsReadOnly);
 }
 
 public static class TermLabels

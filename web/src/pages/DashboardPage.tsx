@@ -36,6 +36,8 @@ import { formatDate, greeting, initials } from '../components/format'
 import { Gauge } from '../components/Gauge'
 import { GlassPanel, InsetCard } from '../components/GlassPanel'
 import { colors } from '../theme/theme'
+import { UploadResultsCard } from './results/UploadResultsCard'
+import { ReleasedResultsCard } from './results/ReleasedResults'
 import { useRecommendations } from './insights/AiReviewPages'
 import { ChildCardView, useMyChildren, useParentReports } from './insights/ParentReportPages'
 import { ChangeLine } from './interventions/InterventionPages'
@@ -510,7 +512,9 @@ export function DashboardPage() {
 
         {data && (
           <>
+            {can('scores.enter') && <UploadResultsCard termId={data.currentTerm?.id ?? null} />}
             <TileRow tiles={tiles} />
+            {isParent && <ReleasedResultsCard showStudent />}
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
               <StudentsPerClassCard data={data.studentsPerClass} />
               {data.counts.teacherAssignments !== null ? (

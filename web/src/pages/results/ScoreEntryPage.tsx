@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link as RouterLink, useParams } from 'react-router'
-import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router'
+import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Typography } from '@mui/material'
 import { DataGrid, type GridColDef, type GridPreProcessEditCellProps } from '@mui/x-data-grid'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import UploadIcon from '@mui/icons-material/UploadFileOutlined'
@@ -35,7 +35,9 @@ export function ScoreEntryPage() {
   const [edited, setEdited] = useState<Record<string, Row>>({})
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string } | null>(null)
-  const [importOpen, setImportOpen] = useState(false)
+  const [search] = useSearchParams()
+  const [importOpen, setImportOpen] = useState(search.has('upload'))
+  const [confirm, setConfirm] = useState<'release' | 'takeBack' | null>(null)
 
   const data = grid.data
   const sections = useMemo(() => data?.assessment.sections ?? [], [data])
@@ -124,21 +126,49 @@ export function ScoreEntryPage() {
   }
 
   const pending = Object.keys(changes).length
+  const released = Boolean(summary?.releasedAt)
+
+  async function setReleased(release: boolean) {
+    setSaving(true)
+    setMessage(null)
+    try {
+      await api(`/api/v1/assessments/${id}/release`, release ? 'POST' : 'DELETE')
+      await queryClient.invalidateQueries({ queryKey: ['scores', id] })
+      await queryClient.invalidateQueries({ queryKey: ['assessments'] })
+      setMessage({ severity: 'success', text: release ? 'Released. Students who have a mark, and their linked parents, have been notified. Nobody is told twice.' : 'Taken back. Students and parents can no longer see these marks.' })
+    } catch (e) {
+      setMessage({ severity: 'error', text: e instanceof Error ? e.message : 'That did not work.' })
+    } finally {
+      setSaving(false)
+      setConfirm(null)
+    }
+  }
 
   return (
     <>
       <Button component={RouterLink} to="/assessments" startIcon={<ArrowBackIcon />} sx={{ mb: 1 }}>
-        All assessments
+        All tests
       </Button>
       <PageHeader
         title={summary ? `${summary.className} · ${summary.subjectName}` : 'Scores'}
         subtitle={summary ? `${summary.title} · ${summary.termName} · marked out of ${formatScore(summary.maxScore)}` : undefined}
         action={
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
+            {released && <Chip color="success" variant="outlined" label="Released" />}
             {data && <Button component={RouterLink} to={`/assessments/${id}/questions`}>{data.byQuestion ? 'Questions and topics' : 'Mark by question'}</Button>}
             {can('scores.import') && !readOnly && (
               <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)}>
-                Import file
+                Upload Excel/CSV
+              </Button>
+            )}
+            {data && released && (
+              <Button variant="outlined" color="success" disabled={pending > 0 || saving} onClick={() => void setReleased(true)}>
+                Notify newly added students
+              </Button>
+            )}
+            {data && (
+              <Button variant="outlined" color={released ? 'inherit' : 'success'} disabled={pending > 0 || saving || (!released && summary?.scoreCount === 0)} onClick={() => setConfirm(released ? 'takeBack' : 'release')}>
+                {released ? 'Take back' : 'Release to students and parents'}
               </Button>
             )}
             <Button variant="contained" disabled={pending === 0 || saving} onClick={() => void save()}>
@@ -152,7 +182,7 @@ export function ScoreEntryPage() {
         <Alert severity="info" sx={{ mb: 2 }}>Results for this class and term are published, so scores are read-only. An admin can unpublish them on the Results page.</Alert>
       )}
       {summary?.status === 'Locked' && !data?.resultsPublished && (
-        <Alert severity="info" sx={{ mb: 2 }}>This assessment is locked. An admin can unlock it on the Assessments page.</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>This assessment is locked. An admin can unlock it under Upload results.</Alert>
       )}
       {message && <Alert severity={message.severity} onClose={() => setMessage(null)} sx={{ mb: 2 }}>{message.text}</Alert>}
       {data && (
@@ -175,9 +205,23 @@ export function ScoreEntryPage() {
           </Paper>
         </>
       )}
-      {importOpen && (
+      <Dialog open={confirm !== null} onClose={() => setConfirm(null)}>
+        <DialogTitle>{confirm === 'takeBack' ? 'Take these marks back?' : 'Release these marks?'}</DialogTitle>
+        <DialogContent>
+          <Typography>
+            {confirm === 'takeBack'
+              ? 'Students and parents will no longer see this test, and its notifications are removed.'
+              : 'Each student sees only their own marks, and parents only their own children. They get a notification now. The term result is not published by this.'}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirm(null)}>Cancel</Button>
+          <Button variant="contained" disabled={saving} onClick={() => void setReleased(confirm === 'release')}>{confirm === 'takeBack' ? 'Take back' : 'Release'}</Button>
+        </DialogActions>
+      </Dialog>
+      {importOpen && !readOnly && (
         <FileImportDialog<CsvRow, ImportResult>
-          title="Import scores from a file"
+          title="Upload scores from a file"
           help="Download the template: it lists the class and any saved scores. Fill it in with Excel, save it and choose it here. An empty cell means absent."
           baseUrl={`/api/v1/assessments/${id}/import`}
           headers={(r) => ['Student', ...r.sectionHeaders]}

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using ResultGen.Core.Assessments;
 using ResultGen.Core.Academic;
 using ResultGen.Core.Identity;
 using ResultGen.Core.Results;
@@ -21,6 +22,7 @@ public sealed class DevelopmentSeeder(
     UserManager<AppUser> userManager,
     IConfiguration configuration,
     ResultService results,
+    ReleaseService releases,
     ILogger<DevelopmentSeeder> logger)
 {
     public const string PasswordConfigKey = "Seed:DemoPassword";
@@ -90,6 +92,7 @@ public sealed class DevelopmentSeeder(
             await SeedInterventionAsync(seed, ct);
             if (!string.IsNullOrWhiteSpace(password)) await SeedStudentLoginsAsync(seed, password, ct);
             await PublishAsync(seed, ct);
+            await ReleaseAsync(seed, ct);
             return;
         }
 
@@ -188,6 +191,7 @@ public sealed class DevelopmentSeeder(
         await SeedInterventionAsync(seed, ct);
         await SeedStudentLoginsAsync(seed, password, ct);
         await PublishAsync(seed, ct);
+        await ReleaseAsync(seed, ct);
     }
 
     /// <summary>student1 and student2 are the first two students of JSS 2A (student1 is parent1's child).</summary>
@@ -201,6 +205,19 @@ public sealed class DevelopmentSeeder(
             student.UserId = (await CreateMemberAsync(seed.StudentEmail(n), $"{student.FirstName} {student.LastName}", SchoolRole.Student, password)).Id;
             await db.SaveChangesAsync(ct);
         }
+    }
+
+    /// <summary>Releases the science check once, so the demo's student and parent have a notification to open. A teacher who takes it
+    /// back is not overruled at the next start.</summary>
+    private async Task ReleaseAsync(SchoolSeed seed, CancellationToken ct)
+    {
+        if (seed != Greenfield || !configuration.GetValue("Seed:PublishResults", true) || await db.AuditLogs.AnyAsync(l => l.Action == "assessment.released", ct)) return;
+        var check = await db.Assessments.Where(a => db.AssessmentQuestions.Any(q => q.AssessmentId == a.Id)).Select(a => (Guid?)a.Id).FirstOrDefaultAsync(ct);
+        if (check is null) return;
+
+        tenant.Set(tenant.SchoolId, null, SchoolRole.SchoolAdmin);
+        await releases.ReleaseAsync(check.Value, ct);
+        tenant.Set(tenant.SchoolId, null, null);
     }
 
     /// <summary>Publishes JSS 2A once, so the demo's parents and students have results to open. Tests switch it off

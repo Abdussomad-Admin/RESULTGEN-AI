@@ -57,7 +57,7 @@ public sealed class GradingController(GradingService service) : ApiControllerBas
 }
 
 [Route("api/v1/assessments")]
-public sealed class AssessmentsController(AssessmentService assessments, ScoreService scores, QuestionService questions) : ApiControllerBase
+public sealed class AssessmentsController(AssessmentService assessments, ScoreService scores, QuestionService questions, ReleaseService releases) : ApiControllerBase
 {
     // Room for the 2 MB file plus the multipart envelope. Larger requests get 413 before any parsing.
     internal const long UploadLimit = Spreadsheet.MaxBytes + 64 * 1024;
@@ -97,6 +97,15 @@ public sealed class AssessmentsController(AssessmentService assessments, ScoreSe
     [HttpPost("{id:guid}/unlock")]
     [HasPermission(Permissions.SchoolManage)]
     public Task<AssessmentDetailDto> Unlock(Guid id, CancellationToken ct) => assessments.SetStatusAsync(id, Core.Assessments.AssessmentStatus.Open, ct);
+
+    /// <summary>Lets the students and their parents see their marks in this assessment, and tells them.</summary>
+    [HttpPost("{id:guid}/release")]
+    [HasPermission(Permissions.ScoresEnter)]
+    public Task<AssessmentDetailDto> Release(Guid id, CancellationToken ct) => releases.ReleaseAsync(id, ct);
+
+    [HttpDelete("{id:guid}/release")]
+    [HasPermission(Permissions.ScoresEnter)]
+    public Task<AssessmentDetailDto> TakeBack(Guid id, CancellationToken ct) => releases.TakeBackAsync(id, ct);
 
     [HttpGet("{id:guid}/scores")]
     [HasPermission(Permissions.ScoresEnter)]

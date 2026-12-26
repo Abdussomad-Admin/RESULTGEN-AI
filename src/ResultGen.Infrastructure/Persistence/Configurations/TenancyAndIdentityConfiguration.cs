@@ -37,6 +37,22 @@ public sealed class SchoolMembershipConfiguration : IEntityTypeConfiguration<Sch
     }
 }
 
+public sealed class NotificationConfiguration : IEntityTypeConfiguration<ResultGen.Core.Notifications.Notification>
+{
+    public void Configure(EntityTypeBuilder<ResultGen.Core.Notifications.Notification> b)
+    {
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Title).HasMaxLength(200);
+        b.Property(x => x.Message).HasMaxLength(300);
+        b.Property(x => x.Link).HasMaxLength(200);
+        b.HasIndex(x => new { x.RecipientUserId, x.SourceId, x.StudentId }).IsUnique().AreNullsDistinct(false);
+        b.HasIndex(x => new { x.RecipientUserId, x.CreatedAt });
+        b.HasIndex(x => x.SourceId);
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.RecipientUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class SchoolInviteConfiguration : IEntityTypeConfiguration<ResultGen.Core.Platform.SchoolInvite>
 {
     public void Configure(EntityTypeBuilder<ResultGen.Core.Platform.SchoolInvite> b)

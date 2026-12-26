@@ -28,5 +28,6 @@ gets a new ADR that supersedes the old one.
 | [0016](0016-student-logins.md) | Student logins that open only the student's own page | Accepted |
 | [0017](0017-question-level-mastery.md) | Marks per question, with topic sections calculated from them | Accepted |
 | [0018](0018-school-onboarding.md) | A platform owner creates schools and invites their admins by a one-time link | Accepted |
+| [0019](0019-releases-and-notifications.md) | Teachers release single tests, and people are told inside the app | Accepted |
 
 Decisions still to be recorded when they are made: background processing for long AI jobs (see ADR-0010).

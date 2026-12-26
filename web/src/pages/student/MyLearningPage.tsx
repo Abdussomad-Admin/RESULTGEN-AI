@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -27,6 +28,7 @@ import { formatDate, greeting } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
 import { formatScore } from '../../components/Pickers'
 import { QueryState } from '../../components/QueryState'
+import { ReleasedResultsCard } from '../results/ReleasedResults'
 import { colors } from '../../theme/theme'
 
 const key = ['my-learning']
@@ -154,20 +156,29 @@ function Path({ path }: { path: MyPath }) {
 export function MyLearningPage() {
   const page = useQuery({ queryKey: key, queryFn: () => api<MyLearning>('/api/v1/my-learning') })
   const data = page.data
+  const [search] = useSearchParams()
+  const { hash } = useLocation()
+  // A notification links to one part of this page.
+  const target = search.get('term') ? `term-${search.get('term')}` : hash.slice(1)
+  const loaded = Boolean(data)
+  useEffect(() => {
+    if (loaded && target) document.getElementById(target)?.scrollIntoView({ block: 'start' })
+  }, [loaded, target])
   return (
     <>
       <PageHeader title={data ? `${greeting()}, ${data.firstName}` : 'My learning'} subtitle={data?.className ? `${data.className} · This page is only about you and your own learning.` : undefined} />
       <QueryState isLoading={page.isLoading} error={page.error} />
       {data && (
         <>
-          {data.results.length === 0 && <Alert severity="info" sx={{ mb: 3 }}>Your results are not published yet. They will appear here when your school publishes them.</Alert>}
+          <ReleasedResultsCard />
+          {data.results.length === 0 && <Alert severity="info" sx={{ mb: 3 }}>Your term results are not published yet. They will appear here when your school publishes them.</Alert>}
           {data.topicsTermLabel && <Topics subjects={data.subjects} term={data.topicsTermLabel} />}
-          <Typography variant="h5" component="h2" sx={{ mb: 1 }}>My learning path</Typography>
+          <Typography id="learning-path" variant="h5" component="h2" sx={{ mb: 1 }}>My learning path</Typography>
           {data.paths.length === 0 && <Alert severity="info" sx={{ mb: 3 }}>No learning path yet. When your teacher approves one, you can follow it here week by week.</Alert>}
           {data.paths.map((p) => <Path key={p.id} path={p} />)}
           <Box sx={{ mt: 3 }}><Progress subjects={data.subjects} /></Box>
           {data.results.map((r) => (
-            <Card key={r.termId} sx={{ mb: 3 }}><CardContent>
+            <Card key={r.termId} id={`term-${r.termId}`} sx={{ mb: 3 }}><CardContent>
               <Typography variant="h6" component="h2">My results: {r.termLabel}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{r.className}{r.average !== null && ` · average ${formatScore(r.average)}`}</Typography>
               <TableContainer>

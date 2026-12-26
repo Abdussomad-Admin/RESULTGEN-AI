@@ -5,6 +5,7 @@ using ResultGen.Core.Assessments;
 using ResultGen.Core.Audit;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Notifications;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Results;
@@ -47,7 +48,7 @@ public sealed record ChildTermResultDto(
 
 public sealed record ChildResultsDto(Guid StudentId, string AdmissionNumber, string Name, IReadOnlyList<ChildTermResultDto> Results);
 
-public sealed class ResultService(IResultGenDbContext db, ITenantContext tenant, GradingService grading, TimeProvider clock)
+public sealed class ResultService(IResultGenDbContext db, ITenantContext tenant, GradingService grading, NotificationWriter notifications, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -159,6 +160,10 @@ public sealed class ResultService(IResultGenDbContext db, ITenantContext tenant,
 
         db.AuditLogs.Add(AuditLog.Create(tenant, "results.published", nameof(ResultSheet), sheet.Id,
             new { termId, schoolClassId, students = result.Students.Count, ranked = result.RankedCount }));
+        var term = TermLabels.Full(header.SessionName, header.TermName);
+        await notifications.AddForStudentsAsync(NotificationType.TermResults, sheet.Id, result.Students.Select(s => s.Student.Id).ToList(), (child, studentId) =>
+            ($"{(child is null ? "Your" : $"{child}'s")} {term} results are out", "All subjects, with totals and grades.",
+                child is null ? $"/?term={termId}" : $"/my-results?term={termId}&student={studentId}"), ct);
         await db.SaveChangesAsync(ct);
         return await GetBroadsheetAsync(termId, schoolClassId, ct);
     }
@@ -178,6 +183,7 @@ public sealed class ResultService(IResultGenDbContext db, ITenantContext tenant,
         sheet.PublishedByUserId = null;
         sheet.ComponentsJson = sheet.SubjectsJson = sheet.GradingKeyJson = null;
         sheet.RankedCount = 0;
+        await notifications.RemoveAsync(sheet.Id, ct);
         db.AuditLogs.Add(AuditLog.Create(tenant, "results.unpublished", nameof(ResultSheet), sheet.Id, new { termId, schoolClassId }));
         await db.SaveChangesAsync(ct);
         return await GetBroadsheetAsync(termId, schoolClassId, ct);

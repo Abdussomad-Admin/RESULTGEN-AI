@@ -8,6 +8,7 @@ using ResultGen.Core.Identity;
 using ResultGen.Core.Insights;
 using ResultGen.Core.Results;
 using ResultGen.Core.Students;
+using ResultGen.Core.Notifications;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Ai;
@@ -31,7 +32,7 @@ public sealed record LearningPathViewDto(
 
 /// <summary>The Learning Path agent, the review of its drafts, and the parent's read-only view.</summary>
 public sealed class LearningPathService(
-    IResultGenDbContext db, ITenantContext tenant, InsightsService insights, AgentCaller agents, TimeProvider clock)
+    IResultGenDbContext db, ITenantContext tenant, InsightsService insights, AgentCaller agents, NotificationWriter notifications, TimeProvider clock)
 {
     public const string Agent = "learning-path";
 
@@ -170,6 +171,13 @@ public sealed class LearningPathService(
         path.ReviewedAt = clock.GetUtcNow();
         path.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.learning-path.{decision.ToString().ToLowerInvariant()}", nameof(LearningPath), id, new { hasNote = path.ReviewNote is not null }));
+        if (decision != RecommendationStatus.Rejected)
+        {
+            var subject = await db.Subjects.Where(x => x.Id == path.SubjectId).Select(x => x.Name).FirstAsync(ct);
+            await notifications.AddForStudentsAsync(NotificationType.LearningPath, id, [path.StudentId], (child, _) =>
+                ($"{(child is null ? "Your" : $"{child}'s")} {subject} learning path is ready", "A weekly practice plan, checked by the teacher.", child is null ? "/#learning-path" : "/my-learning-paths"), ct);
+        }
+
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

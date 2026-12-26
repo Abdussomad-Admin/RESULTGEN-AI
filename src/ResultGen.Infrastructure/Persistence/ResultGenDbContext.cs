@@ -19,6 +19,7 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
 {
     public DbSet<School> Schools => Set<School>();
     public DbSet<ResultGen.Core.Platform.SchoolInvite> SchoolInvites => Set<ResultGen.Core.Platform.SchoolInvite>();
+    public DbSet<ResultGen.Core.Notifications.Notification> Notifications => Set<ResultGen.Core.Notifications.Notification>();
     public DbSet<SchoolMembership> SchoolMemberships => Set<SchoolMembership>();
     public DbSet<AcademicSession> AcademicSessions => Set<AcademicSession>();
     public DbSet<Term> Terms => Set<Term>();

@@ -42,6 +42,7 @@ public interface IResultGenDbContext
     DbSet<StudentSubjectResult> StudentSubjectResults { get; }
     DbSet<StudentTermSummary> StudentTermSummaries { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<ResultGen.Core.Notifications.Notification> Notifications { get; }
     DbSet<ResultGen.Core.Ai.AIExecution> AIExecutions { get; }
     DbSet<ResultGen.Core.Ai.AIRecommendation> AIRecommendations { get; }
     DbSet<ResultGen.Core.Ai.ParentReport> ParentReports { get; }

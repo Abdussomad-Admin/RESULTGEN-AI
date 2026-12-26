@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import {
   Alert,
   Box,
@@ -33,6 +34,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
+import { ReleasedResultsCard } from './ReleasedResults'
 import { SelectField, formatScore, ordinal, useTerms } from '../../components/Pickers'
 
 function reportCardUrl(termId: string, studentId: string) {
@@ -234,12 +236,14 @@ export function ResultsPage() {
 
 /** Parents: each child's published term results and report cards. */
 export function MyChildrenResultsPage() {
+  const [search] = useSearchParams()
   const children = useQuery({ queryKey: ['my-children-results'], queryFn: () => api<ChildResults[]>('/api/v1/results/my-children') })
 
   return (
     <>
       <PageHeader title="My children's results" subtitle="Results appear here once the school publishes them." />
       <QueryState isLoading={children.isLoading} error={children.error} />
+      <ReleasedResultsCard showStudent />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
         {children.data?.map((child) => (
           <Card key={child.studentId}>
@@ -251,7 +255,7 @@ export function MyChildrenResultsPage() {
               ) : (
                 <Stack spacing={1.5}>
                   {child.results.map((r) => (
-                    <Paper key={r.termId} variant="outlined" sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                    <Paper key={r.termId} variant="outlined" sx={{ p: 1.5, ...(search.get('term') === r.termId && search.get('student') === child.studentId ? { borderColor: 'primary.main', borderWidth: 2 } : {}), display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                       <Box sx={{ flex: 1, minWidth: 160 }}>
                         <Typography sx={{ fontWeight: 600 }}>{r.sessionName} {r.termName}</Typography>
                         <Typography variant="body2" color="text.secondary">

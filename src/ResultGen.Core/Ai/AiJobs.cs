@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using ResultGen.Core.Ai.Orchestration;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Notifications;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Ai;
@@ -81,7 +82,7 @@ public sealed class AiJobService(
     ParentReportService parentReports,
     OrchestrationService orchestration,
     AiJobSignal signal,
-    TimeProvider clock,
+    NotificationWriter notifications, TimeProvider clock,
     ILogger<AiJobService> logger)
 {
     /// <summary>A job left Running this long (the API stopped mid-call) is queued again.</summary>
@@ -195,6 +196,7 @@ public sealed class AiJobService(
                 _ => throw new InvalidOperationException($"Unknown job kind {job.Kind}."),
             };
             job.Status = AiJobStatus.Succeeded;
+            await NotifyAsync(job, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -215,5 +217,18 @@ public sealed class AiJobService(
         job.FinishedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>Tells the person who asked that there is a draft to review. A run in which every step failed has none.</summary>
+    private async Task NotifyAsync(AiJob job, CancellationToken ct)
+    {
+        if (job.Kind == AiJobKind.Orchestration && await db.OrchestrationRuns.AnyAsync(r => r.Id == job.ResultId && r.Status == RunStatus.Failed, ct)) return;
+        var (title, link) = job.Kind switch
+        {
+            AiJobKind.TeacherIntervention => ("An AI support plan is ready for your review", $"/ai-reviews/{job.ResultId}"),
+            AiJobKind.ParentReport => ("An AI parent report is ready for your review", $"/ai-reviews/parent-reports/{job.ResultId}"),
+            _ => ("Your AI review is ready", $"/orchestration/{job.ResultId}"),
+        };
+        notifications.Add(NotificationType.AiDraftReady, job.Id, job.RequestedByUserId, title, "Nobody else sees a draft until you approve it.", link);
     }
 }

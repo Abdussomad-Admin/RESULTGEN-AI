@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link as RouterLink } from 'react-router'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import {
   Alert,
   Box,
@@ -23,7 +23,7 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import LockIcon from '@mui/icons-material/LockOutlined'
 import { api } from '../../api/client'
-import type { AssessmentComponent, AssessmentKind, AssessmentSummary, Topic } from '../../api/types'
+import type { AssessmentComponent, AssessmentDetail, AssessmentKind, AssessmentSummary, TeacherAssignment, Topic } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { FormDialog } from '../../components/FormDialog'
 import { PageHeader } from '../../components/PageHeader'
@@ -45,7 +45,8 @@ type Draft = {
 }
 
 export function AssessmentsPage() {
-  const { can } = useAuth()
+  const { can, me } = useAuth()
+  const [search, setSearch] = useSearchParams()
   const queryClient = useQueryClient()
   const { terms, termId, setTermId } = useTerms()
   const classes = useClasses()
@@ -63,7 +64,17 @@ export function AssessmentsPage() {
     enabled: Boolean(termId),
   })
 
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const empty = (schoolClassId: string, subject: string): Draft => ({ schoolClassId, subjectId: subject, kind: 'TermComponent', componentId: '', title: '', date: '', maxScore: '10', sections: [{ topicId: '', maxScore: '' }] })
+  const [draft, setDraft] = useState<Draft | null>(() => (search.has('new') ? empty(search.get('class') ?? '', search.get('subject') ?? '') : null))
+  const closeDraft = (d: Draft | null) => {
+    setDraft(d)
+    if (d === null && search.has('new')) setSearch({}, { replace: true })
+  }
+
+  // A teacher can only choose what they teach; the server checks it again.
+  const mine = useQuery({ queryKey: ['my-assignments'], queryFn: () => api<TeacherAssignment[]>('/api/v1/me/assignments'), enabled: me?.role === 'Teacher' })
+  const classOptions = (classes.data ?? []).filter((c) => !mine.data || mine.data.some((m) => m.schoolClassId === c.id)).map((c) => ({ id: c.id, label: c.name }))
+  const subjectOptions = (subjects.data ?? []).filter((s) => !mine.data || mine.data.some((m) => m.subjectId === s.id)).map((s) => ({ id: s.id, label: s.name }))
 
   async function act(run: () => Promise<unknown>) {
     setActionError(null)
@@ -78,21 +89,21 @@ export function AssessmentsPage() {
   return (
     <>
       <PageHeader
-        title="Assessments"
-        subtitle="Each subject has a CA and an Exam per term, split into topic sections. Diagnostic checks never count toward results."
+        title="Upload results"
+        subtitle="1. Create an assessment, such as CA or Exam. 2. Enter the scores or upload an Excel or CSV file. 3. Release them to students and parents."
         action={
           <Button variant="contained" startIcon={<AddIcon />} disabled={!termId}
-            onClick={() => setDraft({ schoolClassId: classId, subjectId, kind: 'TermComponent', componentId: '', title: '', date: '', maxScore: '10', sections: [{ topicId: '', maxScore: '' }] })}>
-            New assessment
+            onClick={() => setDraft(empty(classId, subjectId))}>
+            Create assessment
           </Button>
         }
       />
       <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 2 }}>
         <SelectField label="Term" value={termId} onChange={setTermId} options={terms.map((t) => ({ id: t.id, label: t.label }))} minWidth={240} />
         <SelectField label="Class" value={classId} onChange={setClassId} allLabel="All classes"
-          options={(classes.data ?? []).map((c) => ({ id: c.id, label: c.name }))} />
+          options={classOptions} />
         <SelectField label="Subject" value={subjectId} onChange={setSubjectId} allLabel="All subjects"
-          options={(subjects.data ?? []).map((s) => ({ id: s.id, label: s.name }))} />
+          options={subjectOptions} />
       </Stack>
       {actionError && <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>{actionError}</Alert>}
       <QueryState isLoading={assessments.isLoading} error={assessments.error} />
@@ -113,7 +124,7 @@ export function AssessmentsPage() {
             </TableHead>
             <TableBody>
               {assessments.data.length === 0 && (
-                <TableRow><TableCell colSpan={8}>No assessments for these filters yet.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8}>Nothing here yet. Choose Create assessment, for example "First term CA", then enter or upload its scores.</TableCell></TableRow>
               )}
               {assessments.data.map((a) => (
                 <TableRow key={a.id} hover>
@@ -129,10 +140,12 @@ export function AssessmentsPage() {
                   <TableCell align="right">{a.questionCount > 0 ? `${a.questionCount} questions` : a.sectionCount}</TableCell>
                   <TableCell align="right">{a.scoreCount}</TableCell>
                   <TableCell>
-                    {a.status === 'Locked' ? <Chip size="small" icon={<LockIcon />} label="Locked" /> : <Chip size="small" label="Open" color="success" variant="outlined" />}
+                    {a.status === 'Locked' ? <Chip size="small" icon={<LockIcon />} label="Locked" /> : <Chip size="small" label="Open" variant="outlined" />}
+                    {a.releasedAt && <Chip size="small" label="Released" color="success" variant="outlined" sx={{ ml: 0.5 }} />}
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <Button size="small" variant="contained" component={RouterLink} to={`/assessments/${a.id}`}>Scores</Button>
+                    <Button size="small" variant="contained" component={RouterLink} to={`/assessments/${a.id}`}>{a.isReadOnly ? 'View scores' : 'Enter scores'}</Button>
+                    {!a.isReadOnly && <Button size="small" component={RouterLink} to={`/assessments/${a.id}?upload=1`}>Upload file</Button>}
                     {a.status === 'Open' ? (
                       <Button size="small" onClick={() => void act(() => api(`/api/v1/assessments/${a.id}/lock`, 'POST'))}>Lock</Button>
                     ) : (
@@ -148,13 +161,13 @@ export function AssessmentsPage() {
           </Table>
         </TableContainer>
       )}
-      {draft && (
+      {draft && termId && (
         <NewAssessmentDialog
           draft={draft}
-          setDraft={setDraft}
+          setDraft={closeDraft}
           termId={termId}
-          classes={(classes.data ?? []).map((c) => ({ id: c.id, label: c.name }))}
-          subjects={(subjects.data ?? []).map((s) => ({ id: s.id, label: s.name }))}
+          classes={classOptions}
+          subjects={subjectOptions}
         />
       )}
     </>
@@ -174,6 +187,7 @@ function NewAssessmentDialog({
   classes: { id: string; label: string }[]
   subjects: { id: string; label: string }[]
 }) {
+  const navigate = useNavigate()
   const components = useQuery({ queryKey: ['components'], queryFn: () => api<AssessmentComponent[]>('/api/v1/assessment-components') })
   const topics = useQuery({
     queryKey: ['topics', draft.subjectId],
@@ -186,8 +200,11 @@ function NewAssessmentDialog({
 
   // When the component or subject changes, offer one section per topic with the marks split evenly.
   useEffect(() => {
-    if (!topics.data || topics.data.length === 0 || maxScore <= 0) return
-    if (draft.sections.some((s) => s.topicId)) return
+    if (!topics.data || maxScore <= 0 || draft.sections.some((s) => s.topicId)) return
+    if (topics.data.length === 0) {
+      if (draft.sections.length <= 1) setDraft({ ...draft, sections: [{ topicId: '', maxScore: String(maxScore) }] })
+      return
+    }
     const share = Math.floor((maxScore / topics.data.length) * 100) / 100
     const rows = topics.data.map((t, i) => ({
       topicId: t.id,
@@ -209,7 +226,7 @@ function NewAssessmentDialog({
 
   const save = useFormMutation(
     () =>
-      api('/api/v1/assessments', 'POST', {
+      api<AssessmentDetail>('/api/v1/assessments', 'POST', {
         termId,
         schoolClassId: draft.schoolClassId,
         subjectId: draft.subjectId,
@@ -221,13 +238,13 @@ function NewAssessmentDialog({
         sections: draft.sections.map((s) => ({ topicId: s.topicId || null, maxScore: Number(s.maxScore) })),
       }),
     [['assessments']],
-    () => setDraft(null),
+    (created: AssessmentDetail) => void navigate(`/assessments/${created.assessment.id}`),
   )
 
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch })
 
   return (
-    <FormDialog open title="New assessment" submitLabel="Create" busy={save.busy} error={save.error ?? (save.fieldErrors.sections || null)}
+    <FormDialog open title="Create assessment" submitLabel="Create and enter scores" busy={save.busy} error={save.error ?? (save.fieldErrors.sections || null)}
       onClose={() => setDraft(null)} onSubmit={() => save.submit(undefined)}>
       <Stack direction="row" spacing={2}>
         <TextField select label="Class" required value={draft.schoolClassId} sx={{ flex: 1 }} onChange={(e) => set({ schoolClassId: e.target.value })}>

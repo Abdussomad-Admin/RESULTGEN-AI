@@ -58,6 +58,10 @@ public sealed class Assessment : Entity, ITenantOwned
     public decimal MaxScore { get; set; }
     public AssessmentStatus Status { get; set; }
 
+    /// <summary>When set, the students in it and their parents can see their own marks (ADR-0019).</summary>
+    public DateTimeOffset? ReleasedAt { get; set; }
+    public Guid? ReleasedByUserId { get; set; }
+
     public Term? Term { get; set; }
     public SchoolClass? SchoolClass { get; set; }
     public Subject? Subject { get; set; }

@@ -148,6 +148,27 @@ export type AssessmentSummary = {
   sectionCount: number
   scoreCount: number
   questionCount: number
+  releasedAt: string | null
+  /** Locked, or part of term results that are already published. */
+  isReadOnly: boolean
+}
+
+export type AppNotification = { id: string; type: string; title: string; message: string; link: string; createdAt: string; isRead: boolean }
+
+export type ReleasedResult = {
+  assessmentId: string
+  studentId: string
+  studentName: string
+  className: string
+  subjectName: string
+  title: string
+  termLabel: string
+  date: string | null
+  releasedAt: string
+  maxScore: number
+  total: number | null
+  percent: number | null
+  parts: { label: string; maxScore: number; score: number | null }[]
 }
 
 export type Section = { id: string; topicId: string | null; label: string; maxScore: number; order: number; topicName: string | null }

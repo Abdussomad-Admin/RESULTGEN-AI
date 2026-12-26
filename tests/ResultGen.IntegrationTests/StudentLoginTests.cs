@@ -125,6 +125,8 @@ public sealed class StudentLoginTests(PostgresApiFixture fixture)
         [
             "api/health", "api/v1/me", "api/v1/me/assignments", "api/v1/my-learning", "api/v1/sessions", "api/v1/classes", "api/v1/subjects",
             "api/v1/subjects/{subjectId:guid}/topics", "api/v1/assessment-components", "api/v1/grading-schemes",
+            // Own rows only: NotificationTests proves it.
+            "api/v1/notifications", "api/v1/notifications/unread-count", "api/v1/released-results", "api/v1/released-results/{assessmentId:guid}/{studentId:guid}",
         ];
         Dictionary<string, Guid> ids;
         using (ScopeFor(Greenfield, out var db))

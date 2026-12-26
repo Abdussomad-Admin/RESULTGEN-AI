@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ResultGen.Core.Ai;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Notifications;
 using ResultGen.Core.Tenancy;
 using ResultGen.Infrastructure.Persistence;
 using ResultGen.Infrastructure.Seeding;
@@ -39,6 +40,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "POST api/v1/students/import/preview", "POST api/v1/students/import/commit", "GET api/v1/enrollments", "GET api/v1/parent-links", "GET api/v1/users", "POST api/v1/users",
         "GET api/v1/ai/orchestration/runs", "GET api/v1/ai/learning-paths", "GET api/v1/my-children/learning-paths",
         "GET api/v1/my-learning", "GET api/v1/me", "GET api/v1/me/assignments", "GET api/v1/audit-logs", "GET api/v1/audit-logs/options",
+        "GET api/v1/notifications", "GET api/v1/notifications/unread-count", "POST api/v1/notifications/read-all",
     ];
 
     [PostgresFact]
@@ -114,8 +116,10 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "subjectId" => ids["subjectId"],
         "studentId" => ids["studentId"],
         "recommendationId" => ids["recommendationId"],
+        "assessmentId" => ids["assessmentId"],
         "id" => route switch
         {
+            _ when route.Contains("notifications") => ids["notificationId"],
             _ when route.Contains("platform/schools") => ids["schoolId"],
             _ when route.Contains("orchestration/runs") => ids["runId"],
             _ when route.Contains("my-learning/activities") => ids["pathActivityId"],
@@ -184,6 +188,11 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         };
         db.ParentReports.Add(report);
         db.AiJobs.Add(job);
+        var notification = new Notification
+        {
+            RecipientUserId = teacher.Id, Type = NotificationType.AiDraftReady, Title = "Sweep", Message = "Sweep", Link = "/", SourceId = job.Id, CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.Notifications.Add(notification);
         await db.SaveChangesAsync();
 
         return new Dictionary<string, Guid>
@@ -202,6 +211,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             ["interventionId"] = (await db.Interventions.FirstAsync()).Id,
             ["parentReportId"] = report.Id,
             ["jobId"] = job.Id,
+            ["notificationId"] = notification.Id,
             ["runId"] = (await db.OrchestrationRuns.FirstAsync()).Id,
             ["learningPathId"] = (await db.LearningPaths.FirstAsync()).Id,
             ["pathActivityId"] = (await db.LearningPathActivities.FirstAsync()).Id,
