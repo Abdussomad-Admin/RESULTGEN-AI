@@ -119,7 +119,7 @@ public sealed class AuthorizationTests(PostgresApiFixture fixture)
         var audit = await admin.GetStringAsync("/api/v1/audit-logs?pageSize=100");
 
         Assert.Contains("user.created", audit);
-        Assert.Contains(email, audit);
+        Assert.DoesNotContain(email, audit); // the log points to the account, it does not copy personal data
         Assert.DoesNotContain("Correct-Passw0rd!", audit);
     }
 }

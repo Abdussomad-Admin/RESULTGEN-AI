@@ -129,8 +129,7 @@ public sealed class StudentService(
             db.Enrollments.Add(new Enrollment { StudentId = student.Id, SchoolClassId = classId, AcademicSessionId = sessionId });
         }
 
-        db.AuditLogs.Add(AuditLog.Create(tenant, "student.created", nameof(Student), student.Id,
-            new { student.AdmissionNumber }));
+        db.AuditLogs.Add(AuditLog.Create(tenant, "student.created", nameof(Student), student.Id));
         await db.SaveChangesAsync(ct);
         return await GetAsync(student.Id, ct);
     }

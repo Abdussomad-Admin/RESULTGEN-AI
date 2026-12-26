@@ -59,7 +59,10 @@ builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.SchoolMember, policy => policy
         .RequireAuthenticatedUser()
-        .RequireClaim(ResultGenClaimTypes.SchoolId));
+        .RequireClaim(ResultGenClaimTypes.SchoolId))
+    .AddPolicy(Policies.PlatformOwner, policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim(ResultGenClaimTypes.PlatformAdmin));
 
 // ---- Rate limiting: /api/auth per address (slows password guessing), AI requests per person (protects the quota) ----
 builder.Services.AddRateLimiter(options =>

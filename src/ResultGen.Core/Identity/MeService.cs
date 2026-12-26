@@ -12,7 +12,8 @@ public sealed record MeDto(
     string FullName,
     MeSchoolDto? School,
     SchoolRole? Role,
-    IReadOnlyDictionary<string, PermissionScope> Permissions);
+    IReadOnlyDictionary<string, PermissionScope> Permissions,
+    bool IsPlatformOwner);
 
 public sealed class MeService(IResultGenDbContext db, ITenantContext tenant)
 {
@@ -35,6 +36,6 @@ public sealed class MeService(IResultGenDbContext db, ITenantContext tenant)
             ? RolePermissions.For(role)
             : new Dictionary<string, PermissionScope>();
 
-        return new MeDto(user.Id, user.Email ?? "", user.FullName, school, tenant.Role, permissions);
+        return new MeDto(user.Id, user.Email ?? "", user.FullName, school, tenant.Role, permissions, user.IsPlatformAdmin);
     }
 }

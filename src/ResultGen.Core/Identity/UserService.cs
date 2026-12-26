@@ -102,7 +102,7 @@ public sealed class UserService(
         // user, membership and audit row together (all or nothing).
         db.SchoolMemberships.Add(new SchoolMembership { UserId = user.Id, Role = role });
         db.AuditLogs.Add(AuditLog.Create(tenant, "user.created", nameof(AppUser), user.Id,
-            new { email, role = role.ToString() }));
+            new { role = role.ToString() }));
 
         var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)

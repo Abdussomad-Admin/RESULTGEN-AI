@@ -37,12 +37,26 @@ public sealed class SchoolMembershipConfiguration : IEntityTypeConfiguration<Sch
     }
 }
 
+public sealed class SchoolInviteConfiguration : IEntityTypeConfiguration<ResultGen.Core.Platform.SchoolInvite>
+{
+    public void Configure(EntityTypeBuilder<ResultGen.Core.Platform.SchoolInvite> b)
+    {
+        b.Property(x => x.Email).HasMaxLength(256);
+        b.Property(x => x.FullName).HasMaxLength(200);
+        b.Property(x => x.TokenHash).HasMaxLength(64);
+        b.Property(x => x.UsedAt).IsConcurrencyToken();
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasOne(x => x.School).WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 {
     public void Configure(EntityTypeBuilder<AuditLog> b)
     {
         b.Property(x => x.Action).HasMaxLength(100);
         b.Property(x => x.EntityType).HasMaxLength(100);
+        b.Property(x => x.ChangedFields).HasMaxLength(500);
         b.Property(x => x.Details).HasColumnType("jsonb");
         b.HasIndex(x => new { x.SchoolId, x.OccurredAt });
         b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);

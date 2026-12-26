@@ -169,7 +169,7 @@ public sealed class LearningPathService(
         path.ReviewedByUserId = tenant.RequireUserId();
         path.ReviewedAt = clock.GetUtcNow();
         path.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.learning-path.{decision.ToString().ToLowerInvariant()}", nameof(LearningPath), id, new { note = path.ReviewNote }));
+        db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.learning-path.{decision.ToString().ToLowerInvariant()}", nameof(LearningPath), id, new { hasNote = path.ReviewNote is not null }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

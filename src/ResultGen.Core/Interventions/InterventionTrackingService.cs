@@ -216,7 +216,7 @@ public sealed class InterventionTrackingService(
         var intervention = New(request.TermId, request.SchoolClassId, request.SubjectId, request.TopicId, request.Title.Trim(),
             string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(), start, request.EndDate,
             MasteryCalculator.Calculate(BeforeStart(data.Input, start)), studentIds);
-        db.AuditLogs.Add(AuditLog.Create(tenant, "intervention.created", nameof(Intervention), intervention.Id, new { request.Title, students = studentIds.Count }));
+        db.AuditLogs.Add(AuditLog.Create(tenant, "intervention.created", nameof(Intervention), intervention.Id, new { students = studentIds.Count }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(intervention.Id, ct);
     }

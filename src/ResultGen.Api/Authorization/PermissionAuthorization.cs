@@ -48,4 +48,7 @@ public static class Policies
 {
     /// <summary>Any signed-in member of a school (used for reference data such as classes and subjects).</summary>
     public const string SchoolMember = "SchoolMember";
+
+    /// <summary>The platform owner, who belongs to no school (ADR-0018).</summary>
+    public const string PlatformOwner = "PlatformOwner";
 }

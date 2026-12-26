@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<MyLearningService>();
         services.AddScoped<UserService>();
         services.AddScoped<MeService>();
+        services.AddScoped<ResultGen.Core.Platform.PlatformService>();
         services.AddScoped<AuditService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<TopicService>();

@@ -38,7 +38,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "POST api/v1/students", "GET api/v1/students/import/template",
         "POST api/v1/students/import/preview", "POST api/v1/students/import/commit", "GET api/v1/enrollments", "GET api/v1/parent-links", "GET api/v1/users", "POST api/v1/users",
         "GET api/v1/ai/orchestration/runs", "GET api/v1/ai/learning-paths", "GET api/v1/my-children/learning-paths",
-        "GET api/v1/my-learning", "GET api/v1/me", "GET api/v1/me/assignments", "GET api/v1/audit-logs",
+        "GET api/v1/my-learning", "GET api/v1/me", "GET api/v1/me/assignments", "GET api/v1/audit-logs", "GET api/v1/audit-logs/options",
     ];
 
     [PostgresFact]
@@ -52,7 +52,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             topicId = ids["topicId"], academicSessionId = ids["sessionId"], teacherUserId = ids["teacherUserId"],
             parentUserId = ids["parentUserId"], studentIds = new[] { ids["studentId"] }, kind = "Diagnostic", name = "Sweep",
             title = "Sweep", maxScore = 10, status = "Completed", note = "sweep", startDate = "2026-12-01", workflow = "ClassTermReview", questions = new[] { new { maxMark = 10, topicId = ids["topicId"] } },
-            email = "sweep@riverside.demo", password = "Sweep-Passw0rd!", done = true,
+            email = "sweep@riverside.demo", password = "Sweep-Passw0rd!", fullName = "Sweep", token = "sweep", done = true,
         });
 
         var endpoints = fixture.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -95,6 +95,8 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             var response = await riverside.SendAsync(request);
             checkedCount++;
             var status = (int)response.StatusCode;
+            // An invite link needs its secret, not an id: without the right one it always answers 409.
+            if (key.StartsWith("POST api/v1/invites/", StringComparison.Ordinal) && status == 409) continue;
             if (status is not (400 or 403 or 404))
             {
                 failures.Add($"{key} -> {status} {await response.Content.ReadAsStringAsync()}".Trim());
@@ -114,6 +116,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "recommendationId" => ids["recommendationId"],
         "id" => route switch
         {
+            _ when route.Contains("platform/schools") => ids["schoolId"],
             _ when route.Contains("orchestration/runs") => ids["runId"],
             _ when route.Contains("my-learning/activities") => ids["pathActivityId"],
             _ when route.Contains("learning-paths") => ids["learningPathId"],
@@ -185,6 +188,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
 
         return new Dictionary<string, Guid>
         {
+            ["schoolId"] = school.Id,
             ["termId"] = term.Id,
             ["sessionId"] = term.AcademicSessionId,
             ["schoolClassId"] = schoolClass.Id,

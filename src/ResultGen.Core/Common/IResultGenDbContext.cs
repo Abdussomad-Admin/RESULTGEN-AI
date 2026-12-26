@@ -18,6 +18,7 @@ public interface IResultGenDbContext
 {
     DbSet<School> Schools { get; }
     DbSet<AppUser> Users { get; }
+    DbSet<ResultGen.Core.Platform.SchoolInvite> SchoolInvites { get; }
     DbSet<SchoolMembership> SchoolMemberships { get; }
     DbSet<AcademicSession> AcademicSessions { get; }
     DbSet<Term> Terms { get; }

@@ -111,7 +111,7 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
             .ToList();
         var (saved, cleared) = await ApplyAsync(assessmentId, entries, byQuestion, ct);
         db.AuditLogs.Add(AuditLog.Create(tenant, "scores.imported", nameof(Assessment), assessmentId,
-            new { file.FileName, rows = preview.Rows.Count, saved, cleared }));
+            new { rows = preview.Rows.Count, saved, cleared }));
         await db.SaveChangesAsync(ct);
         return new ImportResultDto(headers, preview, true, saved, cleared);
     }

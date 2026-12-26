@@ -291,7 +291,7 @@ public sealed class ParentReportService(
         report.ReviewedAt = clock.GetUtcNow();
         report.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.parent-report.{decision.ToString().ToLowerInvariant()}", nameof(ParentReport), id,
-            new { note = report.ReviewNote }));
+            new { hasNote = report.ReviewNote is not null }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

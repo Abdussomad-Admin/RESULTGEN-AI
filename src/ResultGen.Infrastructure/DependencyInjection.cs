@@ -17,6 +17,8 @@ public static class DependencyInjection
     public static IServiceCollection AddResultGenInfrastructure(this IServiceCollection services)
     {
         services.AddScoped<TenantSaveChangesInterceptor>();
+        services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddScoped<ResultGen.Infrastructure.Identity.PlatformOwnerSetup>();
 
         // The connection string is read when the DbContext is created, not at startup, so tests and tools
         // can supply it through configuration after the app is built.
@@ -32,7 +34,8 @@ public static class DependencyInjection
                 options.UseNpgsql(PostgresConnection.Normalize(connectionString));
             }
 
-            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
+            // Audit first: the entries it adds then get their SchoolId from the tenant interceptor.
+            options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<TenantSaveChangesInterceptor>());
         });
         services.AddScoped<IResultGenDbContext>(sp => sp.GetRequiredService<ResultGenDbContext>());
         services.AddScoped<DevelopmentSeeder>();

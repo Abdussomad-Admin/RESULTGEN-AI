@@ -13,7 +13,7 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public string FullName { get; set; } = string.Empty;
 
-    /// <summary>Platform operator used only for seeding; never shown in the school UI.</summary>
+    /// <summary>The platform owner (ADR-0018): creates schools and invites their admins. Set only from configuration at start-up.</summary>
     public bool IsPlatformAdmin { get; set; }
 
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;

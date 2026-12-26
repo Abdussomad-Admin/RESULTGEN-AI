@@ -39,6 +39,10 @@ public sealed class AuditLogsController(AuditService service) : ApiControllerBas
 {
     [HttpGet]
     [HasPermission(Permissions.AuditView)]
-    public Task<PagedResult<AuditLogDto>> List([FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct) =>
-        service.ListAsync(page, pageSize, ct);
+    public Task<PagedResult<AuditLogDto>> List([FromQuery] AuditFilter filter, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct) =>
+        service.ListAsync(filter, page, pageSize, ct);
+
+    [HttpGet("options")]
+    [HasPermission(Permissions.AuditView)]
+    public Task<AuditOptionsDto> Options(CancellationToken ct) => service.OptionsAsync(ct);
 }

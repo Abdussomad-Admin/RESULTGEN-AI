@@ -24,7 +24,6 @@ public sealed class DevelopmentSeeder(
     ILogger<DevelopmentSeeder> logger)
 {
     public const string PasswordConfigKey = "Seed:DemoPassword";
-    public const string PlatformAdminEmail = "platform@resultgen.demo";
 
     public static readonly SchoolSeed Greenfield = new("Greenfield College", "greenfield-college", "greenfield.demo", "GFC", 2026);
     public static readonly SchoolSeed Riverside = new("Riverside Academy", "riverside-academy", "riverside.demo", "RSA", 7331);
@@ -74,17 +73,8 @@ public sealed class DevelopmentSeeder(
                 "{Key} is not set, so demo users are not seeded. Set it with dotnet user-secrets.", PasswordConfigKey);
         }
 
-        await SeedPlatformAdminAsync(password);
         await SeedSchoolAsync(Greenfield, password, ct);
         await SeedSchoolAsync(Riverside, password, ct);
-    }
-
-    private async Task SeedPlatformAdminAsync(string? password)
-    {
-        if (password is null || await userManager.FindByEmailAsync(PlatformAdminEmail) is not null) return;
-
-        tenant.Set(null, null, null);
-        await CreateUserAsync(PlatformAdminEmail, "Platform Administrator", password, isPlatformAdmin: true);
     }
 
     private async Task SeedSchoolAsync(SchoolSeed seed, string? password, CancellationToken ct)
@@ -251,13 +241,13 @@ public sealed class DevelopmentSeeder(
     private async Task<AppUser> CreateMemberAsync(string email, string fullName, SchoolRole role, string password)
     {
         var user = await userManager.FindByEmailAsync(email)
-            ?? await CreateUserAsync(email, fullName, password, isPlatformAdmin: false);
+            ?? await CreateUserAsync(email, fullName, password);
         db.SchoolMemberships.Add(new SchoolMembership { UserId = user.Id, Role = role });
         await db.SaveChangesAsync();
         return user;
     }
 
-    private async Task<AppUser> CreateUserAsync(string email, string fullName, string password, bool isPlatformAdmin)
+    private async Task<AppUser> CreateUserAsync(string email, string fullName, string password)
     {
         var user = new AppUser
         {
@@ -265,7 +255,6 @@ public sealed class DevelopmentSeeder(
             Email = email,
             EmailConfirmed = true,
             FullName = fullName,
-            IsPlatformAdmin = isPlatformAdmin,
         };
         var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)

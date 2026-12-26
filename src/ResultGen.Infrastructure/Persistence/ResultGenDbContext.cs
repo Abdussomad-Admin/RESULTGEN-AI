@@ -18,6 +18,7 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IResultGenDbContext, IDataProtectionKeyContext
 {
     public DbSet<School> Schools => Set<School>();
+    public DbSet<ResultGen.Core.Platform.SchoolInvite> SchoolInvites => Set<ResultGen.Core.Platform.SchoolInvite>();
     public DbSet<SchoolMembership> SchoolMemberships => Set<SchoolMembership>();
     public DbSet<AcademicSession> AcademicSessions => Set<AcademicSession>();
     public DbSet<Term> Terms => Set<Term>();

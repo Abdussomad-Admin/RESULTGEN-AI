@@ -285,7 +285,7 @@ public sealed class InterventionService(
         recommendation.ReviewedAt = clock.GetUtcNow();
         recommendation.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         db.AuditLogs.Add(AuditLog.Create(tenant, $"ai.recommendation.{decision.ToString().ToLowerInvariant()}", nameof(AIRecommendation), id,
-            new { note = recommendation.ReviewNote }));
+            new { hasNote = recommendation.ReviewNote is not null }));
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

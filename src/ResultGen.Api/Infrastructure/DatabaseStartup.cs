@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ResultGen.Infrastructure;
+using ResultGen.Infrastructure.Identity;
 using ResultGen.Infrastructure.Persistence;
 using ResultGen.Infrastructure.Seeding;
 
@@ -12,14 +13,16 @@ public static class DatabaseStartup
 
     /// <summary>
     /// Applies pending migrations (Database:MigrateOnStartup) and adds the fictional demo schools (Seed:Enabled).
-    /// Both are on by default in Development only. A real installation must never switch the seed on.
+    /// Creates the platform owner when Platform:OwnerEmail and Platform:OwnerPassword are set.
+    /// Migrations and seed are on by default in Development only. A real installation must never switch the seed on.
     /// </summary>
     public static async Task PrepareDatabaseAsync(this WebApplication app)
     {
         var development = app.Environment.IsDevelopment();
         var migrate = app.Configuration.GetValue(MigrateKey, development);
         var seed = app.Configuration.GetValue(SeedKey, development);
-        if (!migrate && !seed) return;
+        var owner = !string.IsNullOrWhiteSpace(app.Configuration[PlatformOwnerSetup.EmailKey]);
+        if (!migrate && !seed && !owner) return;
 
         if (!app.Configuration.HasDatabaseConnectionString())
         {
@@ -37,5 +40,6 @@ public static class DatabaseStartup
         await using var scope = app.Services.CreateAsyncScope();
         if (migrate) await scope.ServiceProvider.GetRequiredService<ResultGenDbContext>().Database.MigrateAsync();
         if (seed) await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
+        if (owner) await scope.ServiceProvider.GetRequiredService<PlatformOwnerSetup>().RunAsync();
     }
 }
