@@ -13,6 +13,7 @@ Rules:
 6. A1, A2 and so on are assessments in date order. They are different tests, so a change between them may only mean
    that one was harder.
 7. nextStep: one thing the teacher can check or look at next.
+8. Write for a teacher, in full words. Never use field names from the JSON: write "class average 45%", not "averagePercent 45".
 
 Reply with ONE JSON object only, in exactly this shape:
 {

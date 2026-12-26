@@ -30,6 +30,8 @@ import type { PermissionScope } from '../api/types'
 import InsightsIcon from '@mui/icons-material/InsightsOutlined'
 import RateReviewIcon from '@mui/icons-material/RateReviewOutlined'
 import VolunteerIcon from '@mui/icons-material/VolunteerActivismOutlined'
+import HubIcon from '@mui/icons-material/HubOutlined'
+import RouteIcon from '@mui/icons-material/RouteOutlined'
 import ChildIcon from '@mui/icons-material/ChildCareOutlined'
 import { api } from '../api/client'
 import type { DashboardSummary } from '../api/types'
@@ -51,7 +53,10 @@ const menu: MenuItem[] = [
   { to: '/my-children', label: 'My children', icon: <ChildIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/my-results', label: "My children's results", icon: <ResultsIcon />, permission: 'results.view', scopes: ['Linked'] },
   { to: '/insights', label: 'Learning insights', icon: <InsightsIcon />, permission: 'insights.view', scopes: ['School', 'Assigned'] },
+  { to: '/my-learning-paths', label: 'Learning paths', icon: <RouteIcon />, permission: 'results.view', scopes: ['Linked'] },
+  { to: '/orchestration', label: 'AI orchestration', icon: <HubIcon />, permission: 'ai.review' },
   { to: '/ai-reviews', label: 'AI reviews', icon: <RateReviewIcon />, permission: 'ai.review' },
+  { to: '/learning-paths', label: 'Learning paths', icon: <RouteIcon />, permission: 'ai.review' },
   { to: '/interventions', label: 'Interventions', icon: <VolunteerIcon />, permission: 'interventions.manage' },
   { to: '/sessions', label: 'Sessions & terms', icon: <EventIcon />, permission: 'school.manage' },
   { to: '/classes', label: 'Classes', icon: <ClassIcon />, permission: 'school.manage' },

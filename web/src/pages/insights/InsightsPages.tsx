@@ -36,6 +36,7 @@ import type { AiStatus, ClassInsights, InsightOption, MasteryLevel, StudentInsig
 import { useAuth } from '../../auth/AuthContext'
 import { formatDate } from '../../components/format'
 import { PageHeader } from '../../components/PageHeader'
+import { DraftLearningPathButton } from '../orchestration/LearningPathPages'
 import { DraftParentReportButton } from './ParentReportPages'
 import { runAiJob, type AiJobStatus } from '../../api/aiJobs'
 import { QueryState } from '../../components/QueryState'
@@ -329,6 +330,9 @@ export function StudentInsightPage() {
                       </Box>
                     ))}
                   </Stack>
+                  {can('ai.generate') && subject.topics.some((t) => t.level === 'Gap') && (
+                    <DraftLearningPathButton termId={termId} studentId={studentId} subjectId={subject.subjectId} />
+                  )}
                 </CardContent>
               </Card>
             ))}

@@ -3,7 +3,7 @@ import { ApiError, api } from './client'
 export type AiJobStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed'
 export type AiJob = {
   id: string
-  kind: 'TeacherIntervention' | 'ParentReport'
+  kind: 'TeacherIntervention' | 'ParentReport' | 'Orchestration'
   status: AiJobStatus
   createdAt: string
   startedAt: string | null

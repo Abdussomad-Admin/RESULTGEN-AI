@@ -15,7 +15,7 @@ Planned documents are listed with their phase and are written when that phase ha
 | 5 | User Roles and Permissions | [01-product](01-product/roles-and-permissions.md) | 1-2 | Written (MVP) |
 | 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Day 2-5 plans written ([plans](02-architecture/plans/)) |
 | 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0013 accepted |
-| 8 | Multi-Agent Architecture | [03-ai](03-ai/multi-agent-architecture.md) | 2, built in 4-5 | Day 5 version written (two agents) |
+| 8 | Multi-Agent Architecture | [03-ai](03-ai/multi-agent-architecture.md) | 2, built in 4-5 | orchestrator and seven agents |
 | 9 | Agent Responsibilities and Contracts | [03-ai](03-ai/agent-contracts.md) | 4-5 | Teacher Intervention and Parent Insight agents written |
 | 10 | AI Model Strategy | 03-ai | 5 | Not started |
 | 11 | Prompt Engineering Strategy | 03-ai | 5 | Not started |
@@ -33,7 +33,7 @@ Planned documents are listed with their phase and are written when that phase ha
 | 23 | Developer Setup Guide | [09-guides](09-guides/developer-setup.md) | 2 | Day 2 version written |
 | 24 | User Guide | 09-guides | 6-11 | Not started |
 | 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Written Day 6 |
-| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-15 written |
+| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-16 written |
 
 ## How docs stay current
 

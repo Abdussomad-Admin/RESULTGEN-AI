@@ -1,8 +1,36 @@
 # Multi-agent architecture
 
-**Status:** Day 5, 23 December 2026. Describes what is built: two agents (Teacher Intervention and Parent Insight),
-each behind a typed orchestrator that shares `AgentRunner`, the model fallback, validation and `AIExecution`
-logging. Intervention tracking (Day 5) uses no AI at all.
+**Status:** 26 December 2026. Describes what is built: a central orchestrator and seven agents that share `AgentRunner`,
+the model fallback, validation and `AIExecution` logging. Intervention tracking uses no AI at all.
+
+## The class term review ([ADR-0015](../02-architecture/adr/0015-central-ai-orchestrator.md))
+
+```mermaid
+flowchart LR
+    A[Assessment Intelligence] --> P[Performance Analysis]
+    A --> G[Learning Gap Detection]
+    P --> T[Teacher Intervention]
+    G --> T
+    P --> L[Learning Path]
+    G --> L
+    T --> M[Progress Monitoring]
+    L --> M
+    T -. draft .-> R{Teacher review}
+    L -. draft .-> R
+```
+
+| Agent | Computed by code | Written by the model | Result |
+|---|---|---|---|
+| Assessment Intelligence | sections without a topic, thin topics | a topic suggestion per untagged section (no call when all are tagged) | teacher accepts each topic |
+| Performance Analysis | averages, medians, ranges, below-threshold counts | what stands out | shown in the run |
+| Learning Gap Detection | gaps, whole class / group / individual, evidence strength | the evidence in words | shown in the run |
+| Teacher Intervention | topic mastery per pseudonym | a support plan | Pending plan |
+| Learning Path | topics, weeks, difficulty, dates | activities, practice questions, targets | Pending path |
+| Progress Monitoring | change since the baseline, caveats | the measured change, never a cause | shown in the run |
+| Parent Insight (own workflow) | published totals, strengths, gaps | a plain-language report | Pending report |
+
+Only the computed records pass from step to step. No agent reads another agent's text. If the model is busy, the figures
+are kept and the step is marked `Partial`. Steps have their own time limit, and one failure does not stop unrelated steps.
 
 ## Principle: numbers in code, words from the model
 Every number a teacher sees (mastery, averages, gaps, positions) is computed by deterministic, unit-tested C#
@@ -59,8 +87,8 @@ flowchart LR
     I -- approve --> J[Parent: My children]
 ```
 
-- Numbers on the right of each arrow come from code; the two agents only write words.
-- Each agent has its own orchestrator: `InterventionService` (teacher) and `ParentReportService` (parent).
+- Numbers on the right of each arrow come from code; the agents only write words.
+- `InterventionService` (teacher) and `ParentReportService` (parent) can be called directly or as orchestrator steps.
 - `InterventionTrackingService` and `InterventionOutcomeCalculator` are plain code (ADR-0012): no model judges
   whether support worked.
 - Agents do not call each other. The parent agent is told *that* the school gives support, as one line of text
@@ -76,20 +104,29 @@ The web pages queue AI requests instead of waiting: `POST /api/v1/ai/jobs/...` c
 |---|---|---|
 | `MasteryCalculator` | Core/Insights | Pure analytics: mastery, gaps, limited evidence, class view |
 | `InsightsService` | Core/Insights | Loads data, checks scope, serves the insight screens |
-| `InterventionService` | Core/Ai | Orchestrator for the Teacher Intervention agent, and the review actions |
+| `WorkflowEngine` | Core/Ai/Orchestration | Order, parallel steps, time limits, skipping; knows nothing about AI |
+| `OrchestrationService` | Core/Ai/Orchestration | The three workflows, saved runs and steps, accepting a topic suggestion |
+| `ClassReviewAgents` | Core/Ai/Orchestration | Evidence and calls for the four analysis agents |
+| `LearningPathPlanner`, `LearningPathService` | Core/Ai | Plans the weeks in code; drafts, review and the parent view |
+| `AgentText` | Core/Ai | Shared rules: banned phrases, causal phrases, only numbers from the evidence |
+| `InterventionService` | Core/Ai | Service for the Teacher Intervention agent, and the review actions |
 | `InterventionEvidence` | Core/Ai | Builds the agent input with pseudonyms only |
 | `InterventionPlanValidator` | Core/Ai | Output contract checks, banned phrases |
 | `AgentRunner` | Core/Ai | One call, time limit, repair retry, token counts; never throws for model problems |
 | `AiRateLimiter` | Core/Ai | 20 requests a minute per school (in memory) |
 | `PromptLibrary` | Core/Ai | Versioned prompts embedded from `Ai/Prompts/*.md` |
 | `GeminiModelProvider` | Infrastructure/Ai | `IChatClient` for Gemma on the Gemini API, plus the fallback model (ADR-0008, 0011) |
-| `ParentReportService` | Core/Ai | Orchestrator for the Parent Insight agent: published results only, review, parent view |
+| `ParentReportService` | Core/Ai | Service for the Parent Insight agent: published results only, review, parent view |
 | `ParentReportValidator` | Core/Ai | Parent output contract: no labels, comparisons, predictions, jargon or paid help |
 | `InterventionTrackingService` | Core/Interventions | Interventions from approved plans, frozen baselines, reassessments |
 | `InterventionOutcomeCalculator` | Core/Interventions | Pure: measured change, median, categories, caveats (ADR-0012) |
 | `LearningDashboardService` | Core/Dashboard | Weakest topics, active interventions, pending reviews |
 
 ## Privacy (FR-6.6)
+**Analysis agents and Learning Path:** the class name or level, subject, term, topic names and computed figures. Students
+are codes ("S-104"), and a learning path says only "JSS 2". Assessment titles are sent because topics are often named there;
+a student's name inside a title is replaced first. An integration test runs a whole class review and checks every prompt.
+
 **Parent Insight agent:** the model receives "JSS 2", the term, published totals and grades, the average, topic
 percentages and one line about school support. No name, pseudonym, admission number, school or class letter; an
 integration test checks the captured prompt for all of them. The child's first name is added only in our UI.

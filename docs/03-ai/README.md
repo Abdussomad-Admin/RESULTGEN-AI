@@ -2,7 +2,7 @@
 
 The multi-agent intelligence system: agents, contracts, models and prompts.
 
-**Status:** Day 6: two agents built and evaluated. Each document only describes what is actually built or decided.
+**Status:** 26 December: central orchestrator and seven agents built. The saved evaluation covers the first two agents only. Each document only describes what is actually built or decided.
 
 | Document | Master prompt item | Phase |
 |---|---|---|

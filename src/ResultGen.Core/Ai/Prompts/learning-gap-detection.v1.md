@@ -11,6 +11,7 @@ Rules:
 5. The figures do not show why marks were lost. Do not guess reasons.
 6. Never label a child (for example lazy, dull, slow learner, weak student, failing). Do not predict.
 7. nextStep: one short check that would confirm the gap, for example three questions on the topic.
+8. Write for a teacher, in full words. Never use field names from the JSON: write "class average 45%", not "averagePercent 45".
 
 Reply with ONE JSON object only, in exactly this shape:
 {

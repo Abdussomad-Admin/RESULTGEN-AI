@@ -39,6 +39,7 @@ public static class AnalysisReportValidator
         var findings = new[] { report.Summary }.Concat(points.OfType<AnalysisPoint>().SelectMany(p => new[] { p.Observation, p.Evidence })).ToList();
         var all = findings.Append(report.Limitations).Concat(points.OfType<AnalysisPoint>().Select(p => p.NextStep)).ToList();
         AgentText.BanLabels(errors, all);
+        AgentText.NoFieldNames(errors, all);
         AgentText.Ban(errors, all, ParentReportValidator.PredictionPhrases, "Do not predict what will happen.");
         AgentText.OnlyNumbersFrom(errors, findings, evidenceJson);
         if (noCause) AgentText.Ban(errors, findings, AgentText.CausalPhrases, "Describe the measured change only; it does not show a cause.");

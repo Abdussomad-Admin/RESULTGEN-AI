@@ -467,3 +467,164 @@ export type LearningDashboard = {
   pendingInterventionPlans: number
   pendingParentReports: number
 }
+
+// ---- AI orchestration (ADR-0015) ----
+
+export type WorkflowKind = 'ClassTermReview' | 'StudentLearningPath' | 'ParentUpdate'
+export type RunStatus = 'Queued' | 'Running' | 'Succeeded' | 'PartlySucceeded' | 'Failed'
+export type StepStatus = 'Waiting' | 'Running' | 'Succeeded' | 'Partial' | 'Skipped' | 'Failed'
+
+export type OrchestrationRunSummary = {
+  id: string
+  workflow: WorkflowKind
+  status: RunStatus
+  termLabel: string
+  className: string
+  subjectName: string | null
+  studentName: string | null
+  requestedBy: string | null
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+  stepCount: number
+  stepsFinished: number
+}
+
+export type AnalysisReport = {
+  summary: string
+  points: { topic: string; observation: string; evidence: string; nextStep: string }[]
+  limitations: string
+}
+
+export type AssessmentAdvice = {
+  summary: string
+  suggestions: { section: string; topic: string; reason: string }[]
+  limitations: string
+}
+
+export type AssessmentCheck = {
+  topics: string[]
+  assessments: { assessment: string; title: string; sections: { section: string; topic: string | null; maxScore: number }[] }[]
+  issues: string[]
+}
+
+export type ClassPerformance = {
+  topicsWeakestFirst: {
+    topic: string
+    averagePercent: number
+    medianPercent: number
+    lowestPercent: number
+    highestPercent: number
+    studentsWithData: number
+    studentsBelowThreshold: number
+  }[]
+}
+
+export type GapDetection = {
+  gaps: {
+    topic: string
+    classAveragePercent: number
+    spread: string
+    evidenceStrength: string
+    students: { student: string; percent: number; assessmentCount: number; limitedEvidence: boolean }[]
+  }[]
+}
+
+export type ProgressEvidence = {
+  groups: {
+    group: string
+    topic: string
+    students: number
+    reassessed: number
+    medianChangePoints: number | null
+    improved: number
+    aboutTheSame: number
+    declined: number
+  }[]
+  caveats: string[]
+}
+
+export type OrchestrationStep = {
+  key: string
+  waitsFor: string[]
+  status: StepStatus
+  message: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  model: string | null
+  fallbackFromModel: string | null
+  promptVersion: string | null
+  attempts: number | null
+  modelLatencyMs: number | null
+  inputTokens: number | null
+  outputTokens: number | null
+  evidence: unknown
+  output: unknown
+  resultKind: 'recommendation' | 'learning-path' | 'parent-report' | null
+  resultId: string | null
+}
+
+export type OrchestrationRun = {
+  info: OrchestrationRunSummary
+  steps: OrchestrationStep[]
+  students: { code: string; studentId: string; name: string; admissionNumber: string }[]
+  mappedSections: string[]
+}
+
+export type PathWeek = {
+  week: number
+  topic: string
+  difficulty: 'foundation' | 'building' | 'stretch'
+  objective: string
+  activities: string[]
+  practiceQuestions: string[]
+  resources: string[]
+  target: string
+}
+
+export type LearningPathContent = { summary: string; weeks: PathWeek[]; limitations: string }
+
+export type LearningPathSummary = {
+  id: string
+  status: RecommendationStatus
+  termId: string
+  termLabel: string
+  studentId: string
+  studentName: string
+  className: string
+  subjectId: string
+  subjectName: string
+  topics: string[]
+  weeks: number
+  startDate: string
+  reassessmentDate: string
+  createdAt: string
+}
+
+export type LearningPath = {
+  info: LearningPathSummary
+  content: LearningPathContent
+  evidence: {
+    classLevel: string
+    thresholdPercent: number
+    gaps: { topic: string; percent: number; assessmentCount: number; limitedEvidence: boolean }[]
+    strongTopics: string[]
+  }
+  promptVersion: string
+  model: string
+  fallbackFromModel: string | null
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNote: string | null
+  canReview: boolean
+}
+
+export type LearningPathView = {
+  id: string
+  childFirstName: string
+  subjectName: string
+  termLabel: string
+  startDate: string
+  reassessmentDate: string
+  content: LearningPathContent
+}

@@ -63,7 +63,7 @@
 | FR-6.4 | AI output is saved as Pending. A teacher can approve, edit or reject it. Parents see only approved reports. | M |
 | FR-6.5 | Every AI call is logged: agent, prompt version, model, tokens, latency, status. | M |
 | FR-6.6 | Only pseudonymised, minimal data is sent to the AI provider: no names, using "Student S-104". | M |
-| FR-6.7 | Learning Path agent. | L |
+| FR-6.7 | Learning Path agent. | L (built 26 Dec) |
 
 ### FR-7 Intervention tracking
 | ID | Requirement | P |

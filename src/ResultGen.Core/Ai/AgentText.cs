@@ -64,6 +64,18 @@ public static partial class AgentText
         }
     }
 
+    /// <summary>Teachers read these texts, so names such as "averagePercent" from the input JSON are sent back for repair.</summary>
+    public static void NoFieldNames(List<string> errors, IEnumerable<string?> texts)
+    {
+        foreach (var name in FieldName().Matches(string.Join("\n", texts)).Select(m => m.Value).Distinct().Take(5))
+        {
+            errors.Add($"The reply uses the field name \"{name}\". Write it in plain words, for example \"class average 45%\".");
+        }
+    }
+
+    [GeneratedRegex(@"\b[a-z]{3,}[A-Z][A-Za-z]*\b")]
+    private static partial Regex FieldName();
+
     public static bool HasNumber(string? text) => text is not null && Number().IsMatch(text);
 
     private static IEnumerable<decimal> Numbers(string text) =>

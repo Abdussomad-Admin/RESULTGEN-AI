@@ -18,6 +18,8 @@ import { GradingPage, TopicsPage } from './pages/results/SetupPages'
 import { InsightsPage, StudentInsightPage } from './pages/insights/InsightsPages'
 import { RecommendationReviewPage } from './pages/insights/AiReviewPages'
 import { AllAiReviewsPage, MyChildrenPage, ParentReportReviewPage } from './pages/insights/ParentReportPages'
+import { LearningPathReviewPage, LearningPathsPage, MyLearningPathsPage } from './pages/orchestration/LearningPathPages'
+import { OrchestrationPage, OrchestrationRunPage } from './pages/orchestration/OrchestrationPages'
 import { InterventionDetailPage, InterventionsPage } from './pages/interventions/InterventionPages'
 
 /**
@@ -68,6 +70,11 @@ function App() {
             <Route path="ai-reviews/parent-reports/:id" element={<Guard permission="ai.review"><ParentReportReviewPage /></Guard>} />
             <Route path="interventions" element={<Guard permission="interventions.manage"><InterventionsPage /></Guard>} />
             <Route path="interventions/:id" element={<Guard permission="interventions.manage"><InterventionDetailPage /></Guard>} />
+            <Route path="orchestration" element={<Guard permission="ai.review"><OrchestrationPage /></Guard>} />
+            <Route path="orchestration/:id" element={<Guard permission="ai.review"><OrchestrationRunPage /></Guard>} />
+            <Route path="learning-paths" element={<Guard permission="ai.review"><LearningPathsPage /></Guard>} />
+            <Route path="learning-paths/:id" element={<Guard permission="ai.review"><LearningPathReviewPage /></Guard>} />
+            <Route path="my-learning-paths" element={<Guard permission="results.view" scopes={['Linked']}><MyLearningPathsPage /></Guard>} />
             <Route path="my-children" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenPage /></Guard>} />
             <Route path="ai-reviews/:id" element={<Guard permission="ai.review"><RecommendationReviewPage /></Guard>} />
             <Route path="*" element={<Navigate to="/" replace />} />

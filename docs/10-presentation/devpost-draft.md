@@ -12,8 +12,9 @@ Geometry and lost in Algebra, and nobody sees it. [Add your own story here: why 
 
 ## What it does
 ResultGen AI manages school results, then goes further. It finds the topics each student and class struggles with and
-shows the evidence. One AI agent drafts intervention plans for teachers; another drafts plain-language reports for
-parents. Staff approve, edit or reject every draft. After support, the teacher reassesses and sees the measured
+shows the evidence. Seven AI agents, run by one central orchestrator, check the assessments, explain
+performance and gaps, draft support plans and learning paths, describe measured progress, and draft plain-language
+reports for parents. Staff approve, edit or reject every draft. After support, the teacher reassesses and sees the measured
 change, with its limits stated.
 
 ## How we built it
@@ -35,7 +36,7 @@ quota. Background jobs, a backup model and clear messages keep the app usable, b
 the AI changed what you trust.]
 
 ## What's next
-A data-protection review and one-school pilot, a Learning Path agent, WAEC grading, and parent reports in Yoruba, Hausa and Igbo.
+A data-protection review and one-school pilot, WAEC grading, and parent reports in Yoruba, Hausa and Igbo.
 
 ## Built with
 c#, .net, asp.net-core, entity-framework, postgresql, react, typescript, vite, material-ui, gemma, gemini, questpdf

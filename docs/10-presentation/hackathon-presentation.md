@@ -10,8 +10,8 @@ on, and few schools check whether extra lessons were followed by better scores.
 ## What it does
 1. **Results done properly.** Score entry and CSV import, grades, positions and PDF report cards.
 2. **Topic gaps with evidence.** "Algebra 33%, from 2 assessments", per student and per class.
-3. **Two AI agents, with a teacher in charge.** One drafts intervention plans, one drafts plain-language parent
-   reports. Nothing is used or shown to parents until staff approve it.
+3. **Seven AI agents, with a teacher in charge.** One orchestrator runs them in order: they explain performance and gaps,
+   draft support plans, learning paths and parent reports, and describe measured progress. Nothing is used or shown to parents until staff approve it.
 4. **Honest follow-up.** Reassess and see the measured change, with its limits stated on the page.
 
 ## The idea that holds it together
@@ -28,7 +28,7 @@ flowchart TB
         AUTH[Cookie sign-in, permissions, school filter]
         CALC[Tested calculators: results, mastery, measured change]
         JOBS[AI jobs: BackgroundService]
-        ORCH[Orchestrators: Teacher Intervention, Parent Insight]
+        ORCH[Central orchestrator: 7 agents]
         VAL[Validator: contract, evidence, language rules]
         PDF[QuestPDF report cards]
     end
@@ -96,5 +96,5 @@ Details: [AI evaluation](../03-ai/ai-evaluation.md), [performance](../08-quality
 - Topic insight needs marks entered per topic, which is extra work for teachers.
 
 ## What's next
-A pilot with one school after a data-protection review; a Learning Path agent; WAEC grading; parent reports in Yoruba,
+A pilot with one school after a data-protection review; WAEC grading; parent reports in Yoruba,
 Hausa and Igbo; production hosting and monitoring.

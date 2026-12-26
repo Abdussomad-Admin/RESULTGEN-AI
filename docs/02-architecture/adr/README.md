@@ -24,5 +24,6 @@ gets a new ADR that supersedes the old one.
 | [0012](0012-measured-change-not-proof-of-cause.md) | Show an intervention's measured change, never claim it caused it | Accepted |
 | [0013](0013-background-ai-jobs.md) | Run AI requests as background jobs (table + BackgroundService) | Accepted |
 | [0014](0014-deployment-render-neon.md) | Deploy one Docker image to Render, with PostgreSQL on Neon | Accepted |
+| [0015](0015-central-ai-orchestrator.md) | A central AI orchestrator in plain C# | Accepted |
 
 Decisions still to be recorded when they are made: background processing for long AI jobs (see ADR-0010).

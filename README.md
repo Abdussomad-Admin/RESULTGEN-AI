@@ -11,7 +11,8 @@ Built for ForgeHacks, December 2026. All schools, people and scores in this proj
 ## What it does
 - **Results:** score entry, CSV import with preview, configurable grading, positions, publishing and PDF report cards
 - **Learning insights:** topic mastery and gaps per student and class, with the assessments behind every number
-- **Two AI agents:** one drafts intervention plans for teachers, one drafts reports for parents; staff review every draft
+- **Seven AI agents and one orchestrator:** a class review checks the assessments, explains performance and gaps, drafts a support
+  plan and a learning path, and describes measured progress. Another agent drafts parent reports. Staff review every draft
 - **Intervention tracking:** a frozen baseline, a reassessment and the measured change, with its limits stated
 - **Separate schools and roles:** administrators, teachers and parents see only what they should
 

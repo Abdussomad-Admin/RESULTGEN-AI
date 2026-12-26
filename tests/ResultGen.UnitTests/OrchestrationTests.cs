@@ -194,6 +194,10 @@ public sealed class ClassAnalysisTests
         Assert.Contains("20.4", error);
     }
 
+    [Fact]
+    public void Field_names_from_the_input_are_rejected() =>
+        Assert.Contains("averagePercent", Assert.Single(Check(Report(evidence: "averagePercent 45.4"))));
+
     [Theory]
     [InlineData("They are lazy.")]
     [InlineData("They will fail the exam.")]

@@ -1,7 +1,27 @@
 # Agent responsibilities and contracts
 
-**Status:** Day 5, 23 December 2026. Two agents are built. Their contracts are enforced in code
-(`src/ResultGen.Core/Ai/TeacherInterventionContract.cs`, `ParentInsightContract.cs`) and pinned by unit tests.
+**Status:** 26 December 2026. Seven agents are built. Their contracts are enforced in code
+(`TeacherInterventionContract.cs`, `ParentInsightContract.cs`, `AnalysisContracts.cs`, `LearningPathContract.cs` in
+`src/ResultGen.Core/Ai`) and pinned by unit tests.
+
+## Rules for the five newer agents
+All five reject invalid JSON, empty or over-long fields, topics that are not in the input, labels for children, predictions,
+and **any number that is not in the evidence** (a number may be quoted exactly or rounded to a whole number).
+
+| Agent (prompt version) | Output | Extra rules |
+|---|---|---|
+| `performance-analysis.v1` | `summary`, `points[]` (`topic`, `observation`, `evidence`, `nextStep`), `limitations` | `evidence` must contain a number |
+| `learning-gap-detection.v1` | same as above | same; topics must be detected gaps |
+| `progress-monitoring.v1` | same as above | never claims a cause ("because of", "led to", "worked"...) |
+| `assessment-intelligence.v1` | `summary`, `suggestions[]` (`section`, `topic`, `reason`), `limitations` | only untagged sections, only this subject's topics; no suggestion is a valid answer |
+| `learning-path.v1` | `summary`, `weeks[]` (`week`, `topic`, `difficulty`, `objective`, `activities`, `practiceQuestions`, `resources`, `target`), `limitations` | must follow the weeks, topics and difficulty that code planned; no web links, paid help or comparison |
+
+**Live check (26 Dec 2026):** two class reviews of JSS 2B Basic Science (fictional data) finished in 66 s and 61 s. Gemma was
+busy each time, so `gemini-3-flash-preview` answered all four calls. The first run showed raw field names ("averagePercent"),
+so those are now rejected. Assessment Intelligence and Progress Monitoring have not yet been tried with a live model.
+
+Practice questions have no answers, because we cannot verify an answer the model writes. The teacher checks each question
+before approving. An edited path goes through the same rules again.
 
 ## Teacher Intervention agent (`teacher-intervention`)
 **Responsibility:** given computed gap evidence for one class, subject and term, propose 1 to 5 practical

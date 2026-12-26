@@ -7,17 +7,18 @@ No. Switch the AI off and results, report cards, topic gaps and intervention tra
 turns evidence we have already calculated into a draft.
 
 **2. Why call it "agentic"?**
-Two specialised agents each have a role, a fixed input, a typed output and rules. The orchestrator gathers evidence,
-calls the model, checks the reply, asks once for a correction, and can switch to a backup model. They do not act on
+Seven specialised agents each have a role, a fixed input, a typed output and rules. A central orchestrator, written in
+plain C#, runs them in order and side by side where possible. It gathers evidence, calls the model, checks the reply, asks once for a correction, and can switch to a backup model. They do not act on
 their own: a person approves everything.
 
 **3. How do you stop hallucinations?**
 We limit them rather than claim to stop them. The validator rejects any topic, subject or student code that is not in
-the input, and requires a number as evidence. It checks that a number is present, not that every number is right,
+the input, and requires a number as evidence. For the five newer agents it also rejects any number
+that is not in the evidence. For support plans and parent reports it checks that a number is present, not that every number is right,
 which is one reason a teacher reviews each draft.
 
 **4. How accurate is the AI?**
-In our evaluation, all 17 completed runs passed the automatic checks, 16 on the first reply. That measures
+In our evaluation of the first two agents, all 17 completed runs passed the automatic checks, 16 on the first reply. That measures
 following the rules, not usefulness. The sample is small and the cases are fictional.
 
 **5. Your AI only answered 28% of the time?**

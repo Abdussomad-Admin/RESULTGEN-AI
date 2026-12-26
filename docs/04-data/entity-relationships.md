@@ -397,6 +397,22 @@ There is no table for reassessment scores: a reassessment is an ordinary Diagnos
 section, so its scores live in `AssessmentScores` and never count toward term results. Measured change is computed
 when read (ADR-0012), so it can never drift from the scores.
 
+## AI orchestration and learning paths
+Migration `AiOrchestrationAndLearningPaths`. All four tables are school-owned and filtered like every other.
+
+```mermaid
+erDiagram
+    OrchestrationRuns ||--|{ OrchestrationSteps : "has"
+    LearningPaths ||--|{ LearningPathActivities : "one per week"
+    Students ||--o{ LearningPaths : "for"
+    Subjects ||--o{ LearningPaths : "in"
+    Terms ||--o{ LearningPaths : "during"
+```
+
+The background job points to its run through `AiJobs.ResultId` (no foreign key, as for the other job kinds).
+An `OrchestrationStep` keeps its status, times, model, tokens, computed evidence and validated output. A `LearningPath` is
+Pending, Approved, Edited or Rejected; parents can read only the approved or edited ones of their own children.
+
 ## Notes
 - A teacher is a user with the Teacher role in `SchoolMemberships`; there is no separate teachers table.
 - Deleting a school is not supported (foreign keys use `Restrict`). Removing a student cascades to their

@@ -12,6 +12,7 @@ Rules:
 5. Never label a child. Do not predict.
 6. nextStep: one sensible next step, for example reassess the remaining students or look at the work of those who declined.
 7. limitations: put the listed caveats into your own words.
+8. Write for a teacher, in full words. Never use field names from the JSON: write "median change 5 points", not "medianChangePoints 5".
 
 Reply with ONE JSON object only, in exactly this shape:
 {

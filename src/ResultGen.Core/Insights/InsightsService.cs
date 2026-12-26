@@ -211,7 +211,7 @@ public sealed class InsightsService(IResultGenDbContext db, ITenantContext tenan
 
     internal async Task<decimal> ThresholdAsync(CancellationToken ct) =>
         await db.Schools.AsNoTracking().Where(s => s.Id == tenant.SchoolId).Select(s => s.GapThreshold).FirstOrDefaultAsync(ct) is var t and > 0
-            ? t
+            ? decimal.Round(t, 0) // always a whole number: shown as 50, not 50.00
             : MasteryCalculator.DefaultThreshold;
 
     /// <summary>Everything the calculator needs for one class, subject and term.</summary>
