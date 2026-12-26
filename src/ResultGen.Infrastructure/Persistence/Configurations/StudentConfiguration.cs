@@ -16,6 +16,8 @@ public sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         b.Property(x => x.PseudonymCode).HasMaxLength(20);
         b.HasIndex(x => new { x.SchoolId, x.AdmissionNumber }).IsUnique();
         b.HasIndex(x => new { x.SchoolId, x.PseudonymCode }).IsUnique();
+        b.HasIndex(x => x.UserId).IsUnique();
+        b.HasOne<ResultGen.Core.Identity.AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
         b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
     }
 }

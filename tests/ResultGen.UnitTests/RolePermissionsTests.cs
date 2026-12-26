@@ -6,31 +6,33 @@ namespace ResultGen.UnitTests;
 public sealed class RolePermissionsTests
 {
     // Expected table, copied from the roles document. "-" means the role does not have the permission.
-    public static TheoryData<string, string, string, string> DocumentTable => new()
+    public static TheoryData<string, string, string, string, string> DocumentTable => new()
     {
-        { Permissions.SchoolManage, "School", "-", "-" },
-        { Permissions.StudentsManage, "School", "-", "-" },
-        { Permissions.StudentsView, "School", "Assigned", "Linked" },
-        { Permissions.TeachersManage, "School", "-", "-" },
-        { Permissions.ScoresEnter, "School", "Assigned", "-" },
-        { Permissions.ScoresImport, "School", "Assigned", "-" },
-        { Permissions.ResultsView, "School", "Assigned", "Linked" },
-        { Permissions.ResultsPublish, "School", "-", "-" },
-        { Permissions.ReportCardsDownload, "School", "Assigned", "Linked" },
-        { Permissions.InsightsView, "School", "Assigned", "Linked" },
-        { Permissions.AiGenerate, "School", "Assigned", "-" },
-        { Permissions.AiReview, "School", "Assigned", "-" },
-        { Permissions.InterventionsManage, "School", "Assigned", "-" },
-        { Permissions.AuditView, "School", "-", "-" },
+        { Permissions.SchoolManage, "School", "-", "-", "-" },
+        { Permissions.StudentsManage, "School", "-", "-", "-" },
+        { Permissions.StudentsView, "School", "Assigned", "Linked", "-" },
+        { Permissions.TeachersManage, "School", "-", "-", "-" },
+        { Permissions.ScoresEnter, "School", "Assigned", "-", "-" },
+        { Permissions.ScoresImport, "School", "Assigned", "-", "-" },
+        { Permissions.ResultsView, "School", "Assigned", "Linked", "-" },
+        { Permissions.ResultsPublish, "School", "-", "-", "-" },
+        { Permissions.ReportCardsDownload, "School", "Assigned", "Linked", "-" },
+        { Permissions.InsightsView, "School", "Assigned", "Linked", "-" },
+        { Permissions.AiGenerate, "School", "Assigned", "-", "-" },
+        { Permissions.AiReview, "School", "Assigned", "-", "-" },
+        { Permissions.InterventionsManage, "School", "Assigned", "-", "-" },
+        { Permissions.AuditView, "School", "-", "-", "-" },
+        { Permissions.SelfView, "-", "-", "-", "Own" },
     };
 
     [Theory]
     [MemberData(nameof(DocumentTable))]
-    public void Map_matches_the_roles_document(string permission, string admin, string teacher, string parent)
+    public void Map_matches_the_roles_document(string permission, string admin, string teacher, string parent, string student)
     {
         Assert.Equal(admin, Describe(SchoolRole.SchoolAdmin, permission));
         Assert.Equal(teacher, Describe(SchoolRole.Teacher, permission));
         Assert.Equal(parent, Describe(SchoolRole.Parent, permission));
+        Assert.Equal(student, Describe(SchoolRole.Student, permission));
     }
 
     [Fact]

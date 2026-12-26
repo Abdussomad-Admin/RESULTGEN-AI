@@ -7,7 +7,7 @@ using ResultGen.Core.Students;
 namespace ResultGen.Api.Controllers;
 
 [Route("api/v1/students")]
-public sealed class StudentsController(StudentService service) : ApiControllerBase
+public sealed class StudentsController(StudentService service, UserService users) : ApiControllerBase
 {
     /// <summary>Students the caller may see: whole school (admin), assigned classes (teacher), own children (parent).</summary>
     [HttpGet]
@@ -30,6 +30,23 @@ public sealed class StudentsController(StudentService service) : ApiControllerBa
     [HasPermission(Permissions.StudentsManage)]
     public Task<StudentDto> Update(Guid id, UpdateStudentRequest request, CancellationToken ct) =>
         service.UpdateAsync(id, request, ct);
+
+    /// <summary>Gives the student their own login. They see only their own published results and approved learning paths.</summary>
+    [HttpPost("{id:guid}/login")]
+    [HasPermission(Permissions.StudentsManage)]
+    public async Task<IActionResult> CreateLogin(Guid id, CreateStudentLoginRequest request, CancellationToken ct)
+    {
+        await users.CreateStudentLoginAsync(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/login")]
+    [HasPermission(Permissions.StudentsManage)]
+    public async Task<IActionResult> RemoveLogin(Guid id, CancellationToken ct)
+    {
+        await users.RemoveStudentLoginAsync(id, ct);
+        return NoContent();
+    }
 }
 
 [Route("api/v1/enrollments")]

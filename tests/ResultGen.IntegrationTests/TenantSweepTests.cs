@@ -37,7 +37,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "GET api/v1/ai/parent-reports", "GET api/v1/my-children", "GET api/v1/dashboard/learning", "GET api/v1/students",
         "POST api/v1/students", "GET api/v1/enrollments", "GET api/v1/parent-links", "GET api/v1/users", "POST api/v1/users",
         "GET api/v1/ai/orchestration/runs", "GET api/v1/ai/learning-paths", "GET api/v1/my-children/learning-paths",
-        "GET api/v1/me", "GET api/v1/me/assignments", "GET api/v1/audit-logs",
+        "GET api/v1/my-learning", "GET api/v1/me", "GET api/v1/me/assignments", "GET api/v1/audit-logs",
     ];
 
     [PostgresFact]
@@ -51,6 +51,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             topicId = ids["topicId"], academicSessionId = ids["sessionId"], teacherUserId = ids["teacherUserId"],
             parentUserId = ids["parentUserId"], studentIds = new[] { ids["studentId"] }, kind = "Diagnostic", name = "Sweep",
             title = "Sweep", maxScore = 10, status = "Completed", note = "sweep", startDate = "2026-12-01", workflow = "ClassTermReview",
+            email = "sweep@riverside.demo", password = "Sweep-Passw0rd!", done = true,
         });
 
         var endpoints = fixture.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -113,6 +114,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
         "id" => route switch
         {
             _ when route.Contains("orchestration/runs") => ids["runId"],
+            _ when route.Contains("my-learning/activities") => ids["pathActivityId"],
             _ when route.Contains("learning-paths") => ids["learningPathId"],
             _ when route.Contains("sessions") => ids["sessionId"],
             _ when route.Contains("terms") => ids["termId"],
@@ -197,6 +199,7 @@ public sealed class TenantSweepTests(PostgresApiFixture fixture)
             ["jobId"] = job.Id,
             ["runId"] = (await db.OrchestrationRuns.FirstAsync()).Id,
             ["learningPathId"] = (await db.LearningPaths.FirstAsync()).Id,
+            ["pathActivityId"] = (await db.LearningPathActivities.FirstAsync()).Id,
             ["parentLinkId"] = (await db.ParentStudentLinks.FirstAsync()).Id,
             ["teacherUserId"] = teacher.Id,
             ["parentUserId"] = parent.Id,

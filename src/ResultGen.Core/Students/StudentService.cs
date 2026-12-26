@@ -18,7 +18,8 @@ public sealed record StudentDto(
     Gender Gender,
     DateOnly? DateOfBirth,
     string PseudonymCode,
-    ClassRef? CurrentClass);
+    ClassRef? CurrentClass,
+    bool HasLogin);
 
 public sealed record StudentQuery(string? Search, Guid? SchoolClassId, int? Page, int? PageSize);
 
@@ -184,7 +185,8 @@ public sealed class StudentService(
             s.Enrollments
                 .Where(e => e.AcademicSession!.IsCurrent)
                 .Select(e => new ClassRef(e.SchoolClassId, e.SchoolClass!.Name))
-                .FirstOrDefault()));
+                .FirstOrDefault(),
+            s.UserId != null));
 }
 
 public static class PseudonymCodes

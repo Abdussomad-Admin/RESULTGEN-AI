@@ -20,6 +20,7 @@ import { RecommendationReviewPage } from './pages/insights/AiReviewPages'
 import { AllAiReviewsPage, MyChildrenPage, ParentReportReviewPage } from './pages/insights/ParentReportPages'
 import { LearningPathReviewPage, LearningPathsPage, MyLearningPathsPage } from './pages/orchestration/LearningPathPages'
 import { OrchestrationPage, OrchestrationRunPage } from './pages/orchestration/OrchestrationPages'
+import { MyLearningPage } from './pages/student/MyLearningPage'
 import { InterventionDetailPage, InterventionsPage } from './pages/interventions/InterventionPages'
 
 /**
@@ -50,7 +51,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         {me ? (
           <Route element={<AppShell />}>
-            <Route index element={<DashboardPage />} />
+            <Route index element={me.role === 'Student' ? <MyLearningPage /> : <DashboardPage />} />
             <Route path="sessions" element={<Guard permission="school.manage"><SessionsPage /></Guard>} />
             <Route path="classes" element={<Guard permission="school.manage"><ClassesPage /></Guard>} />
             <Route path="subjects" element={<Guard permission="school.manage"><SubjectsPage /></Guard>} />

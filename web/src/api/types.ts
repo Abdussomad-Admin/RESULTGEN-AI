@@ -1,5 +1,5 @@
-export type SchoolRole = 'SchoolAdmin' | 'Teacher' | 'Parent'
-export type PermissionScope = 'School' | 'Assigned' | 'Linked'
+export type SchoolRole = 'SchoolAdmin' | 'Teacher' | 'Parent' | 'Student'
+export type PermissionScope = 'School' | 'Assigned' | 'Linked' | 'Own'
 export type Gender = 'Female' | 'Male'
 export type TermName = 'First' | 'Second' | 'Third'
 
@@ -44,6 +44,7 @@ export type Student = {
   dateOfBirth: string | null
   pseudonymCode: string
   currentClass: { id: string; name: string } | null
+  hasLogin: boolean
 }
 
 export type SchoolUser = { id: string; email: string; fullName: string; role: SchoolRole; isLockedOut: boolean }
@@ -599,6 +600,8 @@ export type LearningPathSummary = {
   startDate: string
   reassessmentDate: string
   createdAt: string
+  itemsDone: number
+  itemsTotal: number
 }
 
 export type LearningPath = {
@@ -627,4 +630,49 @@ export type LearningPathView = {
   startDate: string
   reassessmentDate: string
   content: LearningPathContent
+}
+
+export type MyPath = {
+  id: string
+  subjectName: string
+  termLabel: string
+  startDate: string
+  reassessmentDate: string
+  summary: string
+  weeks: {
+    week: number
+    topic: string
+    difficulty: PathWeek['difficulty']
+    objective: string
+    target: string
+    resources: string[]
+    items: { id: string; kind: 'Activity' | 'PracticeQuestion'; text: string; done: boolean }[]
+  }[]
+  done: number
+  total: number
+}
+
+export type MySubjectTopics = {
+  subjectId: string
+  subjectName: string
+  topics: { topic: string; percent: number; level: MasteryLevel; limitedEvidence: boolean }[]
+  progress: { title: string; date: string | null; kind: AssessmentKind; percent: number; topics: string[] }[]
+}
+
+/** A student's own page: never a position or anyone else's data. */
+export type MyLearning = {
+  firstName: string
+  className: string | null
+  results: {
+    termId: string
+    termLabel: string
+    className: string
+    publishedAt: string | null
+    average: number | null
+    components: { code: string; name: string; maxScore: number }[]
+    subjects: { subjectName: string; componentScores: (number | null)[]; total: number | null; grade: string | null; remark: string | null; isIncomplete: boolean }[]
+  }[]
+  topicsTermLabel: string | null
+  subjects: MySubjectTopics[]
+  paths: MyPath[]
 }

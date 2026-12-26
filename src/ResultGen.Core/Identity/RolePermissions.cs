@@ -11,7 +11,7 @@ public static class RolePermissions
     private static readonly FrozenDictionary<SchoolRole, FrozenDictionary<string, PermissionScope>> Map =
         new Dictionary<SchoolRole, FrozenDictionary<string, PermissionScope>>
         {
-            [SchoolRole.SchoolAdmin] = Permissions.All
+            [SchoolRole.SchoolAdmin] = Permissions.All.Where(p => p != Permissions.SelfView)
                 .ToFrozenDictionary(p => p, _ => PermissionScope.School),
 
             [SchoolRole.Teacher] = new Dictionary<string, PermissionScope>
@@ -33,6 +33,11 @@ public static class RolePermissions
                 [Permissions.ResultsView] = PermissionScope.Linked,
                 [Permissions.ReportCardsDownload] = PermissionScope.Linked,
                 [Permissions.InsightsView] = PermissionScope.Linked,
+            }.ToFrozenDictionary(),
+
+            [SchoolRole.Student] = new Dictionary<string, PermissionScope>
+            {
+                [Permissions.SelfView] = PermissionScope.Own,
             }.ToFrozenDictionary(),
         }.ToFrozenDictionary();
 

@@ -34,6 +34,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             ["ConnectionStrings:ResultGen"] = _connectionString,
             ["Seed:DemoPassword"] = SeedPassword,
+            ["Seed:PublishResults"] = "false", // tests publish and unpublish JSS 2A themselves
             ["RateLimiting:AuthPermitLimit"] = "10000",
             ["RateLimiting:AiPermitLimit"] = "10000",
         }));

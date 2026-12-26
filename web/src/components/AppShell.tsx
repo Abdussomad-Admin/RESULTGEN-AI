@@ -68,14 +68,14 @@ const menu: MenuItem[] = [
   { to: '/parent-links', label: 'Parent links', icon: <FamilyRestroomIcon />, permission: 'students.manage' },
 ]
 
-const roleLabels: Record<string, string> = { SchoolAdmin: 'School admin', Teacher: 'Teacher', Parent: 'Parent' }
+const roleLabels: Record<string, string> = { SchoolAdmin: 'School admin', Teacher: 'Teacher', Parent: 'Parent', Student: 'Student' }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { me, can, logout } = useAuth()
   const summary = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api<DashboardSummary>('/api/v1/dashboard/summary'),
-    enabled: Boolean(me?.school),
+    enabled: Boolean(me?.school) && me?.role !== 'Student',
   })
   const term = summary.data?.currentTerm
   const session = summary.data?.currentSession

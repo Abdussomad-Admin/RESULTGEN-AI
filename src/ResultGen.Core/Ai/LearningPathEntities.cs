@@ -53,4 +53,7 @@ public sealed class LearningPathActivity : Entity, ITenantOwned
     public PathItemKind Kind { get; set; }
     public required string Difficulty { get; set; }
     public required string Text { get; set; }
+
+    /// <summary>When the student ticked it (activities and practice questions only).</summary>
+    public DateTimeOffset? DoneAt { get; set; }
 }

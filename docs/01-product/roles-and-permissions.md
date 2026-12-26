@@ -9,22 +9,24 @@ roles later (e.g. Principal, Form Teacher) without touching endpoint code.
 - **School**: anything in the user's own school
 - **Assigned**: only the classes and subjects the teacher is assigned to
 - **Linked**: only the parent's own children
+- **Own**: only the signed-in student's own record
 
-| Permission | SchoolAdmin | Teacher | Parent |
-|---|---|---|---|
-| school.manage (sessions, terms, classes, subjects, grading) | School | n/a | n/a |
-| students.manage | School | n/a | n/a |
-| students.view | School | Assigned | Linked |
-| teachers.manage (incl. assignments) | School | n/a | n/a |
-| scores.enter / scores.import | School | Assigned | n/a |
-| results.view | School | Assigned | Linked, published only |
-| results.publish | School | n/a | n/a |
-| reportcards.download | School | Assigned | Linked, published only |
-| insights.view (mastery, gaps) | School | Assigned | Linked (approved parent report only) |
-| ai.generate | School | Assigned | n/a |
-| ai.review (approve, edit, reject) | School | Assigned | n/a |
-| interventions.manage | School | Assigned | n/a |
-| audit.view | School | n/a | n/a |
+| Permission | SchoolAdmin | Teacher | Parent | Student |
+|---|---|---|---|---|
+| school.manage (sessions, terms, classes, subjects, grading) | School | n/a | n/a | n/a |
+| students.manage | School | n/a | n/a | n/a |
+| students.view | School | Assigned | Linked | n/a |
+| teachers.manage (incl. assignments) | School | n/a | n/a | n/a |
+| scores.enter / scores.import | School | Assigned | n/a | n/a |
+| results.view | School | Assigned | Linked, published only | n/a |
+| results.publish | School | n/a | n/a | n/a |
+| reportcards.download | School | Assigned | Linked, published only | n/a |
+| insights.view (mastery, gaps) | School | Assigned | Linked (approved parent report only) | n/a |
+| ai.generate | School | Assigned | n/a | n/a |
+| ai.review (approve, edit, reject) | School | Assigned | n/a | n/a |
+| interventions.manage | School | Assigned | n/a | n/a |
+| audit.view | School | n/a | n/a | n/a |
+| self.view (own published results, topics, approved learning paths) | n/a | n/a | n/a | Own |
 
 A **PlatformAdmin** role (creates schools, cross-tenant support) exists only for seeding during the
 hackathon and is never exposed in the school UI.

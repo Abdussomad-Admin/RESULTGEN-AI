@@ -18,11 +18,14 @@ public static class Permissions
     public const string InterventionsManage = "interventions.manage";
     public const string AuditView = "audit.view";
 
+    /// <summary>A student's own results, topics and learning path. Only the Student role has it, and nothing else.</summary>
+    public const string SelfView = "self.view";
+
     public static readonly IReadOnlyList<string> All =
     [
         SchoolManage, StudentsManage, StudentsView, TeachersManage, ScoresEnter, ScoresImport,
         ResultsView, ResultsPublish, ReportCardsDownload, InsightsView, AiGenerate, AiReview,
-        InterventionsManage, AuditView,
+        InterventionsManage, AuditView, SelfView,
     ];
 }
 
@@ -37,4 +40,7 @@ public enum PermissionScope
 
     /// <summary>Only the parent's own children.</summary>
     Linked,
+
+    /// <summary>Only the signed-in student's own record.</summary>
+    Own,
 }

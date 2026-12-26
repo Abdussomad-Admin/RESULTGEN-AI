@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ResultGen.Core.Academic;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Results;
 using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
 using ResultGen.Infrastructure.Persistence;
@@ -19,6 +20,7 @@ public sealed class DevelopmentSeeder(
     TenantContext tenant,
     UserManager<AppUser> userManager,
     IConfiguration configuration,
+    ResultService results,
     ILogger<DevelopmentSeeder> logger)
 {
     public const string PasswordConfigKey = "Seed:DemoPassword";
@@ -32,6 +34,7 @@ public sealed class DevelopmentSeeder(
         public string AdminEmail => $"admin@{EmailDomain}";
         public string TeacherEmail(int n) => $"teacher{n}@{EmailDomain}";
         public string ParentEmail(int n) => $"parent{n}@{EmailDomain}";
+        public string StudentEmail(int n) => $"student{n}@{EmailDomain}";
     }
 
     private static readonly (string Name, string Code)[] SubjectSeeds =
@@ -95,6 +98,8 @@ public sealed class DevelopmentSeeder(
             tenant.Set(existing.Id, null, null);
             await AssessmentSeed.SeedAsync(db, seed.RandomSeed, logger, seed.Name, ct);
             await SeedInterventionAsync(seed, ct);
+            if (!string.IsNullOrWhiteSpace(password)) await SeedStudentLoginsAsync(seed, password, ct);
+            await PublishAsync(seed, ct);
             return;
         }
 
@@ -191,6 +196,36 @@ public sealed class DevelopmentSeeder(
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Seed: {School} created with 40 students and 5 users (admin {Admin}).", seed.Name, admin.Email);
         await SeedInterventionAsync(seed, ct);
+        await SeedStudentLoginsAsync(seed, password, ct);
+        await PublishAsync(seed, ct);
+    }
+
+    /// <summary>student1 and student2 are the first two students of JSS 2A (student1 is parent1's child).</summary>
+    private async Task SeedStudentLoginsAsync(SchoolSeed seed, string password, CancellationToken ct)
+    {
+        for (var n = 1; n <= 2; n++)
+        {
+            var number = $"{seed.AdmissionPrefix}/2026/{n:000}";
+            var student = await db.Students.FirstOrDefaultAsync(s => s.AdmissionNumber == number && s.UserId == null, ct);
+            if (student is null || await userManager.FindByEmailAsync(seed.StudentEmail(n)) is not null) continue;
+            student.UserId = (await CreateMemberAsync(seed.StudentEmail(n), $"{student.FirstName} {student.LastName}", SchoolRole.Student, password)).Id;
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    /// <summary>Publishes JSS 2A once, so the demo's parents and students have results to open. Tests switch it off
+    /// (Seed:PublishResults=false). A class an admin already published or unpublished is left alone.</summary>
+    private async Task PublishAsync(SchoolSeed seed, CancellationToken ct)
+    {
+        if (seed != Greenfield || !configuration.GetValue("Seed:PublishResults", true)) return;
+        var termId = await db.Terms.Where(t => t.IsCurrent).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
+        var classId = await db.SchoolClasses.Where(c => c.Name == "JSS 2A").Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct);
+        if (termId is null || classId is null || await db.ResultSheets.AnyAsync(r => r.TermId == termId && r.SchoolClassId == classId, ct)) return;
+
+        tenant.Set(tenant.SchoolId, null, SchoolRole.SchoolAdmin);
+        await results.PublishAsync(termId.Value, classId.Value, ct);
+        tenant.Set(tenant.SchoolId, null, null);
+        logger.LogInformation("Seed: published the JSS 2A results.");
     }
 
     /// <summary>The fictional intervention and AI workflow runs, for Greenfield only (Riverside stays a plain second school).</summary>

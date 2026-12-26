@@ -5,4 +5,5 @@ public enum SchoolRole
     SchoolAdmin,
     Teacher,
     Parent,
+    Student,
 }

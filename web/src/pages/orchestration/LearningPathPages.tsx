@@ -100,7 +100,10 @@ export function LearningPathsPage() {
                   <TableCell>{p.subjectName}: {p.topics.join(', ')}</TableCell>
                   <TableCell>{p.weeks} weeks</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(p.reassessmentDate)}</TableCell>
-                  <TableCell><StatusChip status={p.status} /></TableCell>
+                  <TableCell>
+                    <StatusChip status={p.status} />
+                    {(p.status === 'Approved' || p.status === 'Edited') && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Student has done {p.itemsDone} of {p.itemsTotal}</Typography>}
+                  </TableCell>
                   <TableCell align="right">
                     <Button component={RouterLink} to={`/learning-paths/${p.id}`} size="small" variant={p.status === 'Pending' ? 'contained' : 'outlined'}>{p.status === 'Pending' ? 'Review' : 'Open'}</Button>
                   </TableCell>

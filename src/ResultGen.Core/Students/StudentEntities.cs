@@ -23,6 +23,9 @@ public sealed class Student : Entity, ITenantOwned
     /// <summary>Stand-in identity for AI prompts, e.g. "S-104" (FR-6.6). Never contains the name.</summary>
     public required string PseudonymCode { get; set; }
 
+    /// <summary>The student's own login, if the school gave them one. Unique: one login belongs to one student.</summary>
+    public Guid? UserId { get; set; }
+
     public List<Enrollment> Enrollments { get; set; } = [];
 }
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ResultGen.Core.Audit;
 using ResultGen.Core.Common;
+using ResultGen.Core.Students;
 using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Identity;
@@ -10,6 +11,8 @@ namespace ResultGen.Core.Identity;
 public sealed record SchoolUserDto(Guid Id, string Email, string FullName, SchoolRole Role, bool IsLockedOut);
 
 public sealed record CreateSchoolUserRequest(string Email, string FullName, SchoolRole Role, string Password);
+
+public sealed record CreateStudentLoginRequest(string Email, string Password);
 
 public sealed class CreateSchoolUserRequestValidator : AbstractValidator<CreateSchoolUserRequest>
 {
@@ -37,10 +40,11 @@ public sealed class UserService(
 {
     public async Task<IReadOnlyList<SchoolUserDto>> ListAsync(SchoolRole? role, CancellationToken ct)
     {
-        tenant.RequireScope(role == SchoolRole.Parent ? Permissions.StudentsManage : Permissions.TeachersManage);
+        tenant.RequireScope(role is SchoolRole.Parent or SchoolRole.Student ? Permissions.StudentsManage : Permissions.TeachersManage);
         var now = clock.GetUtcNow();
         var memberships = db.SchoolMemberships.AsNoTracking();
-        if (role is { } r) memberships = memberships.Where(m => m.Role == r);
+        // Student logins are managed on the Students page; a large school has thousands of them.
+        memberships = role is { } r ? memberships.Where(m => m.Role == r) : memberships.Where(m => m.Role != SchoolRole.Student);
 
         return await memberships
             .OrderBy(m => m.Role).ThenBy(m => m.User!.FullName)
@@ -55,29 +59,60 @@ public sealed class UserService(
         await validator.ValidateRequestAsync(request, ct);
         tenant.RequireScope(request.Role == SchoolRole.Parent ? Permissions.StudentsManage : Permissions.TeachersManage);
 
-        var email = request.Email.Trim();
+        return await CreateAccountAsync(request.Email.Trim(), request.FullName.Trim(), request.Role, request.Password, null, ct);
+    }
+
+    /// <summary>A login for one student. It can be linked to one student record only.</summary>
+    public async Task CreateStudentLoginAsync(Guid studentId, CreateStudentLoginRequest request, CancellationToken ct)
+    {
+        tenant.RequireScope(Permissions.StudentsManage);
+        var student = await db.Students.FirstOrDefaultAsync(s => s.Id == studentId, ct) ?? throw new NotFoundException(nameof(Student), studentId);
+        if (student.UserId is not null) throw new ConflictException("This student already has a login.");
+        var fullName = $"{student.FirstName} {student.LastName}";
+        await validator.ValidateRequestAsync(new CreateSchoolUserRequest(request.Email, fullName, SchoolRole.Parent, request.Password), ct);
+        await CreateAccountAsync(request.Email.Trim(), fullName, SchoolRole.Student, request.Password, student, ct);
+    }
+
+    /// <summary>Removes a student's login (for example a wrong link). The student record and its scores stay.</summary>
+    public async Task RemoveStudentLoginAsync(Guid studentId, CancellationToken ct)
+    {
+        tenant.RequireScope(Permissions.StudentsManage);
+        var student = await db.Students.FirstOrDefaultAsync(s => s.Id == studentId, ct) ?? throw new NotFoundException(nameof(Student), studentId);
+        var user = student.UserId is { } id ? await userManager.FindByIdAsync(id.ToString()) : null;
+        if (user is null) throw new NotFoundException(nameof(AppUser), studentId);
+
+        student.UserId = null;
+        db.SchoolMemberships.RemoveRange(await db.SchoolMemberships.Where(m => m.UserId == user.Id && m.Role == SchoolRole.Student).ToListAsync(ct));
+        db.AuditLogs.Add(AuditLog.Create(tenant, "student-login.removed", nameof(Student), studentId));
+        var result = await userManager.DeleteAsync(user);
+        if (!result.Succeeded) throw new ConflictException("The login could not be removed. Please try again.");
+    }
+
+    private async Task<SchoolUserDto> CreateAccountAsync(string email, string fullName, SchoolRole role, string password, Student? student, CancellationToken ct)
+    {
         if (await userManager.FindByEmailAsync(email) is not null)
         {
             throw new ConflictException("An account with this email already exists.");
         }
 
-        var user = new AppUser { UserName = email, Email = email, FullName = request.FullName.Trim() };
+        var user = new AppUser { UserName = email, Email = email, FullName = fullName };
+        if (student is not null) student.UserId = user.Id;
 
         // The membership and audit entry are tracked first, so UserManager's single SaveChanges stores the
         // user, membership and audit row together (all or nothing).
-        db.SchoolMemberships.Add(new SchoolMembership { UserId = user.Id, Role = request.Role });
+        db.SchoolMemberships.Add(new SchoolMembership { UserId = user.Id, Role = role });
         db.AuditLogs.Add(AuditLog.Create(tenant, "user.created", nameof(AppUser), user.Id,
-            new { email, role = request.Role.ToString() }));
+            new { email, role = role.ToString() }));
 
-        var result = await userManager.CreateAsync(user, request.Password);
+        var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)
         {
             throw new ValidationException(result.Errors.Select(e =>
                 new FluentValidation.Results.ValidationFailure(
-                    e.Code.Contains("Password", StringComparison.Ordinal) ? nameof(request.Password) : nameof(request.Email),
+                    e.Code.Contains("Password", StringComparison.Ordinal) ? nameof(CreateSchoolUserRequest.Password) : nameof(CreateSchoolUserRequest.Email),
                     e.Description)));
         }
 
-        return new SchoolUserDto(user.Id, email, user.FullName, request.Role, false);
+        return new SchoolUserDto(user.Id, email, user.FullName, role, false);
     }
 }

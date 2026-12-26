@@ -14,6 +14,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { api, query } from '../api/client'
@@ -97,6 +98,15 @@ export function StudentsPage() {
     () => setEnrolling(null),
   )
 
+  const [login, setLogin] = useState<{ student: Student; email: string; password: string } | null>(null)
+  const saveLogin = useFormMutation(
+    () => api(`/api/v1/students/${login?.student.id}/login`, 'POST', { email: login?.email, password: login?.password }),
+    [['students']],
+    () => setLogin(null),
+  )
+  const [removing, setRemoving] = useState<Student | null>(null)
+  const removeLogin = useFormMutation(() => api(`/api/v1/students/${removing?.id}/login`, 'DELETE'), [['students']], () => setRemoving(null))
+
   const title = me?.role === 'Parent' ? 'My children' : me?.role === 'Teacher' ? 'My students' : 'Students'
 
   return (
@@ -169,6 +179,11 @@ export function StudentsPage() {
                       >
                         {s.currentClass ? 'Change class' : 'Enrol'}
                       </Button>
+                      {s.hasLogin ? (
+                        <Button size="small" color="warning" onClick={() => { removeLogin.reset(); setRemoving(s) }}>Remove login</Button>
+                      ) : (
+                        <Button size="small" onClick={() => { saveLogin.reset(); setLogin({ student: s, email: '', password: '' }) }}>Create login</Button>
+                      )}
                     </TableCell>
                   )}
                 </TableRow>
@@ -254,6 +269,45 @@ export function StudentsPage() {
             </TextField>
           </>
         )}
+      </FormDialog>
+
+      <FormDialog
+        open={login !== null}
+        title={`Login for ${login?.student.firstName ?? ''} ${login?.student.lastName ?? ''}`}
+        submitLabel="Create login"
+        busy={saveLogin.busy}
+        error={saveLogin.error}
+        onClose={() => setLogin(null)}
+        onSubmit={() => saveLogin.submit(undefined)}
+      >
+        {login && (
+          <>
+            <Typography variant="body2">The student will see only their own published results, topics and approved learning paths. Share the first password with them in person.</Typography>
+            <TextField
+              label="Email" type="email" value={login.email} required
+              onChange={(e) => setLogin({ ...login, email: e.target.value })}
+              error={Boolean(saveLogin.fieldErrors.email)} helperText={saveLogin.fieldErrors.email}
+            />
+            <TextField
+              label="First password" type="password" autoComplete="new-password" value={login.password} required
+              onChange={(e) => setLogin({ ...login, password: e.target.value })}
+              error={Boolean(saveLogin.fieldErrors.password)}
+              helperText={saveLogin.fieldErrors.password ?? 'At least 10 characters, with upper and lower case, a digit and a symbol.'}
+            />
+          </>
+        )}
+      </FormDialog>
+
+      <FormDialog
+        open={removing !== null}
+        title={`Remove the login of ${removing?.firstName ?? ''} ${removing?.lastName ?? ''}?`}
+        submitLabel="Remove login"
+        busy={removeLogin.busy}
+        error={removeLogin.error}
+        onClose={() => setRemoving(null)}
+        onSubmit={() => removeLogin.submit(undefined)}
+      >
+        <Typography variant="body2">They can no longer sign in. The student record, scores and results stay, and you can create a new login later.</Typography>
       </FormDialog>
 
       <FormDialog

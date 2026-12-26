@@ -17,7 +17,7 @@ public sealed record DraftLearningPathRequest(Guid TermId, Guid StudentId, Guid 
 public sealed record LearningPathSummaryDto(
     Guid Id, RecommendationStatus Status, Guid TermId, string TermLabel, Guid StudentId, string StudentName, string ClassName,
     Guid SubjectId, string SubjectName, IReadOnlyList<string> Topics, int Weeks, DateOnly StartDate, DateOnly ReassessmentDate,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt, int ItemsDone, int ItemsTotal);
 
 public sealed record LearningPathDto(
     LearningPathSummaryDto Info, LearningPathContent Content, LearningPathInput Evidence, string PromptVersion, string Model,
@@ -261,6 +261,7 @@ public sealed class LearningPathService(
         return paths.Select(p => new LearningPathSummaryDto(p.Id, p.Status, p.TermId, terms.GetValueOrDefault(p.TermId, ""), p.StudentId,
             students.GetValueOrDefault(p.StudentId, ""), classes.GetValueOrDefault(p.SchoolClassId, ""), p.SubjectId, subjects.GetValueOrDefault(p.SubjectId, ""),
             p.Activities.OrderBy(a => a.Week).Select(a => topics.GetValueOrDefault(a.TopicId, "")).Distinct().ToList(),
-            p.Activities.Select(a => a.Week).Distinct().Count(), p.StartDate, p.ReassessmentDate, p.CreatedAt)).ToList();
+            p.Activities.Select(a => a.Week).Distinct().Count(), p.StartDate, p.ReassessmentDate, p.CreatedAt,
+            p.Activities.Count(a => a.DoneAt != null), p.Activities.Count(a => a.Kind is PathItemKind.Activity or PathItemKind.PracticeQuestion))).ToList();
     }
 }
