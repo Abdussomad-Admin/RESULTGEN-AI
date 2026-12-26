@@ -44,6 +44,8 @@ You see only your own classes and subjects.
 - **Marks per question**: use **Add questions** before any marks are entered. The question marks must add up to the assessment's maximum.
 - **Learning insights**: the weakest topics, the students who need support and the assessments behind each figure. "Limited evidence"
   or low confidence means: check again before you decide.
+- **Progress over time**: on a student's insight page. It covers every term and marks topics that were weak at least twice and still are.
+  Parents see it under **My children's results** and students on their own page, for published terms only.
 - **AI orchestration** and **AI reviews**: AI drafts wait here. Read the evidence, then approve, edit or reject. Nobody else sees a
   draft. If the AI service is busy, try again later; the figures do not need it.
 - **Interventions**: record a support group, reassess, and see the measured change. It does not prove that the support caused it.

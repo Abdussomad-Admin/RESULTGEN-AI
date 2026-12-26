@@ -1,39 +1,38 @@
 # ResultGen AI Documentation
 
 **Rule:** documentation describes what is actually built or decided, never an imagined system.
-Planned documents are listed with their phase and are written when that phase happens.
 
-## Documentation plan
+## The 25 documentation areas
 
-| # | Document (master prompt section 13) | Folder | Written in phase | Status |
-|---|---|---|---|---|
-| 0 | Discovery report (greenfield) | [00-discovery](00-discovery/01-greenfield-discovery-report.md) | 0 | Approved 21 Dec 2026 |
-| 1 | Product Vision | [01-product](01-product/product-vision.md) | 1 | Written (MVP) |
-| 2 | Product Requirements Document | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
-| 3 | Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
-| 4 | Non-Functional Requirements | [01-product](01-product/product-requirements.md) | 1 | Written (MVP) |
-| 5 | User Roles and Permissions | [01-product](01-product/roles-and-permissions.md) | 1-2 | Written (MVP) |
-| 6 | System Architecture | [02-architecture](02-architecture/) | 2 | Day 2-5 plans written ([plans](02-architecture/plans/)) |
-| 7 | Architecture Decision Records | [02-architecture/adr](02-architecture/adr/) | 2 onward | 0001-0013 accepted |
-| 8 | Multi-Agent Architecture | [03-ai](03-ai/multi-agent-architecture.md) | 2, built in 4-5 | orchestrator and seven agents |
-| 9 | Agent Responsibilities and Contracts | [03-ai](03-ai/agent-contracts.md) | 4-5 | Teacher Intervention and Parent Insight agents written |
-| 10 | AI Model Strategy | 03-ai | 5 | Not started |
-| 11 | Prompt Engineering Strategy | 03-ai | 5 | Not started |
-| 12 | Database Design | [04-data](04-data/) | 2-3 | Not started |
-| 13 | Entity Relationship Documentation | [04-data](04-data/entity-relationships.md) | 2-3 | Day 2-5 tables written |
-| 14 | API Documentation | [05-api](05-api/) | 2 onward | Not started |
-| 15 | Security and Privacy | [06-security](06-security/security-and-privacy.md) | 2, verified in 10 | Written Day 6 |
-| 16 | OCR and Document Processing | 06-security | 8 | Not started |
-| 17 | Background Processing | [ADR-0013](02-architecture/adr/0013-background-ai-jobs.md) | 3-9 | AI jobs written Day 6 |
-| 18 | Scalability and Performance | [08-quality](08-quality/performance.md) | 2, measured in 9 | Measured Day 6 (1,000 students, one user at a time) |
-| 19 | Testing Strategy | [08-quality](08-quality/) | 2 | Not started |
-| 20 | AI Evaluation Strategy | [03-ai](03-ai/ai-evaluation.md) | 5-10 | Two runs recorded Day 6; usefulness scores pending |
-| 21 | Deployment Guide | [07-operations](07-operations/) | 11 | Not started |
-| 22 | Monitoring and Observability | 07-operations | 5-11 | Not started |
-| 23 | Developer Setup Guide | [09-guides](09-guides/developer-setup.md) | 2 | Day 2 version written |
-| 24 | User Guide | 09-guides | 6-11 | Not started |
-| 25 | Hackathon Presentation and Technical Defence | [10-presentation](10-presentation/) | 11 | Written Day 6 |
-| + | Learning notes (mentoring explanations) | [09-guides/learning-notes](09-guides/learning-notes/) | every phase | 01-16 written |
+Checked on 26 December 2026. "Thin" means it is true but not complete enough for a school in real use.
+
+| # | Document (master prompt section 13) | Where | Status |
+|---|---|---|---|
+| 0 | Discovery report (greenfield) | [report](00-discovery/01-greenfield-discovery-report.md) | Written |
+| 1 | Product Vision | [vision](01-product/product-vision.md) | Written |
+| 2-4 | Product, Functional and Non-Functional Requirements | [requirements](01-product/product-requirements.md) | Written, one document for the three |
+| 5 | User Roles and Permissions | [roles](01-product/roles-and-permissions.md) | Written |
+| 6 | System Architecture | [architecture](02-architecture/system-architecture.md), [day plans](02-architecture/plans/) | Written |
+| 7 | Architecture Decision Records | [ADRs](02-architecture/adr/) | 0001 to 0021 |
+| 8 | Multi-Agent Architecture | [agents](03-ai/multi-agent-architecture.md) | Written |
+| 9 | Agent Responsibilities and Contracts | [contracts](03-ai/agent-contracts.md) | Written |
+| 10 | AI Model Strategy | [models](03-ai/model-strategy.md) | Written; no cost per school measured |
+| 11 | Prompt Engineering Strategy | [prompts](03-ai/prompt-engineering.md) | **Thin:** no scored comparison of prompt versions |
+| 12 | Database Design | [database](04-data/database-design.md) | **Thin:** no retention periods, no tested restore |
+| 13 | Entity Relationship Documentation | [tables](04-data/entity-relationships.md) | Written |
+| 14 | API Documentation | [conventions](05-api/api-conventions.md), generated list at `/scalar` | Written |
+| 15 | Security and Privacy | [security](06-security/security-and-privacy.md) | Written; no outside review |
+| 16 | OCR and Document Processing | [ADR-0021](02-architecture/adr/0021-reading-printed-sheets.md) | **Thin:** printed sheets only, tried on one sample |
+| 17 | Background Processing | [ADR-0013](02-architecture/adr/0013-background-ai-jobs.md), [architecture](02-architecture/system-architecture.md) | Written |
+| 18 | Scalability and Performance | [performance](08-quality/performance.md) | Measured on one laptop, not on the live host |
+| 19 | Testing Strategy | [testing](08-quality/testing-strategy.md) | Written |
+| 20 | AI Evaluation Strategy | [evaluation](03-ai/ai-evaluation.md) | **Thin:** first two agents only, usefulness scores pending |
+| 21 | Deployment Guide | [deployment](07-operations/deployment-guide.md) | Written for the demo |
+| 22 | Monitoring and Observability | [monitoring](07-operations/monitoring-and-observability.md) | **Thin:** no alerts or dashboards |
+| 23 | Developer Setup Guide | [setup](09-guides/developer-setup.md) | Written |
+| 24 | User Guide | [user guide](09-guides/user-guide.md) | Written |
+| 25 | Hackathon Presentation and Technical Defence | [presentation](10-presentation/) | Written |
+| + | Learning notes (mentoring explanations) | [notes](09-guides/learning-notes/) | 18 notes |
 
 ## How docs stay current
 

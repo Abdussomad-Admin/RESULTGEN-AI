@@ -428,6 +428,11 @@ The background job points to its run through `AiJobs.ResultId` (no foreign key, 
 An `OrchestrationStep` keeps its status, times, model, tokens, computed evidence and validated output. A `LearningPath` is
 Pending, Approved, Edited or Rejected; parents can read only the approved or edited ones of their own children.
 
+## Scanned score sheets
+`ScannedSheets` (migration `ScannedSheets`): SchoolId, AssessmentId, uploader, file name and type, the file, the AI's reading as JSON, and a status
+(Reading, NeedsReview, Imported, Discarded). The file and the reading are emptied when the sheet is imported or discarded.
+`SchoolInvites.UserId` (migration `PasswordLinks`) marks a link that resets an existing account's password.
+
 ## Notes
 - A teacher is a user with the Teacher role in `SchoolMemberships`; there is no separate teachers table.
 - Deleting a school is not supported (foreign keys use `Restrict`). Removing a student cascades to their

@@ -14,6 +14,8 @@ You record this in your own voice. Change any wording that does not sound like y
   so open Chioma's approved report. To show the same report being approved, draft a new one for Chioma instead.
 - JSS 2A is published, so its scores are read-only. Show uploading with a JSS 2B test. `student1` and `parent1` already have
   notifications about the science check; do not open them before recording, or they count as read.
+- Optional scan: open a JSS 2B Mathematics test with the columns Number, Algebra, Geometry and Statistics, choose **Scan a printed sheet** and use
+  `docs/10-presentation/sample-sheet/jss2b-maths-ca.png`. Do it before recording, because the free AI can be busy, and leave the check page open.
 - Do not show the platform owner pages or an invite link in the video: a working link lets anyone who sees it in.
 - Browser zoom 110%, notifications off, no password or terminal on screen.
 
@@ -22,7 +24,7 @@ You record this in your own voice. Change any wording that does not sound like y
 |---|---|---|
 | 0:00 | Title or sign-in page | "A report card can say 65% in Mathematics. It doesn't say the student is lost in Algebra. ResultGen AI turns results into understanding." |
 | 0:16 | Admin: Results, open a PDF report card | "First, results done properly: totals, grades and positions, calculated by tested code, never by AI." |
-| 0:32 | Teacher home: "Enter or upload results", then a JSS 2B test | "Teachers type marks or upload Excel. Every row is checked. One click releases a test, and students and parents are notified." |
+| 0:32 | Teacher home: "Enter or upload results", then the scanned sheet beside its marks | "Teachers type marks, upload Excel or photograph a printed sheet, and check it before saving. One click releases a test and notifies families." |
 | 0:45 | Learning insights, JSS 2A Mathematics, then click a student | "So we can see that Algebra is the weakest topic, who needs help, and which assessments say so." |
 | 1:04 | AI reviews: open the pending plan | "From that evidence, an AI agent drafted this plan. It never saw a name, only codes. I prepared it earlier. The teacher can edit, approve or reject it." Approve it. |
 | 1:29 | Pending parent report, approve it, then switch to `parent1`, My children: Chioma's report | "A second agent drafts a plain-language report. Parents see it only after a teacher approves. Here is one already approved, as a parent sees it." |

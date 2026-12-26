@@ -22,7 +22,7 @@ The full list of skipped endpoints is in `TenantSweepTests.cs`.
 ## AI and privacy
 - The Teacher Intervention agent receives class name, subject, term, topic percentages and codes such as `S-104`.
   The Parent Insight agent receives only the level ("JSS 2"), results, topics and approved school support.
-- No names, admission numbers, dates of birth or school name are sent. Integration tests check the captured prompts.
+- Except for a picture of a score sheet (see below), no names, admission numbers, dates of birth or school name are sent. Integration tests check the captured prompts.
 - Codes are **pseudonyms, not anonymity**: ResultGen can link them back, and results plus a class name could identify
   a child to someone who knows the class.
 - Every output is validated and stays Pending until a member of staff approves it. Parents never see drafts.

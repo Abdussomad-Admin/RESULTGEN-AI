@@ -1,10 +1,6 @@
 # API
 
-REST API conventions and reference. The live reference is generated from code (OpenAPI).
+The JSON API behind the web app.
 
-**Status:** Not started. Each document below is created in the phase shown, and only describes what is actually built or decided.
-
-| Planned document | Master prompt item | Phase |
-|---|---|---|
-| api-conventions.md (responses, errors, paging, versioning) | 14. API Documentation | 2 |
-| api-reference.md (links to generated OpenAPI) | 14. API Documentation | 3 onward |
+- [Conventions, errors and sign-in](api-conventions.md)
+- Every endpoint: run the app in development and open `/scalar`

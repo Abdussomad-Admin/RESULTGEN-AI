@@ -10,10 +10,13 @@ Built for ForgeHacks, December 2026. All schools, people and scores in this proj
 
 ## What it does
 - **Results:** score entry per topic or per question, Excel and CSV import with preview, configurable grading, positions, publishing and PDF report cards
+- **Printed sheets:** AI reads a photo or PDF of a printed score sheet, and a teacher compares and approves every mark
+- **Releases and notifications:** one click releases a test, and its students and parents are told
 - **Learning insights:** topic mastery and gaps per student and class, with the assessments behind every number
 - **Seven AI agents and one orchestrator:** a class review checks the assessments, explains performance and gaps, drafts a support
   plan and a learning path, and describes measured progress. Another agent drafts parent reports. Staff review every draft
 - **Intervention tracking:** a frozen baseline, a reassessment and the measured change, with its limits stated
+- **Progress over time:** marks across terms and sessions for teachers, parents and students, with topics that stay weak
 - **Student page:** a student sees only their own published results, topics and approved learning path
 - **Separate schools and roles:** administrators, teachers, parents and students see only what they should
 - **School setup and activity log:** a platform owner invites a school's admin with a one-time link, and admins see who changed what
@@ -42,10 +45,10 @@ More: [presentation](docs/10-presentation/hackathon-presentation.md) ·
 ## Measured, not claimed (tests 26 December, the rest 24 December 2026)
 | | Result |
 |---|---|
-| Tests | 281 unit and 111 integration tests pass; 5 opt-in tests are skipped by default |
+| Tests | 286 unit and 112 integration tests pass; 6 opt-in tests are skipped by default |
 | AI quality | 17 of 17 completed evaluation runs were valid |
 | AI availability | Only 17 of 60 runs on the free tier got an answer; real use needs paid or self-hosted capacity |
-| Speed | Median 6 to 205 ms per request, 1,000 students, one laptop, one request at a time |
+| Speed | 100 simulated people at once, 3 schools, 3,000 students, one laptop: 95% of each page's requests within 321 ms, none failed. The live demo server was not load-tested |
 
 Details: [AI evaluation](docs/03-ai/ai-evaluation.md) · [performance](docs/08-quality/performance.md) ·
 [security and privacy](docs/06-security/security-and-privacy.md)
@@ -77,8 +80,8 @@ fictional-data demo on Render and Neon, step by step.
 ## AI-use disclosure
 - **Building it:** AI coding tools (Claude Code) wrote most of the code, tests and documentation, directed and approved by
   Abdulqayyum. The [work log](docs/10-presentation/hackathon-work-log.md) lists the commits by day.
-- **Inside the product:** Gemma 4 and Gemini 3 Flash draft plans and reports. They never calculate marks, and receive no
-  student names.
+- **Inside the product:** Gemma 4 and Gemini 3 Flash draft plans and reports. They never calculate marks. They receive no
+  student names, except when a teacher uploads a picture of a sheet that shows them. Use fictional data for that.
 
 ## Documentation
 Using the app: [user guide](docs/09-guides/user-guide.md). For everything else, start with the [documentation index](docs/README.md).

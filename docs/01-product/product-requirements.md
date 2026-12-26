@@ -56,6 +56,7 @@
 | FR-5.2 | A learning gap is flagged when mastery falls below a configurable threshold (default 50%). It is labelled "limited evidence" when based on one assessment with fewer than 5 questions on the topic (ADR-0017). | M |
 | FR-5.3 | Class view: topics with the lowest average mastery, and students needing support per topic. | M |
 | FR-5.4 | The system never infers topic gaps from a subject total alone. Without topic scores it says "not enough data". | M |
+| FR-5.5 | One student's marks over all terms and sessions, with topics that were weak at least twice and still are, for staff, parents and the student. | L (built 26 Dec) |
 
 ### FR-6 AI assistance
 | ID | Requirement | P |

@@ -29,7 +29,7 @@ quota. Background jobs, a backup model and clear messages keep the app usable, b
 
 ## Accomplishments
 - All 17 completed AI runs passed our checks, 16 on the first reply.
-- 392 automated tests pass, including one that tries one school's ids as another school across the API.
+- 398 automated tests pass, including one that tries one school's ids as another school across the API.
 - The admin learning cards for a 1,000-student school went from 1,161 ms to 205 ms after we measured them.
 
 ## What we learned
