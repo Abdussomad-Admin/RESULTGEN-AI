@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ResultGen.Core.Audit;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Imports;
 using ResultGen.Core.Results;
 using ResultGen.Core.Tenancy;
 
@@ -11,14 +12,13 @@ namespace ResultGen.Core.Assessments;
 
 public sealed record GridStudentDto(Guid StudentId, string AdmissionNumber, string Name, IReadOnlyList<decimal?> Scores);
 
-public sealed record ScoreGridDto(AssessmentDetailDto Assessment, IReadOnlyList<GridStudentDto> Students, bool ResultsPublished);
+/// <param name="ByQuestion">True when marks are entered per question: the columns (Assessment.Sections) are then its questions.</param>
+public sealed record ScoreGridDto(AssessmentDetailDto Assessment, IReadOnlyList<GridStudentDto> Students, bool ResultsPublished, bool ByQuestion);
 
-/// <summary>Score null clears the cell (absent).</summary>
+/// <summary>Score null clears the cell (absent). SectionId is the column's id: a topic section, or a question when marks are per question.</summary>
 public sealed record ScoreEntry(Guid StudentId, Guid SectionId, decimal? Score);
 
 public sealed record SaveScoresRequest(IReadOnlyList<ScoreEntry> Scores);
-
-public sealed record ImportFile(string FileName, long Length, Stream Content);
 
 public sealed record ImportResultDto(IReadOnlyList<string> SectionHeaders, CsvPreview Preview, bool Saved, int ScoresSaved, int ScoresCleared);
 
@@ -28,16 +28,15 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
     {
         var context = await LoadAsync(assessmentId, Permissions.ScoresEnter, ct);
         var detail = await assessments.GetAsync(assessmentId, ct);
-        var sectionIds = detail.Sections.Select(s => s.Id).ToList();
-        var scores = await db.SectionScores.AsNoTracking()
-            .Where(s => sectionIds.Contains(s.SectionId))
-            .ToDictionaryAsync(s => (s.StudentId, s.SectionId), s => s.Score, ct);
+        var (columns, byQuestion) = await ColumnsAsync(assessmentId, ct);
+        var sectionIds = columns.Select(s => s.Id).ToList();
+        var scores = await MarksAsync(sectionIds, byQuestion, ct);
 
         var students = (await RosterAsync(context, ct))
             .Select(r => new GridStudentDto(r.StudentId, r.AdmissionNumber, r.Name,
                 sectionIds.Select(id => scores.TryGetValue((r.StudentId, id), out var score) ? score : (decimal?)null).ToList()))
             .ToList();
-        return new ScoreGridDto(detail, students, await IsPublishedAsync(context, ct));
+        return new ScoreGridDto(detail with { Sections = columns }, students, await IsPublishedAsync(context, ct), byQuestion);
     }
 
     /// <summary>Saves a batch from the grid. Every entry is checked first; one bad entry saves nothing.</summary>
@@ -46,7 +45,8 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
         var context = await LoadAsync(assessmentId, Permissions.ScoresEnter, ct);
         await EnsureWritableAsync(context, ct);
 
-        var sections = await db.AssessmentSections.AsNoTracking().Where(s => s.AssessmentId == assessmentId).ToDictionaryAsync(s => s.Id, ct);
+        var (columns, byQuestion) = await ColumnsAsync(assessmentId, ct);
+        var sections = columns.ToDictionary(s => s.Id);
         var roster = (await RosterAsync(context, ct)).Select(r => r.StudentId).ToHashSet();
         var entries = request.Scores ?? [];
         var failures = new List<ValidationFailure>();
@@ -55,7 +55,7 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
             var entry = entries[i];
             var property = $"scores[{i}]";
             if (!sections.TryGetValue(entry.SectionId, out var section))
-                failures.Add(new ValidationFailure(property, "This section is not part of the assessment."));
+                failures.Add(new ValidationFailure(property, "This column is not part of the assessment."));
             else if (!roster.Contains(entry.StudentId))
                 failures.Add(new ValidationFailure(property, "This student is not in the class."));
             else if (entry.Score is { } score && GradingRules.ValidateScore(score, section.MaxScore) is { } message)
@@ -66,31 +66,30 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
             failures.Add(new ValidationFailure("scores", "The same cell appears more than once."));
         if (failures.Count > 0) throw new ValidationException(failures);
 
-        var (saved, cleared) = await ApplyAsync(entries, ct);
+        var (saved, cleared) = await ApplyAsync(assessmentId, entries, byQuestion, ct);
         db.AuditLogs.Add(AuditLog.Create(tenant, "scores.saved", nameof(Assessment), assessmentId, new { saved, cleared }));
         await db.SaveChangesAsync(ct);
         return await GetGridAsync(assessmentId, ct);
     }
 
-    public async Task<(string FileName, byte[] Content)> TemplateAsync(Guid assessmentId, CancellationToken ct)
+    /// <summary>The class list with any scores already saved, ready to fill in.</summary>
+    public async Task<TemplateFile> TemplateAsync(Guid assessmentId, TemplateFormat format, CancellationToken ct)
     {
         var context = await LoadAsync(assessmentId, Permissions.ScoresImport, ct);
-        var (sections, roster, _) = await ImportLookupsAsync(context, ct);
-        var sectionIds = sections.Select(s => s.SectionId).ToList();
-        var existing = await db.SectionScores.AsNoTracking()
-            .Where(s => sectionIds.Contains(s.SectionId))
-            .ToDictionaryAsync(s => (s.StudentId, s.SectionId), s => s.Score, ct);
+        var (sections, roster, _, byQuestion) = await ImportLookupsAsync(context, ct);
+        var existing = await MarksAsync(sections.Select(s => s.SectionId).ToList(), byQuestion, ct);
 
-        var csv = ScoreCsv.Template(sections, roster, existing);
-        var name = $"{context.ClassName} {context.SubjectName} {context.Title}".Replace('/', '-');
-        return ($"{name}.csv", [.. ScoreCsv.Utf8WithBom.GetPreamble(), .. ScoreCsv.Utf8WithBom.GetBytes(csv)]);
+        return Spreadsheet.Template($"{context.ClassName} {context.SubjectName} {context.Title}", format,
+            [ScoreCsv.AdmissionColumn, ScoreCsv.NameColumn, .. sections.Select(s => s.Header)],
+            roster.Select(IReadOnlyList<object?> (r) =>
+                [r.AdmissionNumber, r.Name, .. sections.Select(s => existing.TryGetValue((r.StudentId, s.SectionId), out var score) ? (object?)score : null)]));
     }
 
     /// <summary>Checks a file and shows every row with its errors. Saves nothing.</summary>
     public async Task<ImportResultDto> PreviewAsync(Guid assessmentId, ImportFile file, CancellationToken ct)
     {
         var context = await LoadAsync(assessmentId, Permissions.ScoresImport, ct);
-        var (sections, preview) = await ParseAsync(context, file, ct);
+        var (sections, preview, _) = await ParseAsync(context, file, ct);
         return new ImportResultDto(sections.Select(s => s.Header).ToList(), preview, false, 0, 0);
     }
 
@@ -103,47 +102,104 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
     {
         var context = await LoadAsync(assessmentId, Permissions.ScoresImport, ct);
         await EnsureWritableAsync(context, ct);
-        var (sections, preview) = await ParseAsync(context, file, ct);
+        var (sections, preview, byQuestion) = await ParseAsync(context, file, ct);
         var headers = sections.Select(s => s.Header).ToList();
         if (!preview.IsValid) return new ImportResultDto(headers, preview, false, 0, 0);
 
         var entries = preview.Rows
             .SelectMany(row => sections.Select((section, i) => new ScoreEntry(row.StudentId!.Value, section.SectionId, row.Scores[i])))
             .ToList();
-        var (saved, cleared) = await ApplyAsync(entries, ct);
+        var (saved, cleared) = await ApplyAsync(assessmentId, entries, byQuestion, ct);
         db.AuditLogs.Add(AuditLog.Create(tenant, "scores.imported", nameof(Assessment), assessmentId,
             new { file.FileName, rows = preview.Rows.Count, saved, cleared }));
         await db.SaveChangesAsync(ct);
         return new ImportResultDto(headers, preview, true, saved, cleared);
     }
 
-    private async Task<(IReadOnlyList<CsvSection> Sections, CsvPreview Preview)> ParseAsync(AssessmentContext context, ImportFile file, CancellationToken ct)
+    private async Task<(IReadOnlyList<CsvSection> Sections, CsvPreview Preview, bool ByQuestion)> ParseAsync(AssessmentContext context, ImportFile file, CancellationToken ct)
     {
-        if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-            throw GradingService.Invalid("file", ["Upload a .csv file."]);
-        if (file.Length > ScoreCsv.MaxBytes)
-            throw GradingService.Invalid("file", ["The file is larger than 2 MB."]);
-
-        var (sections, roster, admissionNumbers) = await ImportLookupsAsync(context, ct);
-        using var reader = new StreamReader(file.Content, detectEncodingFromByteOrderMarks: true);
-        return (sections, ScoreCsv.Parse(reader, sections, roster, admissionNumbers));
+        using var reader = Spreadsheet.Open(file);
+        var (sections, roster, admissionNumbers, byQuestion) = await ImportLookupsAsync(context, ct);
+        return (sections, ScoreCsv.Parse(reader, sections, roster, admissionNumbers), byQuestion);
     }
 
-    private async Task<(IReadOnlyList<CsvSection>, IReadOnlyList<CsvRosterStudent>, IReadOnlySet<string>)> ImportLookupsAsync(
+    private async Task<(IReadOnlyList<CsvSection>, IReadOnlyList<CsvRosterStudent>, IReadOnlySet<string>, bool ByQuestion)> ImportLookupsAsync(
         AssessmentContext context, CancellationToken ct)
     {
-        var sections = (await assessments.SectionsAsync(context.Id, ct))
+        var (columns, byQuestion) = await ColumnsAsync(context.Id, ct);
+        var sections = columns
             .Select(s => new CsvSection(s.Id, ScoreCsv.SectionHeader(s.Label, s.MaxScore), s.MaxScore))
             .ToList();
         var roster = (await RosterAsync(context, ct)).Select(r => new CsvRosterStudent(r.StudentId, r.AdmissionNumber, r.Name)).ToList();
         var admissionNumbers = (await db.Students.AsNoTracking().Select(s => s.AdmissionNumber).ToListAsync(ct))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return (sections, roster, admissionNumbers);
+        return (sections, roster, admissionNumbers, byQuestion);
+    }
+
+    /// <summary>What marks are entered against: the questions when the assessment has them, else its topic sections.</summary>
+    private async Task<(IReadOnlyList<SectionDto> Columns, bool ByQuestion)> ColumnsAsync(Guid assessmentId, CancellationToken ct)
+    {
+        var questions = await db.AssessmentQuestions.AsNoTracking().Where(q => q.AssessmentId == assessmentId).OrderBy(q => q.Number)
+            .Select(q => new { q.Id, q.Number, q.MaxMark, TopicId = q.Mapping == null ? (Guid?)null : q.Mapping.TopicId, Topic = q.Mapping == null ? null : q.Mapping.Topic!.Name })
+            .ToListAsync(ct);
+        return questions.Count == 0
+            ? (await assessments.SectionsAsync(assessmentId, ct), false)
+            : (questions.Select(q => new SectionDto(q.Id, q.TopicId, $"Q{q.Number}", q.MaxMark, q.Number, q.Topic)).ToList(), true);
+    }
+
+    private async Task<Dictionary<(Guid StudentId, Guid ColumnId), decimal>> MarksAsync(IReadOnlyList<Guid> columnIds, bool byQuestion, CancellationToken ct) => byQuestion
+        ? await db.StudentAnswers.AsNoTracking().Where(a => columnIds.Contains(a.QuestionId)).ToDictionaryAsync(a => (a.StudentId, a.QuestionId), a => a.Mark, ct)
+        : await db.SectionScores.AsNoTracking().Where(s => columnIds.Contains(s.SectionId)).ToDictionaryAsync(s => (s.StudentId, s.SectionId), s => s.Score, ct);
+
+    /// <summary>Question marks, and the section scores that follow from them. Does not save; the caller saves once.</summary>
+    private async Task<(int Saved, int Cleared)> ApplyAnswersAsync(Guid assessmentId, IReadOnlyList<ScoreEntry> entries, CancellationToken ct)
+    {
+        var questions = await db.AssessmentQuestions.AsNoTracking().Include(q => q.Mapping).Where(q => q.AssessmentId == assessmentId).ToListAsync(ct);
+        var questionIds = questions.Select(q => q.Id).ToList();
+        var studentIds = entries.Select(e => e.StudentId).Distinct().ToList();
+        var answers = await db.StudentAnswers.Where(a => questionIds.Contains(a.QuestionId) && studentIds.Contains(a.StudentId))
+            .ToDictionaryAsync(a => (a.StudentId, a.QuestionId), ct);
+        var marks = studentIds.ToDictionary(id => id, id => answers.Values.Where(a => a.StudentId == id).ToDictionary(a => a.QuestionId, a => a.Mark));
+        var now = clock.GetUtcNow();
+        int saved = 0, cleared = 0;
+        foreach (var entry in entries)
+        {
+            answers.TryGetValue((entry.StudentId, entry.SectionId), out var row);
+            if (entry.Score is not { } mark)
+            {
+                if (row is null) continue;
+                db.StudentAnswers.Remove(row);
+                marks[entry.StudentId].Remove(entry.SectionId);
+                cleared++;
+                continue;
+            }
+
+            if (row?.Mark == mark) continue;
+            if (row is null)
+            {
+                db.StudentAnswers.Add(new StudentAnswer { QuestionId = entry.SectionId, StudentId = entry.StudentId, Mark = mark, UpdatedAt = now, UpdatedByUserId = tenant.UserId });
+            }
+            else
+            {
+                row.Mark = mark;
+                row.UpdatedAt = now;
+                row.UpdatedByUserId = tenant.UserId;
+            }
+
+            marks[entry.StudentId][entry.SectionId] = mark;
+            saved++;
+        }
+
+        var byTopic = questions.ToLookup(q => q.Mapping?.TopicId, q => q.Id);
+        var sections = await db.AssessmentSections.AsNoTracking().Where(s => s.AssessmentId == assessmentId).ToListAsync(ct);
+        await QuestionRollup.SaveScoresAsync(db, sections.Select(s => (s, byTopic[s.TopicId].ToList())).ToList(), marks, tenant.UserId, now, ct);
+        return (saved, cleared);
     }
 
     /// <summary>Adds, changes or removes score rows. Does not save; the caller saves once.</summary>
-    private async Task<(int Saved, int Cleared)> ApplyAsync(IReadOnlyList<ScoreEntry> entries, CancellationToken ct)
+    private async Task<(int Saved, int Cleared)> ApplyAsync(Guid assessmentId, IReadOnlyList<ScoreEntry> entries, bool byQuestion, CancellationToken ct)
     {
+        if (byQuestion) return await ApplyAnswersAsync(assessmentId, entries, ct);
         var sectionIds = entries.Select(e => e.SectionId).Distinct().ToList();
         var studentIds = entries.Select(e => e.StudentId).Distinct().ToList();
         var existing = await db.SectionScores
@@ -206,9 +262,7 @@ public sealed class ScoreService(IResultGenDbContext db, ITenantContext tenant, 
             throw new ConflictException("Results for this class and term are published. An admin must unpublish them before scores change.");
     }
 
-    private async Task<bool> IsPublishedAsync(AssessmentContext context, CancellationToken ct) =>
-        context.Kind == AssessmentKind.TermComponent && await db.ResultSheets.AnyAsync(r =>
-            r.TermId == context.TermId && r.SchoolClassId == context.SchoolClassId && r.Status == ResultSheetStatus.Published, ct);
+    private Task<bool> IsPublishedAsync(AssessmentContext context, CancellationToken ct) => db.IsPublishedAsync(context.TermId, context.SchoolClassId, context.Kind, ct);
 
     private async Task<IReadOnlyList<RosterRow>> RosterAsync(AssessmentContext context, CancellationToken ct) =>
         await db.Enrollments.AsNoTracking()

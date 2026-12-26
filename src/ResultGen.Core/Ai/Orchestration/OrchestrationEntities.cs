@@ -13,6 +13,9 @@ public enum WorkflowKind
 
     /// <summary>A parent report for one student and term.</summary>
     ParentUpdate,
+
+    /// <summary>Only the Assessment Intelligence agent: suggests topics for questions and sections that have none.</summary>
+    TopicCheck,
 }
 
 public enum RunStatus

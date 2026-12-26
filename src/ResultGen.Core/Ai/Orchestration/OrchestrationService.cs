@@ -13,7 +13,7 @@ using ResultGen.Core.Tenancy;
 
 namespace ResultGen.Core.Ai.Orchestration;
 
-/// <summary>ClassTermReview needs a class and subject; StudentLearningPath a student and subject; ParentUpdate a student.</summary>
+/// <summary>ClassTermReview and TopicCheck need a class and subject; StudentLearningPath a student and subject; ParentUpdate a student.</summary>
 public sealed record StartRunRequest(WorkflowKind Workflow, Guid TermId, Guid? SchoolClassId, Guid? SubjectId, Guid? StudentId);
 
 public sealed record ApplyTopicRequest(string? Section, string? Topic);
@@ -40,7 +40,7 @@ public sealed record OrchestrationRunDto(
 /// </summary>
 public sealed class OrchestrationService(
     IResultGenDbContext db, ITenantContext tenant, InsightsService insights, IAiModelProvider ai, AiRateLimiter rateLimiter,
-    IServiceScopeFactory scopes, TimeProvider clock, ILogger<OrchestrationService> logger)
+    QuestionService questions, IServiceScopeFactory scopes, TimeProvider clock, ILogger<OrchestrationService> logger)
 {
     /// <summary>Longer than the runner's own limits (main model plus backup), so a slow model is normally handled there.</summary>
     private TimeSpan StepTimeout => TimeSpan.FromSeconds(ai.Settings.Background.PrimarySeconds + ai.Settings.Background.FallbackSeconds + 30);
@@ -57,7 +57,7 @@ public sealed class OrchestrationService(
         var term = await insights.TermAsync(request.TermId, ct);
         var classId = await CheckTargetAsync(scope, term, request, ct);
 
-        var perStudent = request.Workflow == WorkflowKind.ClassTermReview ? null : request.StudentId;
+        var perStudent = request.Workflow is WorkflowKind.ClassTermReview or WorkflowKind.TopicCheck ? null : request.StudentId;
         var subjectId = request.Workflow == WorkflowKind.ParentUpdate ? null : request.SubjectId;
         if (await db.OrchestrationRuns.AnyAsync(r => r.Workflow == request.Workflow && r.TermId == request.TermId && r.SchoolClassId == classId &&
                 r.SubjectId == subjectId && r.StudentId == perStudent && (r.Status == RunStatus.Queued || r.Status == RunStatus.Running), ct))
@@ -87,7 +87,7 @@ public sealed class OrchestrationService(
 
     private async Task<Guid> CheckTargetAsync(PermissionScope scope, InsightsService.TermInfo term, StartRunRequest request, CancellationToken ct)
     {
-        if (request.Workflow == WorkflowKind.ClassTermReview)
+        if (request.Workflow is WorkflowKind.ClassTermReview or WorkflowKind.TopicCheck)
         {
             if (request.SchoolClassId is not { } classId || request.SubjectId is not { } subjectId) throw GradingService.Invalid("request", ["Choose a class and a subject."]);
             if (!await db.SchoolClasses.AnyAsync(c => c.Id == classId, ct)) throw new NotFoundException(nameof(SchoolClass), classId);
@@ -142,6 +142,7 @@ public sealed class OrchestrationService(
                 }),
                 Step(progress, [], [plan, path], (s, _, ct) => Agents(s).MonitorAsync(term, schoolClass, subject, ct)),
             ],
+            WorkflowKind.TopicCheck => [Step(assess, [], [], (s, _, ct) => Agents(s).AssessAsync(term, schoolClass, subject, ct))],
             WorkflowKind.StudentLearningPath =>
             [
                 Step(path, [], [], async (s, _, ct) => Draft("learning-path",
@@ -281,6 +282,7 @@ public sealed class OrchestrationService(
         var unmapped = assessJson is null ? [] : JsonSerializer.Deserialize<AssessmentCheck>(assessJson, InterventionEvidence.Json)!.Unmapped.ToList();
         var sectionIds = unmapped.Select(s => s.SectionId).ToList();
         var mapped = await db.AssessmentSections.Where(s => sectionIds.Contains(s.Id) && s.TopicId != null).Select(s => s.Id).ToListAsync(ct);
+        mapped.AddRange(await db.QuestionTopicMappings.Where(m => sectionIds.Contains(m.QuestionId)).Select(m => m.QuestionId).ToListAsync(ct));
         return new OrchestrationRunDto((await SummariesAsync([run], ct)).Single(), steps.Select(s => new OrchestrationStepDto(
             s.Key, s.WaitsFor.Split(',', StringSplitOptions.RemoveEmptyEntries), s.Status, s.Message, s.StartedAt, s.FinishedAt,
             s.Model, s.FallbackFromModel, s.PromptVersion, s.Attempts, s.ModelLatencyMs, s.InputTokens, s.OutputTokens,
@@ -303,11 +305,21 @@ public sealed class OrchestrationService(
             ?? throw GradingService.Invalid("section", ["Choose one of the sections without a topic."]);
         var topicId = await db.Topics.Where(t => t.SubjectId == run.SubjectId && t.Name == request.Topic).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct)
             ?? throw GradingService.Invalid("topic", ["Choose one of the subject's topics."]);
+        if (await db.AssessmentQuestions.AnyAsync(q => q.Id == sectionId, ct))
+        {
+            await questions.AcceptTopicAsync(sectionId, topicId, ct);
+            db.AuditLogs.Add(AuditLog.Create(tenant, "assessment.topic-mapped", nameof(AssessmentQuestion), sectionId, new { topic = request.Topic, runId = id }));
+            await db.SaveChangesAsync(ct);
+            return await GetAsync(id, ct);
+        }
+
         var section = await db.AssessmentSections.Include(s => s.Assessment).FirstOrDefaultAsync(s => s.Id == sectionId, ct)
             ?? throw new ConflictException("This section was changed after the run. Start a new review.");
         var term = await insights.TermAsync(run.TermId, ct);
         await db.EnsureAssignedAsync(tenant, Permissions.ScoresEnter, run.SchoolClassId, run.SubjectId!.Value, term.AcademicSessionId, ct);
         if (section.TopicId is not null) throw new ConflictException("This section already has a topic.");
+        if (await db.AssessmentQuestions.AnyAsync(q => q.AssessmentId == section.AssessmentId, ct))
+            throw new ConflictException("This assessment is now marked by question. Choose the topics of its questions instead.");
         if (section.Assessment!.Status == AssessmentStatus.Locked) throw new ConflictException("This assessment is locked. An admin must unlock it first.");
 
         section.TopicId = topicId;

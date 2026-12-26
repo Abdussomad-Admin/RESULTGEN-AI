@@ -32,6 +32,9 @@ public interface IResultGenDbContext
     DbSet<Assessment> Assessments { get; }
     DbSet<AssessmentSection> AssessmentSections { get; }
     DbSet<SectionScore> SectionScores { get; }
+    DbSet<AssessmentQuestion> AssessmentQuestions { get; }
+    DbSet<QuestionTopicMapping> QuestionTopicMappings { get; }
+    DbSet<StudentAnswer> StudentAnswers { get; }
     DbSet<GradingScheme> GradingSchemes { get; }
     DbSet<GradeBand> GradeBands { get; }
     DbSet<ResultSheet> ResultSheets { get; }

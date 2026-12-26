@@ -17,7 +17,7 @@ public sealed record TopicInsightDto(
     Guid TopicId, string Name, decimal? AverageMastery, int StudentsWithData, int StudentsBelowThreshold,
     IReadOnlyList<StudentRefDto> NeedingSupport);
 
-public sealed record TopicCellDto(Guid TopicId, decimal? Percent, MasteryLevel Level, bool LimitedEvidence, int AssessmentCount);
+public sealed record TopicCellDto(Guid TopicId, decimal? Percent, MasteryLevel Level, bool LimitedEvidence, int AssessmentCount, int QuestionCount, EvidenceConfidence Confidence);
 
 public sealed record StudentTopicsRowDto(Guid StudentId, string Name, string AdmissionNumber, IReadOnlyList<TopicCellDto> Topics);
 
@@ -30,7 +30,7 @@ public sealed record ClassInsightsDto(
 
 public sealed record TopicMasteryDto(
     Guid TopicId, string Name, decimal Earned, decimal Available, decimal? Percent, int AssessmentCount,
-    MasteryLevel Level, bool LimitedEvidence, IReadOnlyList<EvidenceItem> Evidence);
+    MasteryLevel Level, bool LimitedEvidence, IReadOnlyList<EvidenceItem> Evidence, int QuestionCount, EvidenceConfidence Confidence);
 
 public sealed record SubjectInsightDto(Guid SubjectId, string SubjectName, bool EnoughData, string? Message, IReadOnlyList<TopicMasteryDto> Topics);
 
@@ -101,7 +101,7 @@ public sealed class InsightsService(IResultGenDbContext db, ITenantContext tenan
         {
             var student = names[s.StudentId];
             return new StudentTopicsRowDto(student.Id, student.Name, student.AdmissionNumber,
-                s.Topics.Select(t => new TopicCellDto(t.TopicId, t.Percent, t.Level, t.LimitedEvidence, t.AssessmentCount)).ToList());
+                s.Topics.Select(t => new TopicCellDto(t.TopicId, t.Percent, t.Level, t.LimitedEvidence, t.AssessmentCount, t.QuestionCount, t.Confidence)).ToList());
         }).ToList();
 
         var inOrder = data.Input.Topics.Select(t => topicDtos.FirstOrDefault(d => d.TopicId == t.Id))
@@ -149,7 +149,7 @@ public sealed class InsightsService(IResultGenDbContext db, ITenantContext tenan
             var mine = result.Students.SingleOrDefault(s => s.StudentId == studentId);
             subjectDtos.Add(new SubjectInsightDto(subject.Id, subject.Name, result.EnoughData, result.NotEnoughDataReason,
                 mine is null ? [] : mine.Topics.Select(t => new TopicMasteryDto(t.TopicId, topicNames[t.TopicId], t.Earned, t.Available,
-                    t.Percent, t.AssessmentCount, t.Level, t.LimitedEvidence, t.Evidence)).ToList()));
+                    t.Percent, t.AssessmentCount, t.Level, t.LimitedEvidence, t.Evidence, t.QuestionCount, t.Confidence)).ToList()));
         }
 
         return new StudentInsightsDto(student.Id, $"{student.LastName} {student.FirstName}", student.AdmissionNumber,
@@ -233,16 +233,31 @@ public sealed class InsightsService(IResultGenDbContext db, ITenantContext tenan
             .Select(a => new MasteryAssessment(a.Id, a.Title, a.Kind, a.Date)).ToListAsync(ct);
         var assessmentIds = assessments.Select(a => a.Id).ToList();
 
-        var sections = await db.AssessmentSections.AsNoTracking().Where(s => assessmentIds.Contains(s.AssessmentId))
-            .Select(s => new MasterySection(s.Id, s.AssessmentId, s.TopicId, s.MaxScore)).ToListAsync(ct);
-        var sectionIds = sections.Select(s => s.Id).ToList();
         var studentIds = roster.Select(r => r.Id).ToList();
-
-        var scores = await db.SectionScores.AsNoTracking()
-            .Where(s => sectionIds.Contains(s.SectionId) && studentIds.Contains(s.StudentId))
-            .Select(s => new MasteryScore(s.SectionId, s.StudentId, s.Score)).ToListAsync(ct);
+        var (sections, scores) = await MarkedPartsAsync(db.Assessments.Where(a => assessmentIds.Contains(a.Id)), ct, studentIds);
 
         return new LoadedData(new MasteryInput(topics, studentIds, assessments, sections, scores, await ThresholdAsync(ct)), roster);
+    }
+
+    /// <summary>The marked parts of the assessments: their questions where they are marked by question, else their topic sections.</summary>
+    private async Task<(List<MasterySection> Sections, List<MasteryScore> Scores)> MarkedPartsAsync(
+        IQueryable<Assessment> assessments, CancellationToken ct, IReadOnlyList<Guid>? students = null)
+    {
+        var byQuestion = assessments.Where(a => db.AssessmentQuestions.Any(q => q.AssessmentId == a.Id));
+        var sections = await db.AssessmentSections.AsNoTracking()
+            .Where(s => assessments.Any(a => a.Id == s.AssessmentId) && !byQuestion.Any(a => a.Id == s.AssessmentId))
+            .OrderBy(s => s.AssessmentId).ThenBy(s => s.Order).Select(s => new MasterySection(s.Id, s.AssessmentId, s.TopicId, s.MaxScore, false, null)).ToListAsync(ct);
+        var scores = await db.SectionScores.AsNoTracking()
+            .Where(s => assessments.Any(a => a.Id == s.Section!.AssessmentId) && !byQuestion.Any(a => a.Id == s.Section!.AssessmentId))
+            .Where(s => students == null || students.Contains(s.StudentId))
+            .Select(s => new MasteryScore(s.SectionId, s.StudentId, s.Score)).ToListAsync(ct);
+        sections.AddRange(await db.AssessmentQuestions.AsNoTracking().Where(q => assessments.Any(a => a.Id == q.AssessmentId))
+            .OrderBy(q => q.AssessmentId).ThenBy(q => q.Number)
+            .Select(q => new MasterySection(q.Id, q.AssessmentId, q.Mapping == null ? null : q.Mapping.TopicId, q.MaxMark, true, q.Text)).ToListAsync(ct));
+        scores.AddRange(await db.StudentAnswers.AsNoTracking().Where(x => assessments.Any(a => a.Id == x.Question!.AssessmentId))
+            .Where(x => students == null || students.Contains(x.StudentId))
+            .Select(x => new MasteryScore(x.QuestionId, x.StudentId, x.Mark)).ToListAsync(ct));
+        return (sections, scores);
     }
 
     /// <summary>Calculator inputs for many class and subject pairs in a fixed number of queries, for the dashboard.
@@ -269,11 +284,9 @@ public sealed class InsightsService(IResultGenDbContext db, ITenantContext tenan
         var assessments = (await assessmentQuery
             .Select(a => new { a.SchoolClassId, a.SubjectId, Assessment = new MasteryAssessment(a.Id, a.Title, a.Kind, a.Date) }).ToListAsync(ct))
             .ToLookup(a => (a.SchoolClassId, a.SubjectId), a => a.Assessment);
-        var sections = (await db.AssessmentSections.AsNoTracking().Where(s => assessmentQuery.Any(a => a.Id == s.AssessmentId))
-            .Select(s => new MasterySection(s.Id, s.AssessmentId, s.TopicId, s.MaxScore)).ToListAsync(ct)).ToLookup(s => s.AssessmentId);
-        var scores = (await db.SectionScores.AsNoTracking()
-            .Where(s => assessmentQuery.Any(a => a.Id == s.Section!.AssessmentId))
-            .Select(s => new MasteryScore(s.SectionId, s.StudentId, s.Score)).ToListAsync(ct)).ToLookup(s => s.SectionId);
+        var (sectionRows, scoreRows) = await MarkedPartsAsync(assessmentQuery, ct);
+        var sections = sectionRows.ToLookup(s => s.AssessmentId);
+        var scores = scoreRows.ToLookup(s => s.SectionId);
 
         return pairs.Distinct().ToDictionary(pair => pair, pair =>
         {

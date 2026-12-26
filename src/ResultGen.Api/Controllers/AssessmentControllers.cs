@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ResultGen.Api.Authorization;
 using ResultGen.Core.Assessments;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Imports;
 using ResultGen.Core.Results;
 
 namespace ResultGen.Api.Controllers;
@@ -56,10 +57,10 @@ public sealed class GradingController(GradingService service) : ApiControllerBas
 }
 
 [Route("api/v1/assessments")]
-public sealed class AssessmentsController(AssessmentService assessments, ScoreService scores) : ApiControllerBase
+public sealed class AssessmentsController(AssessmentService assessments, ScoreService scores, QuestionService questions) : ApiControllerBase
 {
     // Room for the 2 MB file plus the multipart envelope. Larger requests get 413 before any parsing.
-    private const long UploadLimit = ScoreCsv.MaxBytes + 64 * 1024;
+    internal const long UploadLimit = Spreadsheet.MaxBytes + 64 * 1024;
 
     [HttpGet]
     [HasPermission(Permissions.ScoresEnter)]
@@ -107,12 +108,20 @@ public sealed class AssessmentsController(AssessmentService assessments, ScoreSe
 
     [HttpGet("{id:guid}/import/template")]
     [HasPermission(Permissions.ScoresImport)]
-    [Produces("text/csv")]
-    public async Task<IActionResult> Template(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Template(Guid id, [FromQuery] TemplateFormat? format, CancellationToken ct)
     {
-        var (fileName, content) = await scores.TemplateAsync(id, ct);
-        return File(content, "text/csv", fileName);
+        var file = await scores.TemplateAsync(id, format ?? TemplateFormat.Csv, ct);
+        return File(file.Content, file.ContentType, file.FileName);
     }
+
+    [HttpGet("{id:guid}/questions")]
+    [HasPermission(Permissions.ScoresEnter)]
+    public Task<QuestionSetDto> Questions(Guid id, CancellationToken ct) => questions.GetAsync(id, ct);
+
+    /// <summary>Saves the whole list. Afterwards the marks grid and the import files have one column per question.</summary>
+    [HttpPut("{id:guid}/questions")]
+    [HasPermission(Permissions.ScoresEnter)]
+    public Task<QuestionSetDto> SaveQuestions(Guid id, SaveQuestionsRequest request, CancellationToken ct) => questions.SaveAsync(id, request, ct);
 
     [HttpPost("{id:guid}/import/preview")]
     [HasPermission(Permissions.ScoresImport)]

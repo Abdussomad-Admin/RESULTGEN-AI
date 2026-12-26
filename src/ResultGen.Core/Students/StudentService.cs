@@ -163,14 +163,16 @@ public sealed class StudentService(
     }
 
     /// <summary>Next free "S-n" code in this school, starting at S-101.</summary>
-    private async Task<string> NextPseudonymCodeAsync(CancellationToken ct)
+    private async Task<string> NextPseudonymCodeAsync(CancellationToken ct) => PseudonymCodes.Format(await HighestPseudonymNumberAsync(db, ct) + 1);
+
+    internal static async Task<int> HighestPseudonymNumberAsync(IResultGenDbContext db, CancellationToken ct)
     {
         var codes = await db.Students.Select(s => s.PseudonymCode).ToListAsync(ct);
         var highest = codes
             .Select(c => int.TryParse(c.AsSpan(2), out var n) ? n : 0)
             .DefaultIfEmpty(100)
             .Max();
-        return PseudonymCodes.Format(Math.Max(highest, 100) + 1);
+        return Math.Max(highest, 100);
     }
 
     private IQueryable<StudentDto> Project(IQueryable<Student> students) =>

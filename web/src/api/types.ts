@@ -129,15 +129,41 @@ export type AssessmentSummary = {
   status: AssessmentStatus
   sectionCount: number
   scoreCount: number
+  questionCount: number
 }
 
-export type Section = { id: string; topicId: string | null; label: string; maxScore: number; order: number }
+export type Section = { id: string; topicId: string | null; label: string; maxScore: number; order: number; topicName: string | null }
 
 export type AssessmentDetail = { assessment: AssessmentSummary; sections: Section[] }
 
 export type GridStudent = { studentId: string; admissionNumber: string; name: string; scores: (number | null)[] }
 
-export type ScoreGrid = { assessment: AssessmentDetail; students: GridStudent[]; resultsPublished: boolean }
+export type ScoreGrid = { assessment: AssessmentDetail; students: GridStudent[]; resultsPublished: boolean; byQuestion: boolean }
+
+export type QuestionSet = {
+  assessment: AssessmentSummary
+  hasMarks: boolean
+  canEdit: boolean
+  whyNot: string | null
+  questions: { id: string; number: number; maxMark: number; text: string | null; topicId: string | null; topicName: string | null; source: 'Manual' | 'AcceptedSuggestion' | null }[]
+}
+
+export type StudentImportRow = {
+  rowNumber: number
+  admissionNumber: string
+  firstName: string
+  lastName: string
+  gender: Gender | null
+  dateOfBirth: string | null
+  className: string | null
+  errors: string[]
+}
+
+export type StudentImportResult = {
+  preview: { fileErrors: string[]; rows: StudentImportRow[]; errorCount: number; isValid: boolean }
+  saved: boolean
+  studentsAdded: number
+}
 
 export type CsvRow = {
   rowNumber: number
@@ -251,7 +277,7 @@ export type ClassInsights = {
   students: { studentId: string; name: string; admissionNumber: string; topics: TopicCell[] }[]
 }
 
-export type Evidence = { assessmentId: string; assessmentTitle: string; kind: AssessmentKind; date: string | null; score: number; maxScore: number }
+export type Evidence = { assessmentId: string; assessmentTitle: string; kind: AssessmentKind; date: string | null; score: number; maxScore: number; questionCount: number | null }
 
 export type TopicMastery = {
   topicId: string
@@ -263,6 +289,8 @@ export type TopicMastery = {
   level: MasteryLevel
   limitedEvidence: boolean
   evidence: Evidence[]
+  questionCount: number
+  confidence: 'Low' | 'Medium' | 'High'
 }
 
 export type StudentInsights = {
@@ -471,7 +499,7 @@ export type LearningDashboard = {
 
 // ---- AI orchestration (ADR-0015) ----
 
-export type WorkflowKind = 'ClassTermReview' | 'StudentLearningPath' | 'ParentUpdate'
+export type WorkflowKind = 'ClassTermReview' | 'StudentLearningPath' | 'ParentUpdate' | 'TopicCheck'
 export type RunStatus = 'Queued' | 'Running' | 'Succeeded' | 'PartlySucceeded' | 'Failed'
 export type StepStatus = 'Waiting' | 'Running' | 'Succeeded' | 'Partial' | 'Skipped' | 'Failed'
 

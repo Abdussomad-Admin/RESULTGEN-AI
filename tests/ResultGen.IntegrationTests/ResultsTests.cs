@@ -150,14 +150,17 @@ public sealed class ResultsTests(PostgresApiFixture fixture)
     }
 
     [PostgresFact]
-    public async Task Upload_must_be_a_csv_file()
+    public async Task Upload_must_be_a_readable_csv_or_excel_file()
     {
         var admin = await fixture.SignInAsync(Greenfield.AdminEmail);
         var assessment = await FindAssessmentAsync(admin, "JSS 2B", "English Language", "EXAM");
 
-        var response = await PostFileAsync(admin, $"/api/v1/assessments/{assessment}/import/preview", "AdmissionNumber\n", "scores.xlsx");
+        var response = await PostFileAsync(admin, $"/api/v1/assessments/{assessment}/import/preview", "AdmissionNumber\n", "scores.xlsx"); // not a real Excel file
+        var pdf = await PostFileAsync(admin, $"/api/v1/assessments/{assessment}/import/preview", "AdmissionNumber\n", "scores.pdf");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("could not be read", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, pdf.StatusCode);
     }
 
     [PostgresFact]

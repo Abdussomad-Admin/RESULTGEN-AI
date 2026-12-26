@@ -117,7 +117,7 @@ In Development, startup applies any pending EF Core migrations to `resultgen_dev
 
 | School | Accounts (all use `Seed:DemoPassword`) | Data |
 |---|---|---|
-| Greenfield College | `admin@greenfield.demo`, `teacher1@greenfield.demo`, `teacher2@greenfield.demo`, `parent1@greenfield.demo`, `parent2@greenfield.demo` | 2026/2027 with 3 terms (First current), JSS 2A and JSS 2B, 5 subjects, 40 students |
+| Greenfield College | `admin@greenfield.demo`, `teacher1@greenfield.demo`, `teacher2@greenfield.demo`, `parent1@greenfield.demo`, `parent2@greenfield.demo`, `student1@greenfield.demo`, `student2@greenfield.demo` | 2026/2027 with 3 terms (First current), JSS 2A and JSS 2B, 5 subjects, 40 students |
 | Riverside Academy | same pattern with `@riverside.demo` | same shape, different students |
 | (platform) | `platform@resultgen.demo` | seeding only, no school |
 

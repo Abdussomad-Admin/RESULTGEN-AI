@@ -7,7 +7,8 @@ public sealed record MasteryTopic(Guid Id, string Name, int Order);
 
 public sealed record MasteryAssessment(Guid Id, string Title, AssessmentKind Kind, DateOnly? Date);
 
-public sealed record MasterySection(Guid Id, Guid AssessmentId, Guid? TopicId, decimal MaxScore);
+/// <summary>What was marked: one topic section, or one question when the assessment is marked question by question (ADR-0017).</summary>
+public sealed record MasterySection(Guid Id, Guid AssessmentId, Guid? TopicId, decimal MaxScore, bool IsQuestion = false, string? Text = null);
 
 /// <summary>A recorded score. A section with no score for a student means the student was absent.</summary>
 public sealed record MasteryScore(Guid SectionId, Guid StudentId, decimal Score);
@@ -35,8 +36,20 @@ public enum MasteryLevel
     Strength,
 }
 
-/// <summary>One scored section behind a mastery figure: the "why" a teacher can check.</summary>
-public sealed record EvidenceItem(Guid AssessmentId, string AssessmentTitle, AssessmentKind Kind, DateOnly? Date, decimal Score, decimal MaxScore);
+/// <summary>One assessment behind a mastery figure: the "why" a teacher can check.</summary>
+/// <param name="QuestionCount">Questions on this topic, or null when it was marked as one topic section.</param>
+public sealed record EvidenceItem(Guid AssessmentId, string AssessmentTitle, AssessmentKind Kind, DateOnly? Date, decimal Score, decimal MaxScore, int? QuestionCount = null);
+
+/// <summary>How much marked work a figure rests on. It says nothing about the student.</summary>
+public enum EvidenceConfidence
+{
+    /// <summary>One assessment, with fewer than 5 questions or marked only as one section.</summary>
+    Low,
+    Medium,
+
+    /// <summary>Three or more assessments, or two with at least 8 questions in total.</summary>
+    High,
+}
 
 public sealed record TopicMastery(
     Guid TopicId,
@@ -46,7 +59,9 @@ public sealed record TopicMastery(
     int AssessmentCount,
     MasteryLevel Level,
     bool LimitedEvidence,
-    IReadOnlyList<EvidenceItem> Evidence);
+    IReadOnlyList<EvidenceItem> Evidence,
+    int QuestionCount = 0,
+    EvidenceConfidence Confidence = EvidenceConfidence.Low);
 
 public sealed record StudentMastery(Guid StudentId, IReadOnlyList<TopicMastery> Topics);
 
@@ -67,7 +82,7 @@ public sealed record MasteryResult(
 /// <summary>
 /// Learning analytics (Day 4 plan, part A; FR-5.1 to FR-5.4). Pure and deterministic: no database, no AI.
 /// Mastery = marks earned / marks available over every topic section the student sat, in this term's CA,
-/// Exam and Diagnostic assessments. Absences are left out, never counted as 0.
+/// Exam and Diagnostic assessments; where an assessment is marked by question, over its questions on the topic. Absences are left out, never counted as 0.
 /// </summary>
 public static class MasteryCalculator
 {
@@ -91,6 +106,11 @@ public static class MasteryCalculator
         var p when p >= StrengthFrom => MasteryLevel.Strength,
         _ => MasteryLevel.Developing,
     };
+
+    public static EvidenceConfidence ConfidenceFor(int assessments, int questions) =>
+        assessments >= 3 || (assessments == 2 && questions >= 8) ? EvidenceConfidence.High
+        : assessments == 2 || questions >= 5 ? EvidenceConfidence.Medium
+        : EvidenceConfidence.Low;
 
     public static MasteryResult Calculate(MasteryInput input)
     {
@@ -122,20 +142,25 @@ public static class MasteryCalculator
             }
 
             var evidence = scores
-                .Select(s =>
+                .GroupBy(s => topicSections[s.SectionId].AssessmentId)
+                .Select(g =>
                 {
-                    var section = topicSections[s.SectionId];
-                    var assessment = assessments[section.AssessmentId];
-                    return new EvidenceItem(assessment.Id, assessment.Title, assessment.Kind, assessment.Date, s.Score, section.MaxScore);
+                    var assessment = assessments[g.Key];
+                    var parts = g.Select(s => topicSections[s.SectionId]).ToList();
+                    var questions = parts.Count(p => p.IsQuestion);
+                    return new EvidenceItem(assessment.Id, assessment.Title, assessment.Kind, assessment.Date, g.Sum(s => s.Score), parts.Sum(p => p.MaxScore),
+                        questions == 0 ? null : questions);
                 })
                 .OrderBy(e => e.Date ?? DateOnly.MaxValue).ThenBy(e => e.AssessmentTitle, StringComparer.Ordinal)
                 .ToList();
             var earned = evidence.Sum(e => e.Score);
             var available = evidence.Sum(e => e.MaxScore);
             var percent = Percent(earned, available);
-            var assessmentCount = evidence.Select(e => e.AssessmentId).Distinct().Count();
+            var assessmentCount = evidence.Count;
+            var questionCount = evidence.Sum(e => e.QuestionCount ?? 0);
+            var confidence = ConfidenceFor(assessmentCount, questionCount);
             return new TopicMastery(topic.Id, earned, available, percent, assessmentCount,
-                LevelFor(percent, input.Threshold), assessmentCount == 1, evidence);
+                LevelFor(percent, input.Threshold), confidence == EvidenceConfidence.Low, evidence, questionCount, confidence);
         }).ToList())).ToList();
 
         var summaries = input.Topics.Select(topic =>

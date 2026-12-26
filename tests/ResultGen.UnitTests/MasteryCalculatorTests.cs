@@ -123,6 +123,35 @@ public sealed class MasteryCalculatorTests
     }
 
     [Fact]
+    public void Question_marks_count_per_topic_and_one_assessment_stays_one_piece_of_evidence()
+    {
+        var student = Guid.NewGuid();
+        MasterySection Q(MasteryTopic? topic, decimal max) => new(Guid.NewGuid(), Ca.Id, topic?.Id, max, true);
+        MasterySection q1 = Q(Algebra, 5), q2 = Q(Algebra, 3), q3 = Q(Geometry, 2), q4 = Q(null, 4), q5 = Q(Algebra, 2);
+
+        // q5 was left blank: it is left out, not counted as 0. q4 has no topic, so it says nothing about any topic.
+        var result = MasteryCalculator.Calculate(Input([student], [q1, q2, q3, q4, q5], [new(q1.Id, student, 4), new(q2.Id, student, 1), new(q3.Id, student, 2), new(q4.Id, student, 0)]));
+
+        var algebra = Of(result, student, Algebra);
+        Assert.Equal((5m, 8m, 62.5m), (algebra.Earned, algebra.Available, algebra.Percent));
+        Assert.Equal((1, 2), (algebra.AssessmentCount, algebra.QuestionCount));
+        Assert.Equal(2, Assert.Single(algebra.Evidence).QuestionCount);
+        Assert.True(algebra.LimitedEvidence);
+        Assert.Equal(100m, Of(result, student, Geometry).Percent);
+    }
+
+    [Theory]
+    [InlineData(1, 0, EvidenceConfidence.Low)] // one topic section
+    [InlineData(1, 4, EvidenceConfidence.Low)]
+    [InlineData(1, 5, EvidenceConfidence.Medium)]
+    [InlineData(2, 0, EvidenceConfidence.Medium)]
+    [InlineData(2, 7, EvidenceConfidence.Medium)]
+    [InlineData(2, 8, EvidenceConfidence.High)]
+    [InlineData(3, 0, EvidenceConfidence.High)]
+    public void Confidence_grows_with_questions_and_assessments(int assessments, int questions, EvidenceConfidence expected) =>
+        Assert.Equal(expected, MasteryCalculator.ConfidenceFor(assessments, questions));
+
+    [Fact]
     public void A_topic_without_scores_has_no_data_not_zero()
     {
         var student = Guid.NewGuid();

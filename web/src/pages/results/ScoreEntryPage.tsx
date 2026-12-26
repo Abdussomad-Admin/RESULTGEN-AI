@@ -1,32 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link as RouterLink, useParams } from 'react-router'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
+import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
 import { DataGrid, type GridColDef, type GridPreProcessEditCellProps } from '@mui/x-data-grid'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import DownloadIcon from '@mui/icons-material/DownloadOutlined'
 import UploadIcon from '@mui/icons-material/UploadFileOutlined'
-import { ApiError, api, upload } from '../../api/client'
-import type { ImportResult, ScoreGrid } from '../../api/types'
+import { ApiError, api } from '../../api/client'
+import type { CsvRow, ImportResult, ScoreGrid } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
+import { FileImportDialog } from '../../components/FileImportDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { QueryState } from '../../components/QueryState'
 import { formatScore } from '../../components/Pickers'
@@ -78,7 +60,8 @@ export function ScoreEntryPage() {
         field: section.id,
         headerName: `${section.label} /${formatScore(section.maxScore)}`,
         type: 'number',
-        width: 150,
+        description: section.topicName ? `Topic: ${section.topicName}` : data?.byQuestion ? 'No topic yet' : undefined,
+        width: data?.byQuestion ? 90 : 150,
         editable: !readOnly,
         preProcessEditCellProps: (params: GridPreProcessEditCellProps) => ({
           ...params.props,
@@ -101,7 +84,7 @@ export function ScoreEntryPage() {
         valueFormatter: (value: number | null) => (value === null ? 'Incomplete' : formatScore(value)),
       },
     ],
-    [sections, summary?.maxScore, readOnly],
+    [sections, summary?.maxScore, readOnly, data?.byQuestion],
   )
 
   function processRowUpdate(newRow: Row, oldRow: Row) {
@@ -152,9 +135,10 @@ export function ScoreEntryPage() {
         subtitle={summary ? `${summary.title} · ${summary.termName} · marked out of ${formatScore(summary.maxScore)}` : undefined}
         action={
           <Stack direction="row" spacing={1}>
+            {data && <Button component={RouterLink} to={`/assessments/${id}/questions`}>{data.byQuestion ? 'Questions and topics' : 'Mark by question'}</Button>}
             {can('scores.import') && !readOnly && (
               <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)}>
-                Import CSV
+                Import file
               </Button>
             )}
             <Button variant="contained" disabled={pending === 0 || saving} onClick={() => void save()}>
@@ -192,7 +176,17 @@ export function ScoreEntryPage() {
         </>
       )}
       {importOpen && (
-        <ImportDialog assessmentId={id} onClose={() => setImportOpen(false)} onImported={async (text) => {
+        <FileImportDialog<CsvRow, ImportResult>
+          title="Import scores from a file"
+          help="Download the template: it lists the class and any saved scores. Fill it in with Excel, save it and choose it here. An empty cell means absent."
+          baseUrl={`/api/v1/assessments/${id}/import`}
+          headers={(r) => ['Student', ...r.sectionHeaders]}
+          cells={(r) => [
+            <><div>{r.studentName ?? '—'}</div><Typography variant="caption" color="text.secondary">{r.admissionNumber}</Typography></>,
+            ...r.scores.map((score) => (score === null ? '' : formatScore(score))),
+          ]}
+          done={(r) => `Imported ${r.preview.rows.length} rows: ${r.scoresSaved} scores saved, ${r.scoresCleared} cleared.`}
+          onClose={() => setImportOpen(false)} onImported={async (text) => {
           setImportOpen(false)
           setChanges({})
           setEdited({})
@@ -202,115 +196,5 @@ export function ScoreEntryPage() {
         }} />
       )}
     </>
-  )
-}
-
-function ImportDialog({ assessmentId, onClose, onImported }: { assessmentId: string; onClose: () => void; onImported: (message: string) => void }) {
-  const [file, setFile] = useState<File | null>(null)
-  const [result, setResult] = useState<ImportResult | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function preview(selected: File) {
-    setFile(selected)
-    setResult(null)
-    setError(null)
-    setBusy(true)
-    try {
-      setResult((await upload<ImportResult>(`/api/v1/assessments/${assessmentId}/import/preview`, selected)).body)
-    } catch (e) {
-      setError(e instanceof ApiError ? (Object.values(e.fieldErrors())[0] ?? e.message) : 'Could not read the file.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function commit() {
-    if (!file) return
-    setBusy(true)
-    setError(null)
-    try {
-      const { status, body } = await upload<ImportResult>(`/api/v1/assessments/${assessmentId}/import/commit`, file, [422])
-      if (status === 422 || !body.saved) {
-        setResult(body)
-        setError('The file has errors, so nothing was saved.')
-      } else {
-        onImported(`Imported ${body.preview.rows.length} rows: ${body.scoresSaved} scores saved, ${body.scoresCleared} cleared.`)
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not import the file.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const p = result?.preview
-  return (
-    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
-      <DialogTitle>Import scores from a CSV file</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            1. Download the template (it lists the class and any saved scores). 2. Fill it in, for example in Excel, and save as CSV.
-            3. Upload it: you'll see every row checked before anything is saved. Nothing is saved unless the whole file is correct.
-          </Typography>
-          <Stack direction="row" spacing={1}>
-            <Button variant="outlined" startIcon={<DownloadIcon />} href={`/api/v1/assessments/${assessmentId}/import/template`}>
-              Download template
-            </Button>
-            <Button variant="contained" component="label" startIcon={<UploadIcon />} disabled={busy}>
-              {file ? 'Choose another file' : 'Choose CSV file'}
-              <input hidden type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && void preview(e.target.files[0])} />
-            </Button>
-            {file && <Chip label={file.name} />}
-          </Stack>
-          {error && <Alert severity="error">{error}</Alert>}
-          {p && p.fileErrors.length > 0 && (
-            <Alert severity="error">{p.fileErrors.map((e) => <div key={e}>{e}</div>)}</Alert>
-          )}
-          {p && p.rows.length > 0 && (
-            <>
-              <Alert severity={p.isValid ? 'success' : 'warning'}>
-                {p.isValid
-                  ? `${p.rows.length} rows checked, no errors. Ready to import.`
-                  : `${p.errorCount} error${p.errorCount === 1 ? '' : 's'} found. Fix the file and upload it again; nothing has been saved.`}
-              </Alert>
-              <TableContainer component={Paper} sx={{ maxHeight: 360 }}>
-                <Table size="small" stickyHeader aria-label="Import preview">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Row</TableCell>
-                      <TableCell>Student</TableCell>
-                      {result.sectionHeaders.map((h) => <TableCell key={h} align="right">{h}</TableCell>)}
-                      <TableCell>Problems</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {p.rows.map((r) => (
-                      <TableRow key={r.rowNumber} sx={r.errors.length ? { bgcolor: 'rgba(255,107,107,0.12)' } : undefined}>
-                        <TableCell>{r.rowNumber}</TableCell>
-                        <TableCell>
-                          <div>{r.studentName ?? '—'}</div>
-                          <Typography variant="caption" color="text.secondary">{r.admissionNumber}</Typography>
-                        </TableCell>
-                        {r.scores.map((s, i) => <TableCell key={i} align="right">{s === null ? '' : formatScore(s)}</TableCell>)}
-                        <TableCell sx={{ color: 'error.light' }}>{r.errors.join(' ')}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Box sx={{ flex: 1 }} />
-        <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="contained" disabled={!p?.isValid || busy} onClick={() => void commit()}>
-          Import {p?.rows.length ?? 0} rows
-        </Button>
-      </DialogActions>
-    </Dialog>
   )
 }

@@ -37,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<GradingService>();
         services.AddScoped<AssessmentService>();
         services.AddScoped<ScoreService>();
+        services.AddScoped<QuestionService>();
+        services.AddScoped<StudentImportService>();
         services.AddScoped<ResultService>();
         services.AddScoped<ReportCardService>();
         services.AddScoped<ResultGen.Core.Insights.InsightsService>();

@@ -105,7 +105,7 @@ export function AssessmentsPage() {
                 <TableCell>Subject</TableCell>
                 <TableCell>Assessment</TableCell>
                 <TableCell align="right">Max</TableCell>
-                <TableCell align="right">Sections</TableCell>
+                <TableCell align="right">Parts</TableCell>
                 <TableCell align="right">Scores</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right">Actions</TableCell>
@@ -126,7 +126,7 @@ export function AssessmentsPage() {
                     </Stack>
                   </TableCell>
                   <TableCell align="right">{formatScore(a.maxScore)}</TableCell>
-                  <TableCell align="right">{a.sectionCount}</TableCell>
+                  <TableCell align="right">{a.questionCount > 0 ? `${a.questionCount} questions` : a.sectionCount}</TableCell>
                   <TableCell align="right">{a.scoreCount}</TableCell>
                   <TableCell>
                     {a.status === 'Locked' ? <Chip size="small" icon={<LockIcon />} label="Locked" /> : <Chip size="small" label="Open" color="success" variant="outlined" />}

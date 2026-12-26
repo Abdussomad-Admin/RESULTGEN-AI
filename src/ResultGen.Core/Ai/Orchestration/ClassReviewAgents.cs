@@ -23,20 +23,21 @@ public sealed class ClassReviewAgents(IResultGenDbContext db, InsightsService in
         var (_, subject, _, data) = await LoadAsync(termId, classId, subjectId, ct);
         if (data.Input.Assessments.Count == 0) throw new ConflictException("There are no assessments for this class, subject and term yet.");
 
-        // Teachers write the titles, so a title containing a student's name is replaced before anything leaves the school.
+        // Teachers write the titles and question texts, so a title or text containing a student's name is replaced before anything leaves the school.
         var nameParts = data.Roster.SelectMany(r => r.Name.Split(' ')).Where(n => n.Length > 2).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var safeInput = data.Input with
         {
-            Assessments = data.Input.Assessments.Select(a =>
-                a.Title.Split([' ', ',', '.', ':', '\'', '(', ')', '-'], StringSplitOptions.RemoveEmptyEntries).Any(nameParts.Contains) ? a with { Title = "Assessment" } : a).ToList(),
+            Assessments = data.Input.Assessments.Select(a => HasName(a.Title) ? a with { Title = "Assessment" } : a).ToList(),
+            Sections = data.Input.Sections.Select(s => s.Text is { } text && HasName(text) ? s with { Text = null } : s).ToList(),
         };
+        bool HasName(string text) => text.Split([.. text.Where(c => !char.IsLetter(c)).Distinct()], StringSplitOptions.RemoveEmptyEntries).Any(nameParts.Contains);
         var check = AssessmentStructureChecker.Check(subject, safeInput);
         if (!check.Unmapped.Any())
         {
-            return new StepOutcome(StepStatus.Succeeded, "Checked by code. Every section has a topic, so no AI was needed.", check);
+            return new StepOutcome(StepStatus.Succeeded, "Checked by code. Every section and question has a topic, so no AI was needed.", check);
         }
 
-        var call = await agents.CallAsync(AssessmentIntelligence, PromptLibrary.AssessmentIntelligenceV1,
+        var call = await agents.CallAsync(AssessmentIntelligence, PromptLibrary.AssessmentIntelligenceV2,
             Prompt("Assessment structure", check.ForModel()),
             raw => AgentText.Read<AssessmentAdvice>(raw, advice => AssessmentStructureChecker.CheckAdvice(advice, check)), ct);
         return Outcome(call, check);

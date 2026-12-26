@@ -85,6 +85,47 @@ public sealed class SectionScoreConfiguration : IEntityTypeConfiguration<Section
     }
 }
 
+public sealed class AssessmentQuestionConfiguration : IEntityTypeConfiguration<AssessmentQuestion>
+{
+    public void Configure(EntityTypeBuilder<AssessmentQuestion> b)
+    {
+        b.Property(x => x.MaxMark).HasPrecision(5, 2);
+        b.Property(x => x.Text).HasMaxLength(500);
+        b.HasIndex(x => new { x.AssessmentId, x.Number }).IsUnique();
+        b.HasIndex(x => x.SchoolId);
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Assessment).WithMany().HasForeignKey(x => x.AssessmentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Mapping).WithOne().HasForeignKey<QuestionTopicMapping>(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class QuestionTopicMappingConfiguration : IEntityTypeConfiguration<QuestionTopicMapping>
+{
+    public void Configure(EntityTypeBuilder<QuestionTopicMapping> b)
+    {
+        b.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => x.SchoolId);
+        b.HasIndex(x => x.TopicId);
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Topic).WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class StudentAnswerConfiguration : IEntityTypeConfiguration<StudentAnswer>
+{
+    public void Configure(EntityTypeBuilder<StudentAnswer> b)
+    {
+        b.Property(x => x.Mark).HasPrecision(5, 2);
+        b.HasIndex(x => new { x.QuestionId, x.StudentId }).IsUnique();
+        b.HasIndex(x => x.SchoolId);
+        b.HasIndex(x => x.StudentId);
+        b.ToTable(t => t.HasCheckConstraint("CK_StudentAnswers_Mark_NonNegative", "\"Mark\" >= 0"));
+        b.HasOne<School>().WithMany().HasForeignKey(x => x.SchoolId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Question).WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public sealed class GradingSchemeConfiguration : IEntityTypeConfiguration<GradingScheme>
 {
     public void Configure(EntityTypeBuilder<GradingScheme> b)

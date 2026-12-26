@@ -1,4 +1,5 @@
 using ResultGen.Core.Assessments;
+using ResultGen.Core.Imports;
 
 namespace ResultGen.UnitTests;
 
@@ -173,12 +174,18 @@ public sealed class ScoreCsvTests
     [Fact]
     public void Template_lists_the_class_with_saved_scores_and_reads_back_cleanly()
     {
-        var existing = new Dictionary<(Guid, Guid), decimal> { [(Ada.StudentId, Algebra.SectionId)] = 12.5m };
+        foreach (var format in Enum.GetValues<TemplateFormat>())
+        {
+            var file = Spreadsheet.Template("JSS 2A Maths/CA", format, ["AdmissionNumber", "StudentName", "Algebra (20)", "Geometry (20)"],
+                [["GFC/2026/001", "Obi Ada", 12.5m, null], ["GFC/2026/002", "=1+1", null, null]]);
+            Assert.StartsWith("JSS 2A Maths-CA.", file.FileName);
+            using var reader = Spreadsheet.Open(new ImportFile(file.FileName, file.Content.Length, new MemoryStream(file.Content)));
+            AssertTemplate(ScoreCsv.Parse(reader, Sections, Roster, School));
+        }
+    }
 
-        var template = ScoreCsv.Template(Sections, Roster, existing);
-        var preview = Parse(template);
-
-        Assert.StartsWith("AdmissionNumber,StudentName,Algebra (20),Geometry (20)", template);
+    private static void AssertTemplate(CsvPreview preview)
+    {
         Assert.True(preview.IsValid);
         Assert.Equal([12.5m, null], preview.Rows[0].Scores);
         Assert.Equal([null, null], preview.Rows[1].Scores);

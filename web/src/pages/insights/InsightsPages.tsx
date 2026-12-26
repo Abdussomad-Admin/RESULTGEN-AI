@@ -78,7 +78,7 @@ function Legend({ threshold }: { threshold: number }) {
           </Typography>
         </Stack>
       ))}
-      <Typography variant="body2" color="text.secondary">* one assessment only (limited evidence)</Typography>
+      <Typography variant="body2" color="text.secondary">* limited evidence: one assessment with fewer than 5 questions on the topic</Typography>
     </Stack>
   )
 }
@@ -348,10 +348,11 @@ export function StudentInsightPage() {
             </Stack>
             <Typography variant="h4" sx={{ mt: 1 }}>{percent(open.topic.percent)}</Typography>
             <Typography color="text.secondary">
-              {formatScore(open.topic.earned)} of {formatScore(open.topic.available)} marks from {open.topic.assessmentCount} assessment(s) · {levelLabel[open.topic.level]}
+              {formatScore(open.topic.earned)} of {formatScore(open.topic.available)} marks from {open.topic.assessmentCount} assessment(s){open.topic.questionCount > 0 ? `, ${open.topic.questionCount} question(s)` : ''} · {levelLabel[open.topic.level]}
             </Typography>
+            <Typography color="text.secondary">Confidence in this figure: {open.topic.confidence.toLowerCase()}</Typography>
             {open.topic.limitedEvidence && (
-              <Alert severity="warning" sx={{ mt: 2 }}>Limited evidence: this figure rests on one assessment. A short check would confirm it.</Alert>
+              <Alert severity="warning" sx={{ mt: 2 }}>Limited evidence: this figure rests on one assessment with few or no separate questions. A short check would confirm it.</Alert>
             )}
             <Divider sx={{ my: 2 }} />
             <Typography variant="overline" color="text.secondary">Evidence</Typography>
@@ -360,7 +361,7 @@ export function StudentInsightPage() {
                 <ListItem key={`${e.assessmentId}-${i}`} disableGutters>
                   <ListItemText
                     primary={`${e.assessmentTitle}: ${formatScore(e.score)} / ${formatScore(e.maxScore)}`}
-                    secondary={`${e.kind === 'Diagnostic' ? 'Diagnostic check' : 'Term assessment'}${e.date ? ` · ${formatDate(e.date)}` : ''}`}
+                    secondary={`${e.kind === 'Diagnostic' ? 'Diagnostic check' : 'Term assessment'}${e.questionCount ? ` · ${e.questionCount} question(s)` : ''}${e.date ? ` · ${formatDate(e.date)}` : ''}`}
                   />
                 </ListItem>
               ))}

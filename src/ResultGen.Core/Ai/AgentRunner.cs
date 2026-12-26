@@ -52,6 +52,7 @@ public static class PromptLibrary
     public const string LearningGapDetectionV1 = "learning-gap-detection.v1";
     public const string ProgressMonitoringV1 = "progress-monitoring.v1";
     public const string AssessmentIntelligenceV1 = "assessment-intelligence.v1";
+    public const string AssessmentIntelligenceV2 = "assessment-intelligence.v2";
     public const string LearningPathV1 = "learning-path.v1";
 
     public static string Load(string version)

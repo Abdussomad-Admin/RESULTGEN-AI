@@ -11,7 +11,7 @@ namespace ResultGen.Core.Assessments;
 
 public sealed record SectionInput(Guid? TopicId, decimal MaxScore);
 
-public sealed record SectionDto(Guid Id, Guid? TopicId, string Label, decimal MaxScore, int Order);
+public sealed record SectionDto(Guid Id, Guid? TopicId, string Label, decimal MaxScore, int Order, string? TopicName = null);
 
 public sealed record AssessmentSummaryDto(
     Guid Id,
@@ -29,7 +29,8 @@ public sealed record AssessmentSummaryDto(
     decimal MaxScore,
     AssessmentStatus Status,
     int SectionCount,
-    int ScoreCount);
+    int ScoreCount,
+    int QuestionCount);
 
 public sealed record AssessmentDetailDto(AssessmentSummaryDto Assessment, IReadOnlyList<SectionDto> Sections);
 
@@ -87,6 +88,11 @@ public static class AssessmentAccess
             a.SubjectId == subjectId && a.AcademicSessionId == academicSessionId, ct);
         if (!assigned) throw new ForbiddenException("You are not assigned to teach this subject in this class.");
     }
+
+    /// <summary>Marks of a term component are frozen while the class's results are published.</summary>
+    internal static async Task<bool> IsPublishedAsync(this IResultGenDbContext db, Guid termId, Guid schoolClassId, AssessmentKind kind, CancellationToken ct) =>
+        kind == AssessmentKind.TermComponent && await db.ResultSheets.AnyAsync(r =>
+            r.TermId == termId && r.SchoolClassId == schoolClassId && r.Status == ResultSheetStatus.Published, ct);
 
     /// <summary>Assessments the user may see: all for admins, only assigned class and subject pairs for teachers.</summary>
     public static IQueryable<Assessment> VisibleAssessments(this IResultGenDbContext db, ITenantContext tenant)
@@ -190,6 +196,8 @@ public sealed class AssessmentService(
 
         if (!unchanged)
         {
+            if (await db.AssessmentQuestions.AnyAsync(q => q.AssessmentId == id, ct))
+                throw new ConflictException("This assessment is marked by question, so its sections follow from the questions.");
             if (await db.SectionScores.AnyAsync(s => s.Section!.AssessmentId == id, ct))
                 throw new ConflictException("Scores have been entered, so the sections can no longer change.");
             await ValidateSectionsAsync(assessment.SubjectId, assessment.MaxScore, request.Sections, ct);
@@ -207,7 +215,7 @@ public sealed class AssessmentService(
     public async Task DeleteAsync(Guid id, CancellationToken ct)
     {
         var assessment = await LoadForWriteAsync(id, ct);
-        if (await db.SectionScores.AnyAsync(s => s.Section!.AssessmentId == id, ct))
+        if (await db.SectionScores.AnyAsync(s => s.Section!.AssessmentId == id, ct) || await db.StudentAnswers.AnyAsync(a => a.Question!.AssessmentId == id, ct))
             throw new ConflictException("This assessment has scores, so it cannot be deleted.");
 
         db.AssessmentSections.RemoveRange(await db.AssessmentSections.Where(s => s.AssessmentId == id).ToListAsync(ct));
@@ -275,7 +283,7 @@ public sealed class AssessmentService(
     private sealed record SummaryRow(
         Guid Id, Guid TermId, string SessionName, TermName TermName, Guid SchoolClassId, string ClassName,
         Guid SubjectId, string SubjectName, Guid? ComponentId, string? ComponentCode, AssessmentKind Kind,
-        string Title, DateOnly? Date, decimal MaxScore, AssessmentStatus Status, int SectionCount, int ScoreCount);
+        string Title, DateOnly? Date, decimal MaxScore, AssessmentStatus Status, int SectionCount, int ScoreCount, int QuestionCount);
 
     private IQueryable<SummaryRow> Summaries(IQueryable<Assessment> query) =>
         query.Select(a => new SummaryRow(
@@ -283,11 +291,12 @@ public sealed class AssessmentService(
             a.SubjectId, a.Subject!.Name, a.ComponentId, a.Component != null ? a.Component.Code : null, a.Kind,
             a.Title, a.Date, a.MaxScore, a.Status,
             db.AssessmentSections.Count(s => s.AssessmentId == a.Id),
-            db.SectionScores.Count(s => s.Section!.AssessmentId == a.Id)));
+            db.SectionScores.Count(s => s.Section!.AssessmentId == a.Id),
+            db.AssessmentQuestions.Count(q => q.AssessmentId == a.Id)));
 
     private static AssessmentSummaryDto ToDto(SummaryRow r) => new(
         r.Id, r.TermId, TermLabels.Full(r.SessionName, r.TermName), r.SchoolClassId, r.ClassName, r.SubjectId, r.SubjectName,
-        r.ComponentId, r.ComponentCode, r.Kind, r.Title, r.Date, r.MaxScore, r.Status, r.SectionCount, r.ScoreCount);
+        r.ComponentId, r.ComponentCode, r.Kind, r.Title, r.Date, r.MaxScore, r.Status, r.SectionCount, r.ScoreCount, r.QuestionCount);
 }
 
 public static class TermLabels

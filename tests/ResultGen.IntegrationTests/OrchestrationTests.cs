@@ -100,7 +100,7 @@ public sealed class OrchestrationTests(PostgresApiFixture fixture)
     {
         Ai.Reset();
         ScriptAgents();
-        Ai.Agent(PromptLibrary.AssessmentIntelligenceV1, (_, _) => Task.FromResult(Json(
+        Ai.Agent(PromptLibrary.AssessmentIntelligenceV2, (_, _) => Task.FromResult(Json(
             new AssessmentAdvice("One section has no topic.", [new TopicSuggestion("A3-1", "Matter", "The title names the topic.")], "The questions were not seen."))));
         var ids = await IdsAsync(Riverside, "JSS 2B", "BSC");
         Guid sectionId;

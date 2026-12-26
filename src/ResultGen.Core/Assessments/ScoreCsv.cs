@@ -1,7 +1,6 @@
 using System.Globalization;
-using System.Text;
 using CsvHelper;
-using CsvHelper.Configuration;
+using ResultGen.Core.Imports;
 using ResultGen.Core.Results;
 
 namespace ResultGen.Core.Assessments;
@@ -36,42 +35,10 @@ public static class ScoreCsv
 {
     public const string AdmissionColumn = "AdmissionNumber";
     public const string NameColumn = "StudentName";
-    public const long MaxBytes = 2 * 1024 * 1024;
-    public const int MaxRows = 2000;
+    public const int MaxRows = Spreadsheet.MaxRows;
 
     public static string SectionHeader(string label, decimal maxScore) =>
         $"{label} ({maxScore.ToString("0.##", CultureInfo.InvariantCulture)})";
-
-    /// <summary>A template pre-filled with the class list and any scores already saved.</summary>
-    public static string Template(
-        IReadOnlyList<CsvSection> sections,
-        IReadOnlyList<CsvRosterStudent> roster,
-        IReadOnlyDictionary<(Guid StudentId, Guid SectionId), decimal> existing)
-    {
-        using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
-        csv.WriteField(AdmissionColumn);
-        csv.WriteField(NameColumn);
-        foreach (var section in sections) csv.WriteField(section.Header);
-        csv.NextRecord();
-
-        foreach (var student in roster)
-        {
-            csv.WriteField(student.AdmissionNumber);
-            csv.WriteField(student.Name);
-            foreach (var section in sections)
-            {
-                csv.WriteField(existing.TryGetValue((student.StudentId, section.SectionId), out var score)
-                    ? score.ToString("0.##", CultureInfo.InvariantCulture)
-                    : string.Empty);
-            }
-
-            csv.NextRecord();
-        }
-
-        csv.Flush();
-        return writer.ToString();
-    }
 
     public static CsvPreview Parse(
         TextReader reader,
@@ -79,15 +46,7 @@ public static class ScoreCsv
         IReadOnlyList<CsvRosterStudent> classRoster,
         IReadOnlySet<string> schoolAdmissionNumbers)
     {
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            TrimOptions = TrimOptions.Trim,
-            IgnoreBlankLines = true,
-            BadDataFound = null,
-            MissingFieldFound = null,
-            DetectDelimiter = false,
-        };
-        using var csv = new CsvReader(reader, config);
+        using var csv = new CsvReader(reader, Spreadsheet.CsvRules);
 
         if (!csv.Read() || !csv.ReadHeader() || csv.HeaderRecord is not { Length: > 0 } header)
         {
@@ -128,7 +87,7 @@ public static class ScoreCsv
                 break;
             }
 
-            var rowNumber = csv.Parser.Row;
+            var rowNumber = csv.Parser.RawRow;
             var errors = new List<string>();
             var admission = (csv.GetField(admissionIndex) ?? string.Empty).Trim();
             Guid? studentId = null;
@@ -190,7 +149,5 @@ public static class ScoreCsv
         if (rows.Count == 0 && fileErrors.Count == 0) fileErrors.Add("The file has no student rows.");
         return new CsvPreview(columns, fileErrors, rows);
     }
-
-    public static Encoding Utf8WithBom { get; } = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
 }
 

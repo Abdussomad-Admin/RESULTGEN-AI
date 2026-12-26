@@ -1010,6 +1010,39 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.ToTable("AssessmentComponents");
                 });
 
+            modelBuilder.Entity("ResultGen.Core.Assessments.AssessmentQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("MaxMark")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("AssessmentId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("AssessmentQuestions");
+                });
+
             modelBuilder.Entity("ResultGen.Core.Assessments.AssessmentSection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1042,6 +1075,38 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("AssessmentSections");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Assessments.QuestionTopicMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId")
+                        .IsUnique();
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("QuestionTopicMappings");
                 });
 
             modelBuilder.Entity("ResultGen.Core.Assessments.SectionScore", b =>
@@ -1081,6 +1146,46 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                     b.ToTable("SectionScores", t =>
                         {
                             t.HasCheckConstraint("CK_SectionScores_Score_NonNegative", "\"Score\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Assessments.StudentAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Mark")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("QuestionId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("StudentAnswers", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentAnswers_Mark_NonNegative", "\"Mark\" >= 0");
                         });
                 });
 
@@ -2099,6 +2204,23 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ResultGen.Core.Assessments.AssessmentQuestion", b =>
+                {
+                    b.HasOne("ResultGen.Core.Assessments.Assessment", "Assessment")
+                        .WithMany()
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assessment");
+                });
+
             modelBuilder.Entity("ResultGen.Core.Assessments.AssessmentSection", b =>
                 {
                     b.HasOne("ResultGen.Core.Assessments.Assessment", "Assessment")
@@ -2119,6 +2241,29 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Assessment");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Assessments.QuestionTopicMapping", b =>
+                {
+                    b.HasOne("ResultGen.Core.Assessments.AssessmentQuestion", null)
+                        .WithOne("Mapping")
+                        .HasForeignKey("ResultGen.Core.Assessments.QuestionTopicMapping", "QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Assessments.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Topic");
                 });
@@ -2144,6 +2289,31 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Section");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Assessments.StudentAnswer", b =>
+                {
+                    b.HasOne("ResultGen.Core.Assessments.AssessmentQuestion", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Tenancy.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ResultGen.Core.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Question");
 
                     b.Navigation("Student");
                 });
@@ -2448,6 +2618,11 @@ namespace ResultGen.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ResultGen.Core.Assessments.Assessment", b =>
                 {
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("ResultGen.Core.Assessments.AssessmentQuestion", b =>
+                {
+                    b.Navigation("Mapping");
                 });
 
             modelBuilder.Entity("ResultGen.Core.Interventions.Intervention", b =>

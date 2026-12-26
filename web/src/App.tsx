@@ -13,6 +13,7 @@ import { SessionsPage } from './pages/SessionsPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { AssessmentsPage } from './pages/results/AssessmentsPage'
 import { MyChildrenResultsPage, ResultsPage } from './pages/results/ResultsPages'
+import { QuestionsPage } from './pages/results/QuestionsPage'
 import { ScoreEntryPage } from './pages/results/ScoreEntryPage'
 import { GradingPage, TopicsPage } from './pages/results/SetupPages'
 import { InsightsPage, StudentInsightPage } from './pages/insights/InsightsPages'
@@ -63,6 +64,7 @@ function App() {
             <Route path="grading" element={<Guard permission="school.manage"><GradingPage /></Guard>} />
             <Route path="assessments" element={<Guard permission="scores.enter"><AssessmentsPage /></Guard>} />
             <Route path="assessments/:id" element={<Guard permission="scores.enter"><ScoreEntryPage /></Guard>} />
+            <Route path="assessments/:id/questions" element={<Guard permission="scores.enter"><QuestionsPage /></Guard>} />
             <Route path="results" element={<Guard permission="results.view" scopes={['School', 'Assigned']}><ResultsPage /></Guard>} />
             <Route path="my-results" element={<Guard permission="results.view" scopes={['Linked']}><MyChildrenResultsPage /></Guard>} />
             <Route path="insights" element={<Guard permission="insights.view" scopes={['School', 'Assigned']}><InsightsPage /></Guard>} />

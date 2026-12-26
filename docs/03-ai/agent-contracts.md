@@ -13,7 +13,7 @@ and **any number that is not in the evidence** (a number may be quoted exactly o
 | `performance-analysis.v1` | `summary`, `points[]` (`topic`, `observation`, `evidence`, `nextStep`), `limitations` | `evidence` must contain a number |
 | `learning-gap-detection.v1` | same as above | same; topics must be detected gaps |
 | `progress-monitoring.v1` | same as above | never claims a cause ("because of", "led to", "worked"...) |
-| `assessment-intelligence.v1` | `summary`, `suggestions[]` (`section`, `topic`, `reason`), `limitations` | only untagged sections, only this subject's topics; no suggestion is a valid answer |
+| `assessment-intelligence.v2` | `summary`, `suggestions[]` (`section`, `topic`, `reason`), `limitations` | only untagged sections or questions, only this subject's topics; no suggestion is a valid answer |
 | `learning-path.v1` | `summary`, `weeks[]` (`week`, `topic`, `difficulty`, `objective`, `activities`, `practiceQuestions`, `resources`, `target`), `limitations` | must follow the weeks, topics and difficulty that code planned; no web links, paid help or comparison |
 
 **Live check (26 Dec 2026):** two class reviews of JSS 2B Basic Science (fictional data) finished in 66 s and 61 s. Gemma was

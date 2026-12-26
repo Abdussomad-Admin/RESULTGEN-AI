@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  Alert,
   Button,
   MenuItem,
   Paper,
@@ -17,9 +18,11 @@ import {
   Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import UploadIcon from '@mui/icons-material/UploadFileOutlined'
 import { api, query } from '../api/client'
-import type { AcademicSession, Gender, Paged, SchoolClass, Student } from '../api/types'
+import type { AcademicSession, Gender, Paged, SchoolClass, Student, StudentImportResult, StudentImportRow } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { FileImportDialog } from '../components/FileImportDialog'
 import { FormDialog } from '../components/FormDialog'
 import { PageHeader } from '../components/PageHeader'
 import { QueryState } from '../components/QueryState'
@@ -107,6 +110,10 @@ export function StudentsPage() {
   const [removing, setRemoving] = useState<Student | null>(null)
   const removeLogin = useFormMutation(() => api(`/api/v1/students/${removing?.id}/login`, 'DELETE'), [['students']], () => setRemoving(null))
 
+  const queryClient = useQueryClient()
+  const [importing, setImporting] = useState(false)
+  const [imported, setImported] = useState<string | null>(null)
+
   const title = me?.role === 'Parent' ? 'My children' : me?.role === 'Teacher' ? 'My students' : 'Students'
 
   return (
@@ -116,9 +123,12 @@ export function StudentsPage() {
         subtitle={me?.role === 'Teacher' ? 'Students in the classes you teach this session.' : undefined}
         action={
           canManage && (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => { create.reset(); setAdding(emptyForm) }}>
-              Add student
-            </Button>
+            <Stack direction="row" spacing={1}>
+              <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => setImporting(true)}>Import list</Button>
+              <Button variant="contained" startIcon={<AddIcon />} onClick={() => { create.reset(); setAdding(emptyForm) }}>
+                Add student
+              </Button>
+            </Stack>
           )
         }
       />
@@ -146,6 +156,7 @@ export function StudentsPage() {
         </TextField>
       </Stack>
 
+      {imported && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setImported(null)}>{imported}</Alert>}
       <QueryState isLoading={students.isLoading} error={students.error} />
       {students.data && (
         <TableContainer component={Paper}>
@@ -205,6 +216,24 @@ export function StudentsPage() {
             onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0) }}
           />
         </TableContainer>
+      )}
+
+      {importing && (
+        <FileImportDialog<StudentImportRow, StudentImportResult>
+          title="Import a student list"
+          help="Download the template, add one student per row, save it and choose it here. Gender is Female or Male. Date of birth and class can be empty; a class must already exist."
+          baseUrl="/api/v1/students/import"
+          headers={() => ['Admission no.', 'Name', 'Gender', 'Date of birth', 'Class']}
+          cells={(r) => [r.admissionNumber, `${r.lastName}, ${r.firstName}`, r.gender ?? '', r.dateOfBirth ?? '', r.className ?? 'Not enrolled']}
+          done={(r) => `Added ${r.studentsAdded} student${r.studentsAdded === 1 ? '' : 's'}.`}
+          onClose={() => setImporting(false)}
+          onImported={(message) => {
+            setImporting(false)
+            setImported(message)
+            void queryClient.invalidateQueries({ queryKey: ['students'] })
+            void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+          }}
+        />
       )}
 
       <FormDialog

@@ -52,6 +52,7 @@ const workflowLabel: Record<WorkflowKind, string> = {
   ClassTermReview: 'Class term review',
   StudentLearningPath: 'Student learning path',
   ParentUpdate: 'Parent update',
+  TopicCheck: 'Topic check',
 }
 
 const agents: Record<string, { name: string; does: string }> = {
@@ -312,6 +313,7 @@ function Suggestions({ advice, check, run }: { advice: AssessmentAdvice; check: 
       await api(`/api/v1/ai/orchestration/runs/${run.info.id}/topic-suggestions`, 'POST', { section, topic })
       await queryClient.invalidateQueries({ queryKey: ['orchestration-run', run.info.id] })
       await queryClient.invalidateQueries({ queryKey: ['class-insights'] })
+      await queryClient.invalidateQueries({ queryKey: ['questions'] })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.')
     } finally {

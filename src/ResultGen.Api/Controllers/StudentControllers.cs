@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using ResultGen.Api.Authorization;
 using ResultGen.Core.Common;
 using ResultGen.Core.Identity;
+using ResultGen.Core.Imports;
 using ResultGen.Core.Students;
 
 namespace ResultGen.Api.Controllers;
 
 [Route("api/v1/students")]
-public sealed class StudentsController(StudentService service, UserService users) : ApiControllerBase
+public sealed class StudentsController(StudentService service, UserService users, StudentImportService imports) : ApiControllerBase
 {
     /// <summary>Students the caller may see: whole school (admin), assigned classes (teacher), own children (parent).</summary>
     [HttpGet]
@@ -30,6 +31,36 @@ public sealed class StudentsController(StudentService service, UserService users
     [HasPermission(Permissions.StudentsManage)]
     public Task<StudentDto> Update(Guid id, UpdateStudentRequest request, CancellationToken ct) =>
         service.UpdateAsync(id, request, ct);
+
+    [HttpGet("import/template")]
+    [HasPermission(Permissions.StudentsManage)]
+    public IActionResult ImportTemplate([FromQuery] TemplateFormat? format)
+    {
+        var file = imports.Template(format ?? TemplateFormat.Xlsx);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpPost("import/preview")]
+    [HasPermission(Permissions.StudentsManage)]
+    [RequestSizeLimit(AssessmentsController.UploadLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = AssessmentsController.UploadLimit)]
+    public async Task<StudentImportResultDto> PreviewImport(IFormFile file, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        return await imports.PreviewAsync(new ImportFile(file.FileName, file.Length, stream), ct);
+    }
+
+    /// <summary>422 with the preview when the file has any error: nothing is saved.</summary>
+    [HttpPost("import/commit")]
+    [HasPermission(Permissions.StudentsManage)]
+    [RequestSizeLimit(AssessmentsController.UploadLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = AssessmentsController.UploadLimit)]
+    public async Task<ActionResult<StudentImportResultDto>> CommitImport(IFormFile file, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        var result = await imports.CommitAsync(new ImportFile(file.FileName, file.Length, stream), ct);
+        return result.Saved ? result : UnprocessableEntity(result);
+    }
 
     /// <summary>Gives the student their own login. They see only their own published results and approved learning paths.</summary>
     [HttpPost("{id:guid}/login")]

@@ -32,6 +32,9 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     public DbSet<Assessment> Assessments => Set<Assessment>();
     public DbSet<AssessmentSection> AssessmentSections => Set<AssessmentSection>();
     public DbSet<SectionScore> SectionScores => Set<SectionScore>();
+    public DbSet<AssessmentQuestion> AssessmentQuestions => Set<AssessmentQuestion>();
+    public DbSet<QuestionTopicMapping> QuestionTopicMappings => Set<QuestionTopicMapping>();
+    public DbSet<StudentAnswer> StudentAnswers => Set<StudentAnswer>();
     public DbSet<GradingScheme> GradingSchemes => Set<GradingScheme>();
     public DbSet<GradeBand> GradeBands => Set<GradeBand>();
     public DbSet<ResultSheet> ResultSheets => Set<ResultSheet>();

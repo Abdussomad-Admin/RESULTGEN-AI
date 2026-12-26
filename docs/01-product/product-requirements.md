@@ -50,7 +50,7 @@
 | ID | Requirement | P |
 |---|---|---|
 | FR-5.1 | Topic mastery per student = percentage of available topic marks earned, with the number of assessments behind it. | M |
-| FR-5.2 | A learning gap is flagged when mastery falls below a configurable threshold (default 50%). It is labelled "limited evidence" when based on only one assessment. | M |
+| FR-5.2 | A learning gap is flagged when mastery falls below a configurable threshold (default 50%). It is labelled "limited evidence" when based on one assessment with fewer than 5 questions on the topic (ADR-0017). | M |
 | FR-5.3 | Class view: topics with the lowest average mastery, and students needing support per topic. | M |
 | FR-5.4 | The system never infers topic gaps from a subject total alone. Without topic scores it says "not enough data". | M |
 

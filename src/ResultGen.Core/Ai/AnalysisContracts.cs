@@ -49,7 +49,7 @@ public static class AnalysisReportValidator
 
 // ---- Assessment Intelligence ----
 
-public sealed record SectionCheck(string Section, Guid SectionId, string? Topic, decimal MaxScore);
+public sealed record SectionCheck(string Section, Guid SectionId, string? Topic, decimal MaxScore, string? Question = null);
 
 public sealed record AssessmentStructure(string Assessment, string Title, string Kind, decimal MaxScore, bool HasScores, IReadOnlyList<SectionCheck> Sections);
 
@@ -65,7 +65,7 @@ public sealed record AssessmentCheck(string Subject, IReadOnlyList<string> Topic
         Assessments = Assessments.Select(a => new
         {
             a.Assessment, a.Title, a.Kind, a.MaxScore,
-            Sections = a.Sections.Select((s, i) => new { s.Section, Position = i + 1, s.Topic, s.MaxScore }),
+            Sections = a.Sections.Select((s, i) => new { s.Section, Position = i + 1, s.Topic, s.MaxScore, s.Question }),
         }),
         Issues,
     };
@@ -86,7 +86,7 @@ public static class AssessmentStructureChecker
             var sections = input.Sections.Where(s => s.AssessmentId == a.Id).ToList();
             return new AssessmentStructure($"A{i + 1}", a.Title, a.Kind == AssessmentKind.Diagnostic ? "diagnostic" : "term", sections.Sum(s => s.MaxScore),
                 sections.Any(s => scored.Contains(s.Id)),
-                sections.Select((s, n) => new SectionCheck($"A{i + 1}-{n + 1}", s.Id, s.TopicId is { } t ? topics.GetValueOrDefault(t) : null, s.MaxScore)).ToList());
+                sections.Select((s, n) => new SectionCheck($"A{i + 1}-{n + 1}", s.Id, s.TopicId is { } t ? topics.GetValueOrDefault(t) : null, s.MaxScore, s.Text)).ToList());
         }).ToList();
 
         var issues = new List<string>();

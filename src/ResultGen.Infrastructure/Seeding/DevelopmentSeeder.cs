@@ -235,6 +235,7 @@ public sealed class DevelopmentSeeder(
         var teacherEmail = seed.TeacherEmail(1).ToUpperInvariant();
         var teacherId = await db.Users.Where(u => u.NormalizedEmail == teacherEmail).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
         await InterventionSeed.SeedAsync(db, teacherId, logger, ct);
+        await QuestionSeed.SeedAsync(db, seed.RandomSeed, logger, ct);
         if (teacherId is { } teacher) await OrchestrationSeed.SeedAsync(db, tenant.SchoolId!.Value, teacher, configuration, logger, ct);
     }
 
