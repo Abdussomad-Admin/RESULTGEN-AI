@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ResultGen.Api.Infrastructure;
 using ResultGen.Api.Authorization;
 using ResultGen.Core.Ai;
 using ResultGen.Core.Identity;
@@ -44,6 +46,7 @@ public sealed class AiController(InterventionService service) : ApiControllerBas
     /// <summary>Runs the Teacher Intervention agent on the class's computed evidence. The result is Pending.</summary>
     [HttpPost("interventions")]
     [HasPermission(Permissions.AiGenerate)]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
     public Task<RecommendationDto> Suggest(SuggestInterventionsRequest request, CancellationToken ct) => service.SuggestAsync(request, ct);
 
     [HttpGet("recommendations")]

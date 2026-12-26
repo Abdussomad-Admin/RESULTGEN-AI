@@ -35,6 +35,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             ["ConnectionStrings:ResultGen"] = _connectionString,
             ["Seed:DemoPassword"] = SeedPassword,
             ["RateLimiting:AuthPermitLimit"] = "10000",
+            ["RateLimiting:AiPermitLimit"] = "10000",
         }));
         builder.ConfigureTestServices(services => services.AddSingleton<IAiModelProvider>(FakeAi));
     }

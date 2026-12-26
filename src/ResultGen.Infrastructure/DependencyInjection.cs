@@ -29,7 +29,7 @@ public static class DependencyInjection
             }
             else
             {
-                options.UseNpgsql(connectionString);
+                options.UseNpgsql(PostgresConnection.Normalize(connectionString));
             }
 
             options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());

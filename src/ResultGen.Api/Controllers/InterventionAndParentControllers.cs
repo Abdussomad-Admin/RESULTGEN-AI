@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ResultGen.Api.Infrastructure;
 using ResultGen.Api.Authorization;
 using ResultGen.Core.Ai;
 using ResultGen.Core.Dashboard;
@@ -48,6 +50,7 @@ public sealed class ParentReportsController(ParentReportService service) : ApiCo
 {
     [HttpPost]
     [HasPermission(Permissions.AiGenerate)]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
     public Task<ParentReportDto> Draft(DraftParentReportRequest request, CancellationToken ct) => service.DraftAsync(request, ct);
 
     [HttpGet]
@@ -98,6 +101,7 @@ public sealed class AiJobsController(AiJobService service) : ApiControllerBase
 {
     [HttpPost("interventions")]
     [HasPermission(Permissions.AiGenerate)]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
     public async Task<IActionResult> QueueInterventions(SuggestInterventionsRequest request, CancellationToken ct)
     {
         var job = await service.QueueInterventionsAsync(request, ct);
@@ -106,6 +110,7 @@ public sealed class AiJobsController(AiJobService service) : ApiControllerBase
 
     [HttpPost("parent-reports")]
     [HasPermission(Permissions.AiGenerate)]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
     public async Task<IActionResult> QueueParentReport(DraftParentReportRequest request, CancellationToken ct)
     {
         var job = await service.QueueParentReportAsync(request, ct);

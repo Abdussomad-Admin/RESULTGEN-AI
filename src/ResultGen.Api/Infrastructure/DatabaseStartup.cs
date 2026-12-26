@@ -7,19 +7,35 @@ namespace ResultGen.Api.Infrastructure;
 
 public static class DatabaseStartup
 {
-    /// <summary>Development only: apply pending migrations and seed demo data, if a database is configured.</summary>
-    public static async Task PrepareDevelopmentDatabaseAsync(this WebApplication app)
+    public const string MigrateKey = "Database:MigrateOnStartup";
+    public const string SeedKey = "Seed:Enabled";
+
+    /// <summary>
+    /// Applies pending migrations (Database:MigrateOnStartup) and adds the fictional demo schools (Seed:Enabled).
+    /// Both are on by default in Development only. A real installation must never switch the seed on.
+    /// </summary>
+    public static async Task PrepareDatabaseAsync(this WebApplication app)
     {
+        var development = app.Environment.IsDevelopment();
+        var migrate = app.Configuration.GetValue(MigrateKey, development);
+        var seed = app.Configuration.GetValue(SeedKey, development);
+        if (!migrate && !seed) return;
+
         if (!app.Configuration.HasDatabaseConnectionString())
         {
+            if (!development) throw new InvalidOperationException("ConnectionStrings:ResultGen is not set.");
             app.Logger.LogWarning(
                 "ConnectionStrings:ResultGen is not set; skipping migrations and seed. See docs/09-guides/developer-setup.md.");
             return;
         }
 
+        if (seed && !development && string.IsNullOrWhiteSpace(app.Configuration[DevelopmentSeeder.PasswordConfigKey]))
+        {
+            throw new InvalidOperationException("Seed:Enabled is on, but Seed:DemoPassword is not set.");
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ResultGenDbContext>();
-        await db.Database.MigrateAsync();
-        await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
+        if (migrate) await scope.ServiceProvider.GetRequiredService<ResultGenDbContext>().Database.MigrateAsync();
+        if (seed) await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync();
     }
 }

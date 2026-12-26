@@ -21,9 +21,18 @@ public static class AuthEndpoints
             {
                 // No public sign-up: admins create accounts (POST /api/v1/users).
                 var path = context.HttpContext.Request.Path.Value ?? string.Empty;
-                return path.EndsWith("/register", StringComparison.OrdinalIgnoreCase)
-                    ? Results.NotFound()
-                    : await next(context);
+                if (path.EndsWith("/register", StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
+
+                // The public demo's accounts are shared. Without this, one visitor could change the password or
+                // switch on two-factor sign-in and lock everyone else out.
+                if (HttpMethods.IsPost(context.HttpContext.Request.Method)
+                    && path.Contains("/manage/", StringComparison.OrdinalIgnoreCase)
+                    && context.HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue("Demo:SharedAccounts", false))
+                {
+                    return Results.Problem("The demo accounts are shared, so their sign-in details cannot be changed.", statusCode: 403);
+                }
+
+                return await next(context);
             });
 
         auth.MapPost("/logout", async (HttpContext http) =>

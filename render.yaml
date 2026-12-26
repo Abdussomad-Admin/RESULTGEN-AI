@@ -1,0 +1,34 @@
+# Render Blueprint for the public demo (docs/07-operations/deployment-guide.md).
+# "sync: false" means: type the value in Render's dashboard. Never write a secret in this file.
+services:
+  - type: web
+    name: resultgen-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__ResultGen
+        sync: false
+      - key: AI__Gemini__ApiKey
+        sync: false
+      - key: Seed__DemoPassword
+        sync: false
+      # Demo only: fictional schools and shared accounts. A real installation leaves these two out.
+      - key: Seed__Enabled
+        value: "true"
+      - key: Demo__SharedAccounts
+        value: "true"
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: ReverseProxy__Enabled
+        value: "true"
+      - key: ReverseProxy__ClientIpHeader
+        value: CF-Connecting-IP
+      - key: RateLimiting__AuthPermitLimit
+        value: "20"

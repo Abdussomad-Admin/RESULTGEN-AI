@@ -1,0 +1,16 @@
+# Only source goes into the image build: no secrets, no build output, no git history.
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.vite
+**/.env*
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/secrets.json
+**/*.user
+.git
+.github
+.vs
+docs
+tests

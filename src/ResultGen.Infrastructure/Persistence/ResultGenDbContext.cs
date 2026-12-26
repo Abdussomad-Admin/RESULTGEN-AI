@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ using ResultGen.Core.Tenancy;
 namespace ResultGen.Infrastructure.Persistence;
 
 public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> options, ITenantContext tenant)
-    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IResultGenDbContext
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IResultGenDbContext, IDataProtectionKeyContext
 {
     public DbSet<School> Schools => Set<School>();
     public DbSet<SchoolMembership> SchoolMemberships => Set<SchoolMembership>();
@@ -43,6 +44,9 @@ public sealed class ResultGenDbContext(DbContextOptions<ResultGenDbContext> opti
     public DbSet<ResultGen.Core.Interventions.Intervention> Interventions => Set<ResultGen.Core.Interventions.Intervention>();
     public DbSet<ResultGen.Core.Interventions.InterventionStudent> InterventionStudents => Set<ResultGen.Core.Interventions.InterventionStudent>();
     public DbSet<ResultGen.Core.Ai.AiJob> AiJobs => Set<ResultGen.Core.Ai.AiJob>();
+
+    /// <summary>The keys behind the sign-in cookie (ADR-0014). They belong to the app, not to a school.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     /// <summary>
     /// Read by every tenant query filter. Because it is a member of the DbContext, EF Core sends it as a

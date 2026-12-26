@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main, platform]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: API build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only-password # throwaway database that lives for this run
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore ResultGen.slnx
+      - run: dotnet build ResultGen.slnx --no-restore -c Release -warnaserror
+      - run: dotnet test tests/ResultGen.UnitTests --no-build -c Release
+      # Live AI, evaluation and performance tests are opt-in and stay skipped: no API key here.
+      - run: dotnet test tests/ResultGen.IntegrationTests --no-build -c Release
+        env:
+          RESULTGEN_TEST_CONNECTION: Host=localhost;Username=postgres;Password=ci-only-password
+
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Docker image starts and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DEMO_PASSWORD: Ci-Only-Passw0rd!
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t resultgen .
+      - name: Start it like Render does
+        run: >-
+          docker run -d --name app --network host -e PORT=10000
+          -e "ConnectionStrings__ResultGen=postgresql://postgres:ci-only-password@localhost:5432/resultgen?sslmode=disable"
+          -e Database__MigrateOnStartup=true -e Seed__Enabled=true -e Demo__SharedAccounts=true
+          -e "Seed__DemoPassword=$DEMO_PASSWORD" -e ReverseProxy__Enabled=true
+          -e ReverseProxy__ClientIpHeader=CF-Connecting-IP resultgen
+      - name: Health, web page, sign-in and a PDF report card
+        run: |
+          base=http://localhost:10000
+          for i in $(seq 1 45); do curl -fs $base/api/health && break; sleep 2; done
+          curl -fs $base/ | grep -q "<title>ResultGen AI</title>"
+          curl -fs $base/ai-reviews | grep -q "<title>ResultGen AI</title>"
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/api/v1/unknown)" = 404
+          cookie=$(curl -fs -D - -o /dev/null -H 'Content-Type: application/json' -H 'X-Forwarded-Proto: https' \
+            -d "{\"email\":\"admin@greenfield.demo\",\"password\":\"$DEMO_PASSWORD\"}" \
+            "$base/api/auth/login?useCookies=true" | grep -i '^set-cookie: rg.auth=' | sed 's/^[^:]*: //; s/;.*//' | tr -d '\r')
+          get() { curl -fs -H "Cookie: $cookie" "$@"; }
+          get $base/api/v1/me | grep -q Greenfield
+          term=$(get $base/api/v1/sessions | jq -r '[.. | objects | select(has("isCurrent") and .isCurrent and has("startDate") and (has("terms") | not))][0].id')
+          student=$(get "$base/api/v1/students?pageSize=1" | jq -r '.items[0].id')
+          class=$(get "$base/api/v1/students?pageSize=1" | jq -r '.items[0].currentClass.id')
+          curl -fs -X POST -H "Cookie: $cookie" $base/api/v1/results/$term/$class/publish > /dev/null
+          get -o card.pdf $base/api/v1/report-cards/$term/$student.pdf
+          head -c 5 card.pdf | grep -q '%PDF-'
+      - if: failure()
+        run: docker logs app

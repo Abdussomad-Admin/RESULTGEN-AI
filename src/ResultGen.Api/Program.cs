@@ -12,6 +12,7 @@ using ResultGen.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddResultGenHosting();
 
 builder.Services.AddResultGenCore();
 builder.Services.AddResultGenInfrastructure();
@@ -60,7 +61,7 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser()
         .RequireClaim(ResultGenClaimTypes.SchoolId));
 
-// ---- Rate limiting on /api/auth (slows password guessing) ----
+// ---- Rate limiting: /api/auth per address (slows password guessing), AI requests per person (protects the quota) ----
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -70,6 +71,14 @@ builder.Services.AddRateLimiter(options =>
             .GetValue("RateLimiting:AuthPermitLimit", 10);
         return RateLimitPartition.GetFixedWindowLimiter(
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) });
+    });
+    options.AddPolicy(RateLimitPolicies.Ai, httpContext =>
+    {
+        var permitLimit = httpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("RateLimiting:AiPermitLimit", 10);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) });
     });
 });
@@ -83,6 +92,8 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseResultGenReverseProxy();
+
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -92,8 +103,9 @@ if (app.Environment.IsDevelopment())
     // OpenAPI JSON at /openapi/v1.json and the Scalar API explorer at /scalar.
     app.MapOpenApi();
     app.MapScalarApiReference();
-    await app.PrepareDevelopmentDatabaseAsync();
 }
+
+await app.PrepareDatabaseAsync();
 
 // In Development the browser reaches the API through the Vite proxy over plain http. Redirecting
 // those calls to https://localhost:7018 would send the browser to another origin, where the request
@@ -104,6 +116,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseResultGenWebApp();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantContextMiddleware>();
@@ -111,6 +125,7 @@ app.UseRateLimiter();
 
 app.MapResultGenAuth();
 app.MapControllers();
+app.MapResultGenWebApp();
 
 app.Run();
 
